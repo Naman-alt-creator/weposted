@@ -8,22 +8,22 @@ import * as schema from "./schema";
 export type DB = PostgresJsDatabase<typeof schema>;
 
 type Holder = { db?: Promise<DB> };
-const g = globalThis as unknown as { __cadenceDb?: Holder };
-const holder: Holder = (g.__cadenceDb ??= {});
+const g = globalThis as unknown as { __wepostedDb?: Holder };
+const holder: Holder = (g.__wepostedDb ??= {});
 
 async function connect(): Promise<DB> {
   const url = process.env.DATABASE_URL?.trim();
   let db: DB;
   if (url) {
     // Many small servers share one database on Vercel, usually through a pooler that can't keep prepared statements.
-    const shared = process.env.VERCEL ? { max: Number(process.env.CADENCE_DB_POOL || 5), idle_timeout: 20, prepare: false } : { max: Number(process.env.CADENCE_DB_POOL || 10) };
+    const shared = process.env.VERCEL ? { max: Number(process.env.WEPOSTED_DB_POOL || 5), idle_timeout: 20, prepare: false } : { max: Number(process.env.WEPOSTED_DB_POOL || 10) };
     db = drizzlePg(postgres(url, { ...shared, onnotice: () => {} }), { schema });
   } else if (process.env.VERCEL) {
     throw new Error("Set DATABASE_URL. The built-in database can't store anything on Vercel.");
   } else {
     // Embedded Postgres (WebAssembly). Single process only: run the worker inline.
-    const inMemory = process.env.CADENCE_PGLITE_DIR === "memory://"; // used by the tests
-    const dir = inMemory ? "memory://" : path.resolve(/*turbopackIgnore: true*/ process.env.CADENCE_PGLITE_DIR ?? ".data/pglite");
+    const inMemory = process.env.WEPOSTED_PGLITE_DIR === "memory://"; // used by the tests
+    const dir = inMemory ? "memory://" : path.resolve(/*turbopackIgnore: true*/ process.env.WEPOSTED_PGLITE_DIR ?? ".data/pglite");
     if (!inMemory) await mkdir(dir, { recursive: true });
     const { PGlite } = await import("@electric-sql/pglite");
     const { drizzle } = await import("drizzle-orm/pglite");
@@ -49,7 +49,7 @@ export function rowsOf<T>(result: unknown): T[] {
 }
 
 export async function migrate(db: DB) {
-  const dir = path.resolve(/*turbopackIgnore: true*/ process.env.CADENCE_MIGRATIONS_DIR ?? "migrations");
+  const dir = path.resolve(/*turbopackIgnore: true*/ process.env.WEPOSTED_MIGRATIONS_DIR ?? "migrations");
   const files = (await readdir(dir)).filter((f) => f.endsWith(".sql")).sort();
   await db.transaction(async (tx) => {
     // The web server and workers may start together. The lock lets one migrate while the others wait.

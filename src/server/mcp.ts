@@ -4,7 +4,7 @@ import { OPERATIONS, runOperation, type Caller } from "@/ops";
 import { errorResponse } from "./api";
 import { callerFromKey } from "./caller";
 
-const INSTRUCTIONS = `Cadence writes one post and adapts it for each social platform, then schedules and publishes it.
+const INSTRUCTIONS = `WePosted writes one post and adapts it for each social platform, then schedules and publishes it.
 Usual flow: ai_generate or the person's own text -> posts_create -> posts_adapt -> show the person each version -> versions_update for changes -> posts_schedule.
 Publishing is real and public. Before posts_schedule or versions_retry, show the person the exact text for each platform and get a clear yes.
 Each version lists issues: "block" ones must be fixed before it can be scheduled, and "warn" ones, such as facts that aren't in the original, should be pointed out to the person.
@@ -12,7 +12,7 @@ Times without an offset are in the workspace timezone (workspace_get). Numbers t
 
 /** Tools come straight from the operation registry, limited to what this key may do. */
 export function buildMcpServer(caller: Caller): McpServer {
-  const server = new McpServer({ name: "cadence", version: "1.0.0" }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "weposted", version: "1.0.0" }, { instructions: INSTRUCTIONS });
   for (const o of OPERATIONS) {
     if (!caller.scopes.includes(o.scope)) continue;
     server.registerTool(
@@ -40,7 +40,7 @@ export function buildMcpServer(caller: Caller): McpServer {
 export async function handleMcp(req: Request): Promise<Response> {
   try {
     const caller = await callerFromKey(req);
-    if (!caller) throw new AppError("unauthorized", "Send a Cadence API key as a Bearer token.");
+    if (!caller) throw new AppError("unauthorized", "Send a WePosted API key as a Bearer token.");
     return await createMcpHandler(() => buildMcpServer(caller)).fetch(req);
   } catch (e) {
     return errorResponse(e);

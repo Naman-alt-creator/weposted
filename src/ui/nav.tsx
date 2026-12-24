@@ -54,7 +54,7 @@ export function Bell({ unread, notices, timezone }: { unread: number; notices: N
               </li>
             ))}
           </ul>
-        ) : <p className="empty">Nothing yet. Cadence tells you here if a post fails or needs you.</p>}
+        ) : <p className="empty">Nothing yet. WePosted tells you here if a post fails or needs you.</p>}
       </div>
     </details>
   );

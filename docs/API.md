@@ -4,15 +4,15 @@ Each action is defined once, in `src/ops/`. That definition becomes a REST endpo
 
 | Operation | REST | MCP tool | CLI |
 |---|---|---|---|
-| `posts.create` | `POST /api/v1/posts` | `posts_create` | `cadence posts create` |
-| `posts.adapt` | `POST /api/v1/posts/{id}/adapt` | `posts_adapt` | `cadence posts adapt <id>` |
-| `analytics.best_times` | `GET /api/v1/analytics/best-times` | `analytics_best_times` | `cadence analytics best-times` |
+| `posts.create` | `POST /api/v1/posts` | `posts_create` | `weposted posts create` |
+| `posts.adapt` | `POST /api/v1/posts/{id}/adapt` | `posts_adapt` | `weposted posts adapt <id>` |
+| `analytics.best_times` | `GET /api/v1/analytics/best-times` | `analytics_best_times` | `weposted analytics best-times` |
 
 The full list is on your server at `/api/v1/openapi.json` (for tools and code generators) and `/api/v1/operations` (what the CLI reads).
 
 ## Permissions
 
-Send an API key as `Authorization: Bearer cad_...`. Keys hold one or more permissions:
+Send an API key as `Authorization: Bearer wep_...`. Keys hold one or more permissions:
 
 - **read**: look at anything in the workspace
 - **write**: create and edit drafts, use the AI, upload files, take a post off the schedule
@@ -30,7 +30,7 @@ Connecting accounts and managing keys can only be done by a signed-in person, so
 
 Version status: `draft`, `scheduled`, `publishing`, then `published`, `failed`, or `needs_action` when a person must publish it themselves (Substack).
 
-**`failed` with code `uncertain`** means the platform never confirmed. The post may be live, so Cadence won't retry by itself. Look at the platform, then call `versions.mark_published`, or `versions.retry` with `notLive: true`.
+**`failed` with code `uncertain`** means the platform never confirmed. The post may be live, so WePosted won't retry by itself. Look at the platform, then call `versions.mark_published`, or `versions.retry` with `notLive: true`.
 
 Times such as `2027-01-05T09:00` are in the workspace's timezone. Add `Z` or an offset for an exact time.
 
@@ -38,7 +38,7 @@ Errors look like `{ "error": { "code": "invalid", "message": "...", "details": [
 
 ## Uploading files
 
-`POST /api/v1/media` as multipart form data with `file` and optionally `alt`, or `cadence media upload photo.png --alt "..."`. `media.import` takes a public web address.
+`POST /api/v1/media` as multipart form data with `file` and optionally `alt`, or `weposted media upload photo.png --alt "..."`. `media.import` takes a public web address.
 
 Some hosts limit request sizes (Vercel: 4.5 MB). For larger files, `POST /api/v1/media/uploads` with `{ "bytes": 12345678 }`. If the answer has a `url`, `PUT` the file there, then `POST /api/v1/media/uploads/finish` with `{ "ticket", "name", "alt" }`. If `url` is null, use the form above. The app and the CLI do this for you.
 

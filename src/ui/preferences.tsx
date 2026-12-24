@@ -33,7 +33,7 @@ export function WorkspaceForm({ workspace, next }: { workspace?: Workspace; next
       <div className="field"><label htmlFor="name">Workspace name</label><input id="name" required maxLength={80} value={name} placeholder="Your name or business" onChange={(e) => setName(e.target.value)} /></div>
       <div className="field"><label htmlFor="tz">Timezone</label>
         <select id="tz" value={timezone} onChange={(e) => setTimezone(e.target.value)}>{(zones.length ? zones : [timezone]).map((z) => <option key={z} value={z}>{z.replaceAll("_", " ")}</option>)}</select>
-        <span className="help">Every time in Cadence uses this.{workspace ? " Posts already scheduled keep their exact moment." : ""}</span></div>
+        <span className="help">Every time in WePosted uses this.{workspace ? " Posts already scheduled keep their exact moment." : ""}</span></div>
       <div><button className="btn primary" disabled={!!busy || !name.trim()}>{busy ? "Saving…" : workspace ? "Save" : "Continue"}</button></div>
     </form>
   );

@@ -8,7 +8,7 @@ export type Reply = { status: number; data: any };
 export type Client = (method: string, path: string, body?: unknown) => Promise<Reply>;
 
 async function send(method: string, path: string, body: unknown, headers: Record<string, string>, userId: string | null): Promise<Reply> {
-  const url = new URL(`https://cadence.example.com/api/v1${path}`);
+  const url = new URL(`https://weposted.example.com/api/v1${path}`);
   const form = body instanceof FormData;
   const res = await handleApi(
     new Request(url, { method, headers: { ...(form || body === undefined ? {} : { "content-type": "application/json" }), ...headers }, body: form ? (body as FormData) : body === undefined ? undefined : JSON.stringify(body) }),
@@ -18,7 +18,7 @@ async function send(method: string, path: string, body: unknown, headers: Record
 }
 
 export const asKey = (key: string): Client => (method, path, body) => send(method, path, body, { authorization: `Bearer ${key}` }, null);
-export const asUser = (userId: string | null, origin = "https://cadence.example.com"): Client => (method, path, body) => send(method, path, body, { origin }, userId);
+export const asUser = (userId: string | null, origin = "https://weposted.example.com"): Client => (method, path, body) => send(method, path, body, { origin }, userId);
 
 /** A signed-in person with a workspace. */
 export async function person(name: string, timezone = "UTC") {

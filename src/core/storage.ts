@@ -14,7 +14,7 @@ export interface Storage {
   /** Read a file, or part of it (both ends included), without holding it in memory. */
   stream(key: string, range?: Range): Promise<ReadableStream<Uint8Array>>;
   remove(key: string): Promise<void>;
-  /** A short-lived address the browser can PUT a file to, for hosts that limit request sizes. Null if files should be sent to Cadence. */
+  /** A short-lived address the browser can PUT a file to, for hosts that limit request sizes. Null if files should be sent to WePosted. */
   uploadUrl(key: string, maxBytes: number): Promise<string | null>;
 }
 
@@ -23,7 +23,7 @@ const check = (key: string) => {
   return key;
 };
 
-const file = (key: string) => path.join(path.resolve(/*turbopackIgnore: true*/ process.env.CADENCE_MEDIA_DIR || ".data/media"), check(key));
+const file = (key: string) => path.join(path.resolve(/*turbopackIgnore: true*/ process.env.WEPOSTED_MEDIA_DIR || ".data/media"), check(key));
 
 export const disk: Storage = {
   async put(key, data) {

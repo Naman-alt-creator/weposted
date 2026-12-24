@@ -92,8 +92,8 @@ describe("safety", () => {
 
 describe("who may sign in", () => {
   const check = (list: string, email?: string) => {
-    process.env.CADENCE_ALLOWED_EMAILS = list;
-    try { return mayUse(email); } finally { delete process.env.CADENCE_ALLOWED_EMAILS; }
+    process.env.WEPOSTED_ALLOWED_EMAILS = list;
+    try { return mayUse(email); } finally { delete process.env.WEPOSTED_ALLOWED_EMAILS; }
   };
   it("lets in only listed people and domains", () => {
     expect(check("", "anyone@example.com")).toBe(true);

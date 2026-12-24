@@ -1,5 +1,5 @@
 /** The landing page sends what someone typed as `#idea=…`. It waits in this tab while they sign in and set up. */
-const KEY = "cadence:idea";
+const KEY = "weposted:idea";
 
 export function keepIdea() {
   if (!location.hash.startsWith("#idea=")) return;

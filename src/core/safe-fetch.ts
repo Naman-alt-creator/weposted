@@ -45,10 +45,10 @@ type Answer = { status: number; headers: http.IncomingHttpHeaders; body: Buffer 
 
 /**
  * One HTTP request to an address someone typed in. Only public addresses are allowed, unless the operator
- * sets CADENCE_ALLOW_PRIVATE_HOSTS=true to reach their own network (for example a self-hosted WordPress).
+ * sets WEPOSTED_ALLOW_PRIVATE_HOSTS=true to reach their own network (for example a self-hosted WordPress).
  */
 export function publicRequest(url: URL, o: { method?: string; headers?: Record<string, string>; body?: Buffer | string; maxBytes?: number; truncate?: boolean; timeoutMs?: number } = {}): Promise<Answer> {
-  const allowPrivate = process.env.CADENCE_ALLOW_PRIVATE_HOSTS === "true";
+  const allowPrivate = process.env.WEPOSTED_ALLOW_PRIVATE_HOSTS === "true";
   const host = url.hostname.replace(/^\[|\]$/g, "");
   if (!allowPrivate && net.isIP(host) && isPrivateAddress(host)) return Promise.reject(new Error("not a public address"));
   const maxBytes = o.maxBytes ?? 5_000_000;
@@ -57,7 +57,7 @@ export function publicRequest(url: URL, o: { method?: string; headers?: Record<s
       url,
       {
         method: o.method ?? "GET", ...(allowPrivate ? {} : { lookup: publicOnly }), signal: AbortSignal.timeout(o.timeoutMs ?? 60_000),
-        headers: { "user-agent": "CadenceBot/0.2", accept: "*/*", ...(o.body !== undefined ? { "content-length": String(Buffer.byteLength(o.body)) } : {}), ...o.headers },
+        headers: { "user-agent": "WePostedBot/0.2", accept: "*/*", ...(o.body !== undefined ? { "content-length": String(Buffer.byteLength(o.body)) } : {}), ...o.headers },
       },
       (res) => {
         const chunks: Buffer[] = [];

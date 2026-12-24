@@ -71,14 +71,14 @@ describe("keys and self-hosted servers", () => {
     await new Promise((r) => server.once("listening", r));
     address = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
-  afterAll(() => { server.close(); delete process.env.CADENCE_ALLOW_PRIVATE_HOSTS; });
+  afterAll(() => { server.close(); delete process.env.WEPOSTED_ALLOW_PRIVATE_HOSTS; });
 
   it("refuses private addresses unless the operator allows them", async () => {
     const connect = (password: string) => me.web("POST", "/accounts/connect", { platform: "keys", fields: { server: address, password } });
     const refused = await connect("right");
     expect([refused.status, refused.data.error.message]).toEqual([502, "Keys: that address isn't public."]);
     expect(seen).toHaveLength(0);
-    process.env.CADENCE_ALLOW_PRIVATE_HOSTS = "true";
+    process.env.WEPOSTED_ALLOW_PRIVATE_HOSTS = "true";
     expect((await connect("wrong")).status).toBe(502);
     const r = ok(await connect("right"));
     expect(r).toMatchObject({ status: "connected", account: { handle: "fay" } });

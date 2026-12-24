@@ -7,7 +7,7 @@ import { AppError } from "./errors";
 import { storage } from "./storage";
 
 export type MediaRow = typeof schema.media.$inferSelect;
-export const maxUploadBytes = () => Number(process.env.CADENCE_MAX_UPLOAD_MB || 500) * 1e6;
+export const maxUploadBytes = () => Number(process.env.WEPOSTED_MAX_UPLOAD_MB || 500) * 1e6;
 
 const IMAGE: Record<string, string> = { jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp" };
 
@@ -66,7 +66,7 @@ export async function saveMedia(workspaceId: string, data: Buffer, name: string,
   return row;
 }
 
-/** Start a large upload that goes straight to storage. The url is null when the file should be sent to Cadence instead. */
+/** Start a large upload that goes straight to storage. The url is null when the file should be sent to WePosted instead. */
 export async function startUpload(workspaceId: string, bytes: number): Promise<{ url: string | null; ticket: string | null }> {
   assertSize(bytes);
   const id = crypto.randomUUID();
@@ -122,7 +122,7 @@ export async function readMedia(row: MediaRow, opts: { jpeg?: boolean; maxBytes?
 }
 
 /** The address people open. On Vercel it defaults to the project's production address. */
-export const baseUrl = () => (process.env.CADENCE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`) || "http://localhost:3000").replace(/\/+$/, "");
+export const baseUrl = () => (process.env.WEPOSTED_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`) || "http://localhost:3000").replace(/\/+$/, "");
 /** Instagram and Threads download media themselves, which can't work from a private address. */
 export const hasPublicUrl = () => {
   const u = new URL(baseUrl());

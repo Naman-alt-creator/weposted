@@ -35,7 +35,7 @@ export function Accounts({ accounts, platforms, sandbox }: { accounts: Account[]
                 <Glyph id={p.id} name={p.name} />
                 <div className="grow">
                   <h3>{p.name}</h3>
-                  {!mine.length && <p className="muted">{!p.connect.available ? "Not set up on this server yet." : p.publishing === "assisted" ? "Cadence prepares the post. You publish it." : "Not connected."}</p>}
+                  {!mine.length && <p className="muted">{!p.connect.available ? "Not set up on this server yet." : p.publishing === "assisted" ? "WePosted prepares the post. You publish it." : "Not connected."}</p>}
                 </div>
                 <div className="actions">
                   {sandbox && <button className="btn ghost small" disabled={!!busy} onClick={() => run(`s-${p.id}`, async () => { await api("POST", "/accounts/sandbox", { platform: p.id }); router.refresh(); })}>Add test account</button>}
@@ -46,7 +46,7 @@ export function Accounts({ accounts, platforms, sandbox }: { accounts: Account[]
                 <div className="row" key={a.id} style={{ paddingLeft: 40, paddingTop: 0 }}>
                   <span className="grow clip">{a.handle}{a.sandbox && <span className="muted"> (test account, publishes nothing)</span>}</span>
                   {a.status === "expired" && <button className="link" disabled={!!busy} onClick={() => start(p)}>Reconnect</button>}
-                  <ConfirmButton title={`Disconnect ${a.handle}?`} body={`Cadence deletes its access to this ${p.name} account. Posts scheduled for it go back to drafts. Anything already published stays up.`} confirm="Disconnect" action={async () => { await api("DELETE", `/accounts/${a.id}`); router.refresh(); }}>Disconnect</ConfirmButton>
+                  <ConfirmButton title={`Disconnect ${a.handle}?`} body={`WePosted deletes its access to this ${p.name} account. Posts scheduled for it go back to drafts. Anything already published stays up.`} confirm="Disconnect" action={async () => { await api("DELETE", `/accounts/${a.id}`); router.refresh(); }}>Disconnect</ConfirmButton>
                 </div>
               ))}
             </li>

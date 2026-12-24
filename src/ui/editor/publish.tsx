@@ -8,7 +8,7 @@ import type { Version } from "../types";
 
 type Mode = "queue" | "at" | "now";
 
-/** Pick which versions go out, and when. Nothing leaves Cadence without passing through here. */
+/** Pick which versions go out, and when. Nothing leaves WePosted without passing through here. */
 export function Publish({ versions, timezone, on, before, onDone }: { versions: Version[]; timezone: string; on?: string; before: () => Promise<void>; onDone: () => Promise<void> }) {
   const open = versions.filter((v) => v.status === "draft" || v.status === "scheduled");
   // Drafts start ticked. Versions that already have a time only change when they are ticked on purpose.

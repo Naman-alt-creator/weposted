@@ -3,7 +3,7 @@ import { normalizeUrl } from "@/core/safe-fetch";
 import { countChars } from "./text";
 import type { Platform } from "./types";
 
-// Substack's official Developer API only reads public profile data (https://substack.com/api-tos), so Cadence
+// Substack's official Developer API only reads public profile data (https://substack.com/api-tos), so WePosted
 // doesn't publish there. It writes the piece, and at the scheduled time asks the person to paste it in.
 export const substack: Platform = {
   id: "substack",

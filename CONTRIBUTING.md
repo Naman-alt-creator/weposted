@@ -1,4 +1,4 @@
-# Contributing to Cadence
+# Contributing to WePosted
 
 Thanks for helping. Issues and pull requests are welcome.
 
@@ -10,7 +10,7 @@ cp .env.example .env   # set AUTH_SECRET
 npm run dev            # http://localhost:3000, "Continue as dev user"
 ```
 
-Demo mode (no API key) and `CADENCE_SANDBOX=true` (pretend accounts) are enough for most work.
+Demo mode (no API key) and `WEPOSTED_SANDBOX=true` (pretend accounts) are enough for most work.
 
 ## Before you open a pull request
 
@@ -31,7 +31,7 @@ npm run build
 - Nothing is published without a person's approval. AI output is always a draft.
 - Never risk posting twice. If the outcome is unknown, stop and ask the person.
 - Facts the AI adds must be flagged.
-- Keep it simple for the person using it. Cadence isn't a CRM, a lead tool or a workflow builder, and doesn't comment or message for people.
+- Keep it simple for the person using it. WePosted isn't a CRM, a lead tool or a workflow builder, and doesn't comment or message for people.
 - By contributing you agree your contribution is licensed under AGPL-3.0, the project's license.
 
 Please follow our [Code of Conduct](CODE_OF_CONDUCT.md).

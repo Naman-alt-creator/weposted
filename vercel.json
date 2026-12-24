@@ -3,10 +3,10 @@
   "framework": "nextjs",
   "functions": {
     "src/app/api/wake/route.ts": {
-      "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "cadence-wake" }]
+      "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "weposted-wake" }]
     }
   },
   "schedules": {
-    "wake": { "schedule": "*/15 * * * *", "topic": "cadence-wake" }
+    "wake": { "schedule": "*/15 * * * *", "topic": "weposted-wake" }
   }
 }

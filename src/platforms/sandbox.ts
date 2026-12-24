@@ -2,10 +2,10 @@ import { PlatformError } from "@/core/errors";
 import type { MetricValues, PublishContext, Published } from "./types";
 
 /**
- * Pretend accounts for development and demos (CADENCE_SANDBOX=true, never in production). They follow each
+ * Pretend accounts for development and demos (WEPOSTED_SANDBOX=true, never in production). They follow each
  * platform's real rules but send nothing. Text containing [fail] or [uncertain] produces that failure.
  */
-export const sandboxEnabled = () => process.env.CADENCE_SANDBOX === "true" && process.env.NODE_ENV !== "production";
+export const sandboxEnabled = () => process.env.WEPOSTED_SANDBOX === "true" && process.env.NODE_ENV !== "production";
 
 export async function sandboxPublish(platformId: string, c: PublishContext): Promise<Published> {
   const externalId = await c.commit("post", async () => {

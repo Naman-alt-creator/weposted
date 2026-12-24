@@ -125,7 +125,7 @@ describe("Instagram and Threads", () => {
     expect([file.status, file.headers.get("content-type")]).toEqual([200, "image/jpeg"]);
     link.searchParams.set("exp", "9999999999");
     expect((await serveMedia(new Request(link), a.id, async () => null)).status).toBe(403);
-    expect((await serveMedia(new Request("https://cadence.example.com/x"), a.id, async () => null)).status).toBe(401);
+    expect((await serveMedia(new Request("https://weposted.example.com/x"), a.id, async () => null)).status).toBe(401);
   });
   it("posts a thread as replies", async () => {
     let n = 0;
@@ -149,7 +149,7 @@ describe("signing in to a platform", () => {
     const { status, url } = ok(await me.web("POST", "/accounts/connect", { platform: "x" }));
     expect(status).toBe("sign_in");
     const q = new URL(url).searchParams;
-    expect(q.get("redirect_uri")).toBe("https://cadence.example.com/api/connect/x/callback");
+    expect(q.get("redirect_uri")).toBe("https://weposted.example.com/api/connect/x/callback");
     expect(q.get("code_challenge_method")).toBe("S256");
     const state = q.get("state")!;
     await expect(finishConnect(other.userId, "x", state, "code")).rejects.toThrow(/expired/);

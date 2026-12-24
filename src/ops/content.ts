@@ -165,7 +165,7 @@ export const contentOps = [
     },
   }),
   op({
-    name: "posts.delete", summary: "Delete a post, its versions and their analytics from Cadence. Anything already published stays live on the platforms.", scope: "write", method: "DELETE", path: "/posts/{id}", destructive: true, input: z.object({ id }),
+    name: "posts.delete", summary: "Delete a post, its versions and their analytics from WePosted. Anything already published stays live on the platforms.", scope: "write", method: "DELETE", path: "/posts/{id}", destructive: true, input: z.object({ id }),
     async run(ctx, i) {
       await getPost(ctx.workspaceId, i.id);
       const rows = await (await getDb()).delete(schema.posts)
@@ -283,7 +283,7 @@ export const contentOps = [
     },
   }),
   op({
-    name: "versions.delete", summary: "Delete one platform version from Cadence. If it was published, it stays live on the platform.", scope: "write", method: "DELETE", path: "/versions/{id}", destructive: true, input: z.object({ id }),
+    name: "versions.delete", summary: "Delete one platform version from WePosted. If it was published, it stays live on the platform.", scope: "write", method: "DELETE", path: "/versions/{id}", destructive: true, input: z.object({ id }),
     async run(ctx, i) {
       const row = await getVersion(ctx.workspaceId, i.id);
       const gone = await (await getDb()).delete(v).where(and(eq(v.id, row.id), ne(v.status, "publishing"))).returning({ id: v.id });

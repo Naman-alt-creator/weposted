@@ -59,7 +59,7 @@ function check(v: VersionRow, l: Lookup) {
   if (!account) setup.push({ level: "block", code: "no_account", message: `Connect a ${p.name} account to publish this.` });
   else if (account.status === "expired") setup.push({ level: "block", code: "account_expired", message: `Reconnect your ${p.name} account to publish this.` });
   if (p.needsPublicMedia && media.length && account && !account.sandbox && !hasPublicUrl()) {
-    setup.push({ level: "block", code: "no_public_url", message: `${p.name} downloads media from this server, so CADENCE_URL must be a public https address.` });
+    setup.push({ level: "block", code: "no_public_url", message: `${p.name} downloads media from this server, so WEPOSTED_URL must be a public https address.` });
   }
   return { issues, setup, counts, media, account };
 }

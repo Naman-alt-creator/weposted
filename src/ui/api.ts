@@ -1,13 +1,13 @@
 export class ApiError extends Error { constructor(message: string, readonly code: string) { super(message); } }
 
-/** Call Cadence's own API from a screen. Throws an ApiError whose message can be shown as it is. */
+/** Call WePosted's own API from a screen. Throws an ApiError whose message can be shown as it is. */
 export async function api<T = unknown>(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
   const form = body instanceof FormData;
   let res: Response;
   try {
     res = await fetch(`/api/v1${path}`, { method, headers: form || body === undefined ? {} : { "content-type": "application/json" }, body: form ? body : body === undefined ? undefined : JSON.stringify(body) });
   } catch {
-    throw new ApiError("Can't reach Cadence. Check your connection and try again.", "network");
+    throw new ApiError("Can't reach WePosted. Check your connection and try again.", "network");
   }
   const data = await res.json().catch(() => null);
   if (res.ok) return data as T;

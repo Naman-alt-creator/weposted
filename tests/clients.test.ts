@@ -22,7 +22,7 @@ beforeAll(async () => {
   me = await person("cleo");
   full = await me.key("read", "write", "publish");
   ok(await me.web("POST", "/accounts/sandbox", { platform: "linkedin" }));
-  dir = await mkdtemp(path.join(tmpdir(), "cadence-cli-"));
+  dir = await mkdtemp(path.join(tmpdir(), "weposted-cli-"));
   server = http.createServer(async (req, res) => {
     const u = new URL(req.url!, url);
     const body = req.method === "GET" || req.method === "HEAD" ? undefined : (Readable.toWeb(req) as ReadableStream);
@@ -67,14 +67,14 @@ describe("MCP server", () => {
   it("explains mistakes, and turns away unknown keys", async () => {
     const c = await mcp(full);
     expect(await c.callTool({ name: "posts_get", arguments: { id: "nope" } })).toMatchObject({ isError: true, content: [{ text: "Post not found." }] });
-    await expect(mcp("cad_wrong")).rejects.toThrow();
+    await expect(mcp("wep_wrong")).rejects.toThrow();
     expect((await fetch(`${url}/api/mcp`, { method: "POST", body: "{}" })).status).toBe(401);
   });
 });
 
 function cli(args: string[], o: { env?: Record<string, string>; input?: string } = {}) {
   return new Promise<{ code: number; out: string; err: string }>((resolve) => {
-    const child = execFile(process.execPath, ["cli/cadence.mjs", ...args], { env: { ...process.env, CADENCE_CONFIG: path.join(dir, "config.json"), CADENCE_URL: url, CADENCE_API_KEY: "", ...o.env } },
+    const child = execFile(process.execPath, ["cli/weposted.mjs", ...args], { env: { ...process.env, WEPOSTED_CONFIG: path.join(dir, "config.json"), WEPOSTED_URL: url, WEPOSTED_API_KEY: "", ...o.env } },
       (e, out, err) => resolve({ code: e ? Number(e.code) : 0, out, err }));
     child.stdin!.end(o.input ?? "");
   });
@@ -82,17 +82,17 @@ function cli(args: string[], o: { env?: Record<string, string>; input?: string }
 
 describe("CLI", () => {
   it("signs in, and only sends the saved key to that server", async () => {
-    expect((await cli(["posts", "list"])).err).toContain("cadence login");
-    expect((await cli(["login"], { input: "cad_wrong\n" })).code).toBe(1);
+    expect((await cli(["posts", "list"])).err).toContain("weposted login");
+    expect((await cli(["login"], { input: "wep_wrong\n" })).code).toBe(1);
     expect((await cli(["login"], { input: `${full}\n` })).out).toContain("cleo's workspace");
     expect(JSON.parse(await readFile(path.join(dir, "config.json"), "utf8"))).toEqual({ url, key: full });
-    expect((await cli(["posts", "list"], { env: { CADENCE_URL: url.replace("127.0.0.1", "localhost") } })).err).toMatch(/cadence login|Can't reach/);
-    expect((await cli(["posts", "list"], { env: { CADENCE_URL: "http://example.com" } })).err).toContain("https");
+    expect((await cli(["posts", "list"], { env: { WEPOSTED_URL: url.replace("127.0.0.1", "localhost") } })).err).toMatch(/weposted login|Can't reach/);
+    expect((await cli(["posts", "list"], { env: { WEPOSTED_URL: "http://example.com" } })).err).toContain("https");
   });
   it("lists commands and explains one", async () => {
     const [list, one] = await Promise.all([cli([]), cli(["posts", "schedule", "--help"])]);
-    expect(list.out).toContain("cadence analytics best-times");
-    expect(list.out).toContain("cadence posts adapt <id>");
+    expect(list.out).toContain("weposted analytics best-times");
+    expect(list.out).toContain("weposted posts adapt <id>");
     expect(list.out).not.toContain("keys create");
     expect(one.out).toMatch(/--mode \(required\)[\s\S]*at \| queue \| now/);
   });
@@ -117,7 +117,7 @@ describe("CLI", () => {
     expect([a.err, b.err, c.err]).toEqual([expect.stringContaining("Missing <id>"), expect.stringContaining("--limit needs a number"), expect.stringContaining('no "posts fly"')]);
   });
   it("works as an MCP server for desktop apps", async () => {
-    const child = spawn(process.execPath, ["cli/cadence.mjs", "mcp"], { env: { ...process.env, CADENCE_URL: url, CADENCE_API_KEY: full } });
+    const child = spawn(process.execPath, ["cli/weposted.mjs", "mcp"], { env: { ...process.env, WEPOSTED_URL: url, WEPOSTED_API_KEY: full } });
     let buffer = "";
     const waiting = new Map<number, (m: any) => void>();
     child.stdout.on("data", (d) => {
@@ -128,7 +128,7 @@ describe("CLI", () => {
     });
     const ask = (id: number, method: string, params: object) => new Promise<any>((r) => { waiting.set(id, r); child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`); });
     const init = await ask(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "desktop", version: "1" } });
-    expect(init.result.serverInfo.name).toBe("cadence");
+    expect(init.result.serverInfo.name).toBe("weposted");
     child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
     expect((await ask(2, "tools/list", {})).result.tools.length).toBeGreaterThan(20);
     expect(JSON.parse((await ask(3, "tools/call", { name: "workspace_get", arguments: {} })).result.content[0].text).name).toBe("cleo's workspace");

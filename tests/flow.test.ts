@@ -215,7 +215,7 @@ describe("files", () => {
   it("sends a whole file or the part a video player asks for", async () => {
     const data = await png(300, 200);
     const { id } = await upload(web, data);
-    const get = (range?: string) => serveMedia(new Request(`https://cadence.example.com/api/media/${id}`, { headers: range ? { range } : {} }), id, async () => ana.userId);
+    const get = (range?: string) => serveMedia(new Request(`https://weposted.example.com/api/media/${id}`, { headers: range ? { range } : {} }), id, async () => ana.userId);
     const bytes = async (r: Response) => Buffer.from(await r.arrayBuffer());
     expect((await bytes(await get())).equals(data)).toBe(true);
     for (const [range, start, end] of [["bytes=0-9", 0, 10], ["bytes=5-", 5, data.length], ["bytes=-7", data.length - 7, data.length], ["bytes=0-999999999", 0, data.length]] as const) {
@@ -299,8 +299,8 @@ describe("who can do what", () => {
   });
   it("stops the keys of people who may no longer use this server", async () => {
     const key = asKey(await ana.key("read"));
-    process.env.CADENCE_ALLOWED_EMAILS = "ben@example.test";
-    try { expect((await key("GET", "/posts")).status).toBe(401); } finally { delete process.env.CADENCE_ALLOWED_EMAILS; }
+    process.env.WEPOSTED_ALLOWED_EMAILS = "ben@example.test";
+    try { expect((await key("GET", "/posts")).status).toBe(401); } finally { delete process.env.WEPOSTED_ALLOWED_EMAILS; }
     expect((await key("GET", "/posts")).status).toBe(200);
   });
   it("limits API keys to their permissions", async () => {

@@ -35,7 +35,7 @@ export function Keys({ keys, timezone }: { keys: ApiKey[]; timezone: string }) {
       </form>
       {made && (
         <Dialog title="Copy your key now" onClose={() => setMade(null)}>
-          <p className="muted">Cadence doesn&apos;t keep a copy, so you won&apos;t see it again.</p>
+          <p className="muted">WePosted doesn&apos;t keep a copy, so you won&apos;t see it again.</p>
           <code className="terminal">{made}</code>
           <div className="foot"><CopyButton text={made} className="btn">Copy key</CopyButton><button className="btn primary" onClick={() => setMade(null)}>Done</button></div>
         </Dialog>

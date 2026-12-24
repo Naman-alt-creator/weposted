@@ -4,16 +4,16 @@ import { getDb, schema } from "@/db";
 import { AppError } from "@/core/errors";
 
 export function aiMode(): "claude" | "demo" {
-  const m = (process.env.CADENCE_AI ?? "auto").toLowerCase();
+  const m = (process.env.WEPOSTED_AI ?? "auto").toLowerCase();
   if (m === "claude" || m === "demo") return m;
   return process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN ? "claude" : "demo";
 }
 
 type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 export const MODELS = {
-  writer: () => process.env.CADENCE_MODEL_WRITER || "claude-opus-5-6",
-  checker: () => process.env.CADENCE_MODEL_CHECKER || "claude-haiku-5-5",
-  effort: () => (process.env.CADENCE_WRITER_EFFORT || "high") as Effort,
+  writer: () => process.env.WEPOSTED_MODEL_WRITER || "claude-opus-5-6",
+  checker: () => process.env.WEPOSTED_MODEL_CHECKER || "claude-haiku-5-5",
+  effort: () => (process.env.WEPOSTED_WRITER_EFFORT || "high") as Effort,
 };
 
 let client: Anthropic | null = null;

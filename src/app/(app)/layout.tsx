@@ -9,7 +9,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="app">
       <header className="side">
-        <Link href="/" className="wordmark"><Mark /> <span>Cadence</span></Link>
+        <Link href="/" className="wordmark"><Mark /> <span>WePosted</span></Link>
         <Links />
         <div className="side-end">
           <Bell unread={unread} notices={notifications} timezone={workspace.timezone} />

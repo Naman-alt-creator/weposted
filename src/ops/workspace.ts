@@ -163,7 +163,7 @@ export const workspaceOps = [
     name: "keys.create", summary: "Create an API key for the API, CLI or MCP server. The key is shown once.", scope: "account", method: "POST", path: "/keys",
     input: z.object({ name: z.string().trim().min(1).max(80), scopes: z.array(z.enum(KEY_SCOPES)).min(1).default(["read", "write"]).describe("Add publish only if this key may schedule and publish posts") }),
     async run(ctx, i) {
-      const key = `cad_${token(32)}`;
+      const key = `wep_${token(32)}`;
       const [row] = await (await getDb()).insert(schema.apiKeys)
         .values({ workspaceId: ctx.workspaceId, userId: ctx.userId, name: i.name, scopes: [...new Set<string>([...i.scopes, "read"])], prefix: key.slice(0, 10), hash: sha256(key) }).returning();
       return { id: row.id, name: row.name, scopes: row.scopes, key };

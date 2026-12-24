@@ -38,13 +38,13 @@ export function BrandForm({ brand, next }: { brand: Brand; next?: string }) {
       <div className="field">
         <label htmlFor="website">Your website</label>
         <div className="inline"><input id="website" value={v.website} maxLength={500} placeholder="yoursite.com" onChange={(e) => set({ website: e.target.value })} /><button type="button" className="btn" disabled={!!busy || v.website.trim().length < 3} onClick={learn}>{busy === "learn" ? "Reading…" : "Fill in from it"}</button></div>
-        <span className="help">Optional. Cadence reads that one page and suggests answers for the next three questions.</span>
+        <span className="help">Optional. WePosted reads that one page and suggests answers for the next three questions.</span>
       </div>
       {area("about", "Who you are and what you do", "I run a two-person bakery and write about small business", 2000)}
       {area("audience", "Who you write for", "Other shop owners, mostly in their first few years", 1000)}
       {area("tone", "How you sound", "Plain and warm. Short sentences. No hype.", 1000)}
       <div className="field"><label htmlFor="cta">What you usually ask readers to do</label><input id="cta" maxLength={300} value={v.callToAction} placeholder="Reply with their own experience" onChange={(e) => set({ callToAction: e.target.value })} /></div>
-      <div className="field"><label htmlFor="avoid">Words to avoid</label><input id="avoid" value={v.avoid} placeholder="synergy, game-changer" onChange={(e) => set({ avoid: e.target.value })} /><span className="help">Separate them with commas. Cadence warns you if one appears.</span></div>
+      <div className="field"><label htmlFor="avoid">Words to avoid</label><input id="avoid" value={v.avoid} placeholder="synergy, game-changer" onChange={(e) => set({ avoid: e.target.value })} /><span className="help">Separate them with commas. WePosted warns you if one appears.</span></div>
       <div className="field"><span className="label">Posts that sound like you</span><span className="help">Paste two or three you&apos;re happy with. This helps more than any description.</span>
         {v.samples.map((s, i) => (
           <div className="inline" key={i}>

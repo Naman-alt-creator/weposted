@@ -80,7 +80,7 @@ export function Editor({ post, accounts, platforms, timezone, open, on }: { post
         <div className="original">
           <div className="count"><h2>Original</h2>{save.state === "failed" ? <button className="link" onClick={() => save.flush().catch((e) => toast(messageOf(e), true))}>Not saved. Try again</button> : <span className="meta" role="status">{SAVE_TEXT[save.state]}</span>}</div>
           <input className="title-input" aria-label="Title" placeholder="Title (optional)" maxLength={300} value={title} onChange={(e) => { setTitle(e.target.value); save.change({ title: e.target.value }); }} />
-          <textarea className="writing" aria-label="Original text" placeholder="Say what you mean here first. Cadence reshapes it for each platform." value={body} maxLength={100000} onChange={(e) => { setBody(e.target.value); save.change({ body: e.target.value }); }} />
+          <textarea className="writing" aria-label="Original text" placeholder="Say what you mean here first. WePosted reshapes it for each platform." value={body} maxLength={100000} onChange={(e) => { setBody(e.target.value); save.change({ body: e.target.value }); }} />
           <Assist text={body} onUse={(t) => { setBody(t); save.change({ body: t }); }} />
           <MediaPicker files={files} onChange={(f) => { setFiles(f); if (f.map((x) => x.id).join() !== files.map((x) => x.id).join()) save.change({ mediaIds: f.map((x) => x.id) }); }} />
 
@@ -107,7 +107,7 @@ export function Editor({ post, accounts, platforms, timezone, open, on }: { post
               {spare && <p className="pane" style={{ borderTop: "1px solid var(--line)" }}><span>Also posting as {spare.handle}? <button className="link" disabled={!!busy} onClick={() => addVersion(info(current.platform)!, spare.id)}>Add a version for that account</button></span></p>}
             </div>
           ) : (
-            <div className="window"><div className="pane" style={{ minHeight: 280, alignContent: "center", justifyItems: "center", textAlign: "center" }}><h2>{writing.length ? "Writing your versions…" : "Your versions will open here"}</h2><p className="muted" style={{ maxWidth: "44ch" }}>{writing.length ? "Each one appears as soon as it's ready." : "Write the original, choose platforms and Cadence makes a version for each. You can edit them all separately."}</p></div></div>
+            <div className="window"><div className="pane" style={{ minHeight: 280, alignContent: "center", justifyItems: "center", textAlign: "center" }}><h2>{writing.length ? "Writing your versions…" : "Your versions will open here"}</h2><p className="muted" style={{ maxWidth: "44ch" }}>{writing.length ? "Each one appears as soon as it's ready." : "Write the original, choose platforms and WePosted makes a version for each. You can edit them all separately."}</p></div></div>
           )}
           <Publish versions={ordered} timezone={timezone} on={on} before={() => flushPane.current()} onDone={refresh} />
         </div>

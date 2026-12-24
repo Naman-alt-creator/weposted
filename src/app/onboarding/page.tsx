@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Set up" };
 const STEPS = {
   workspace: { n: 1, title: "Name your workspace", text: "It holds your accounts, drafts and calendar." },
   accounts: { n: 2, title: "Connect where you post", text: "Start with one. You can add the rest from Settings, and nothing is published until you say so." },
-  voice: { n: 3, title: "Teach Cadence your voice", text: "A few lines are enough. Everything it writes for you starts from this." },
+  voice: { n: 3, title: "Teach WePosted your voice", text: "A few lines are enough. Everything it writes for you starts from this." },
 };
 
 export default async function Onboarding({ searchParams }: { searchParams: Promise<{ step?: string }> }) {
@@ -28,7 +28,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
   const { n, title, text } = STEPS[id];
   return (
     <div className="door">
-      <header className="top"><span className="wordmark"><Mark /> Cadence</span><span className="right meta" style={{ gridColumn: "-2 / -1" }}>Step {n} of 3</span></header>
+      <header className="top"><span className="wordmark"><Mark /> WePosted</span><span className="right meta" style={{ gridColumn: "-2 / -1" }}>Step {n} of 3</span></header>
       <main>
         <div className="narrow">
           <div><h1>{title}</h1><p className="muted" style={{ marginTop: 8 }}>{text}</p></div>

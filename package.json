@@ -1,5 +1,5 @@
 {
-  "name": "cadence",
+  "name": "weposted",
   "version": "0.2.0",
   "private": true,
   "description": "Open-source social media manager: create once, adapt for every platform with AI, publish everywhere.",
@@ -16,7 +16,7 @@
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate-cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "cli": "node cli/cadence.mjs"
+    "cli": "node cli/weposted.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",

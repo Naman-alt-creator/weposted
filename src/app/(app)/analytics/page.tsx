@@ -25,7 +25,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <div className="head">
-        <div><h1>Analytics</h1><p>Posts published through Cadence, with the latest numbers each platform reports.</p></div>
+        <div><h1>Analytics</h1><p>Posts published through WePosted, with the latest numbers each platform reports.</p></div>
         <nav className="switch" aria-label="Period">{RANGES.map((d) => <Link key={d} href={href({ days: d })} scroll={false} aria-current={d === days ? "true" : undefined}>{d === 365 ? "1 year" : `${d} days`}</Link>)}</nav>
       </div>
       {!t.posts ? (

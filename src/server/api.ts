@@ -54,7 +54,7 @@ async function readJson(req: Request): Promise<Record<string, unknown>> {
 
 /** The list that the CLI reads to build its commands. */
 export const manifest = () => ({
-  name: "cadence", version: 1,
+  name: "weposted", version: 1,
   operations: OPERATIONS.map((o) => ({ name: o.name, summary: o.summary, scope: o.scope, method: o.method, path: o.path, destructive: o.destructive ?? false, input: inputSchema(o) })),
 });
 
@@ -73,7 +73,7 @@ export function openapi() {
     };
   }
   return {
-    openapi: "3.1.0", info: { title: "Cadence API", version: "1" }, servers: [{ url: `${baseUrl()}/api/v1` }],
+    openapi: "3.1.0", info: { title: "WePosted API", version: "1" }, servers: [{ url: `${baseUrl()}/api/v1` }],
     components: { securitySchemes: { key: { type: "http", scheme: "bearer" } } }, security: [{ key: [] }], paths,
   };
 }

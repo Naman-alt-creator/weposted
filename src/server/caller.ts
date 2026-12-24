@@ -7,7 +7,7 @@ import { getDb, schema } from "@/db";
 import type { Caller, Scope } from "@/ops/define";
 
 export async function callerFromKey(req: Request): Promise<Caller | null> {
-  const key = req.headers.get("authorization")?.match(/^Bearer\s+(cad_[\w-]+)$/i)?.[1];
+  const key = req.headers.get("authorization")?.match(/^Bearer\s+(wep_[\w-]+)$/i)?.[1];
   if (!key) return null;
   const k = schema.apiKeys;
   const db = await getDb();

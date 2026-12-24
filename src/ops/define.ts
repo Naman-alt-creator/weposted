@@ -14,11 +14,11 @@ export type Caller = { userId: string; workspaceId: string | null; via: "web" | 
 export type Context = Caller & { workspaceId: string };
 
 /**
- * One thing Cadence can do. Everything in the registry is available from the REST API, the MCP server and
+ * One thing WePosted can do. Everything in the registry is available from the REST API, the MCP server and
  * the CLI without further code: names, checks, help text and permissions all come from this definition.
  */
 export type Operation = {
-  /** group.action, which becomes the MCP tool group_action and the command `cadence group action`. */
+  /** group.action, which becomes the MCP tool group_action and the command `weposted group action`. */
   name: string;
   summary: string;
   scope: Scope;

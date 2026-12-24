@@ -133,7 +133,7 @@ export async function saveAccount(workspaceId: string, platformId: string, profi
 }
 
 export async function addSandboxAccount(workspaceId: string, platformId: string) {
-  if (!sandboxEnabled()) throw new AppError("unavailable", "Sandbox accounts are off. Set CADENCE_SANDBOX=true on a development server.");
+  if (!sandboxEnabled()) throw new AppError("unavailable", "Sandbox accounts are off. Set WEPOSTED_SANDBOX=true on a development server.");
   const p = platform(platformId);
   const id = token(4);
   return saveAccount(workspaceId, p.id, { externalId: `sandbox-${id}`, handle: `sandbox-${id}`, name: `${p.name} sandbox` }, undefined, { sandbox: true });
@@ -151,7 +151,7 @@ export async function markExpired(a: AccountRow) {
   if (changed.length) {
     await notify(a.workspaceId, {
       type: "account_expired", accountId: a.id, title: `Reconnect your ${platform(a.platform).name} account`,
-      body: `Cadence lost access to ${a.handle}. Scheduled posts for it will fail until you reconnect.`,
+      body: `WePosted lost access to ${a.handle}. Scheduled posts for it will fail until you reconnect.`,
     });
   }
 }

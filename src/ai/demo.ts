@@ -1,4 +1,4 @@
-// Template output for trying Cadence without an API key. It only rearranges the person's own words.
+// Template output for trying WePosted without an API key. It only rearranges the person's own words.
 import type { VersionContent } from "@/db/schema";
 import type { Format, Platform } from "@/platforms/types";
 

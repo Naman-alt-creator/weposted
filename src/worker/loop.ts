@@ -41,11 +41,11 @@ async function forever(name: string, ms: number, run: () => Promise<unknown>) {
   }
 }
 
-const g = globalThis as unknown as { __cadenceWorker?: boolean };
+const g = globalThis as unknown as { __wepostedWorker?: boolean };
 /** Releases due posts every few seconds and runs jobs. Several processes can share one Postgres. */
 export function startWorker({ concurrency = 3 } = {}) {
-  if (g.__cadenceWorker) return;
-  g.__cadenceWorker = true;
+  if (g.__wepostedWorker) return;
+  g.__wepostedWorker = true;
   console.log(`[worker] started (${concurrency} at a time)`);
   void forever("scheduler", 5_000, releaseDue);
   void forever("hourly", 3600_000, hourly);

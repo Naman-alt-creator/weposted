@@ -1,15 +1,15 @@
 # Optional: a real Postgres for development. Start with `docker compose up -d`
-# and set DATABASE_URL=postgres://cadence:cadence@localhost:5432/cadence in .env
+# and set DATABASE_URL=postgres://weposted:weposted@localhost:5432/weposted in .env
 services:
   db:
     image: postgres:17
     environment:
-      POSTGRES_USER: cadence
-      POSTGRES_PASSWORD: cadence
-      POSTGRES_DB: cadence
+      POSTGRES_USER: weposted
+      POSTGRES_PASSWORD: weposted
+      POSTGRES_DB: weposted
     ports:
       - "5432:5432"
     volumes:
-      - cadence-db:/var/lib/postgresql/data
+      - weposted-db:/var/lib/postgresql/data
 volumes:
-  cadence-db:
+  weposted-db:

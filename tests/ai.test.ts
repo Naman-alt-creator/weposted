@@ -27,7 +27,7 @@ const brand = { ...(await getBrand(me.workspaceId)), tone: "Dry and direct", ban
 const clean = { json: { added_claims: [], changed_meaning: [] } };
 const original = { title: "", body: "We cut onboarding from 9 steps to 3. Signups doubled." };
 
-beforeEach(() => { answers.length = 0; asked.length = 0; process.env.CADENCE_AI = "claude"; });
+beforeEach(() => { answers.length = 0; asked.length = 0; process.env.WEPOSTED_AI = "claude"; });
 
 describe("writing with Claude", () => {
   it("uses Opus 5.6 at high effort, with the brand voice and a closed schema", async () => {

@@ -5,7 +5,7 @@ export async function register() {
   if (process.env.VERCEL) return;
   const { getDb } = await import("./db");
   await getDb(); // applies migrations
-  if ((process.env.CADENCE_INLINE_WORKER ?? "true") !== "false") {
+  if ((process.env.WEPOSTED_INLINE_WORKER ?? "true") !== "false") {
     const { startWorker } = await import("./worker/loop");
     startWorker();
   }

@@ -1,11 +1,11 @@
-// Background work on Vercel, where nothing runs between requests. After each change, Cadence does the work that is due,
+// Background work on Vercel, where nothing runs between requests. After each change, WePosted does the work that is due,
 // then asks Vercel Queues to wake it at the moment something else is. A schedule in vercel.json also wakes it every 15 minutes, in case a message is lost.
 import { sql } from "drizzle-orm";
 import { releaseDue } from "@/core/schedule";
 import { getDb, rowsOf } from "@/db";
 import { hourly, runNext } from "./loop";
 
-export const TOPIC = "cadence-wake";
+export const TOPIC = "weposted-wake";
 const DAY = 86_400;
 
 /** Release due posts and run jobs until none are left or time runs short. Several can run at once. */

@@ -1,11 +1,11 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes, timingSafeEqual } from "node:crypto";
 
 function secret(): string {
-  const s = process.env.CADENCE_ENCRYPTION_KEY || process.env.AUTH_SECRET;
-  if (!s || s.length < 32) throw new Error("Set CADENCE_ENCRYPTION_KEY (or AUTH_SECRET) to at least 32 random characters.");
+  const s = process.env.WEPOSTED_ENCRYPTION_KEY || process.env.AUTH_SECRET;
+  if (!s || s.length < 32) throw new Error("Set WEPOSTED_ENCRYPTION_KEY (or AUTH_SECRET) to at least 32 random characters.");
   return s;
 }
-const key = (purpose: string) => Buffer.from(hkdfSync("sha256", secret(), "cadence", purpose, 32));
+const key = (purpose: string) => Buffer.from(hkdfSync("sha256", secret(), "weposted", purpose, 32));
 
 /** AES-256-GCM. Used for platform tokens, which are never stored or logged in the clear. */
 export function encrypt(plain: string): string {

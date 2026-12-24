@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Cadence command line. Commands aren't listed here: they come from the server's operation list, so anything
+// WePosted command line. Commands aren't listed here: they come from the server's operation list, so anything
 // added to the server is available straight away without updating the CLI.
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { openAsBlob } from "node:fs";
@@ -8,7 +8,7 @@ import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { createInterface as readLines } from "node:readline";
 
-const CONFIG = process.env.CADENCE_CONFIG || path.join(process.env.XDG_CONFIG_HOME || path.join(homedir(), ".config"), "cadence", "config.json");
+const CONFIG = process.env.WEPOSTED_CONFIG || path.join(process.env.XDG_CONFIG_HOME || path.join(homedir(), ".config"), "weposted", "config.json");
 const SUPPORTED = 1;
 
 class Problem extends Error {}
@@ -19,9 +19,9 @@ const interactive = () => Boolean(process.stdin.isTTY && process.stderr.isTTY);
 async function config() {
   let saved = {};
   try { saved = JSON.parse(await readFile(CONFIG, "utf8")); } catch (e) { if (e.code !== "ENOENT") fail(`Could not read ${CONFIG}: ${e.message}`); }
-  const url = (process.env.CADENCE_URL || saved.url || "http://localhost:3000").replace(/\/+$/, "");
+  const url = (process.env.WEPOSTED_URL || saved.url || "http://localhost:3000").replace(/\/+$/, "");
   // A saved key belongs to the server it was saved for and is never sent to another one.
-  const key = process.env.CADENCE_API_KEY || (saved.url === url ? saved.key : undefined);
+  const key = process.env.WEPOSTED_API_KEY || (saved.url === url ? saved.key : undefined);
   return { url: checkServer(url), key };
 }
 
@@ -29,8 +29,8 @@ function checkServer(url) {
   let u;
   try { u = new URL(url); } catch { fail(`"${url}" is not a web address.`); }
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
-  if (u.protocol !== "https:" && !(u.protocol === "http:" && (local || process.env.CADENCE_ALLOW_HTTP === "true"))) {
-    fail("Use an https address, so your key can't be read on the way. For a private network, set CADENCE_ALLOW_HTTP=true.");
+  if (u.protocol !== "https:" && !(u.protocol === "http:" && (local || process.env.WEPOSTED_ALLOW_HTTP === "true"))) {
+    fail("Use an https address, so your key can't be read on the way. For a private network, set WEPOSTED_ALLOW_HTTP=true.");
   }
   return url;
 }
@@ -44,17 +44,17 @@ async function request(c, method, route, { body, form } = {}) {
       body: form ?? (body ? JSON.stringify(body) : undefined),
     });
   } catch (e) {
-    fail(`Can't reach ${c.url} (${e.cause?.code ?? e.message}). Is Cadence running?`);
+    fail(`Can't reach ${c.url} (${e.cause?.code ?? e.message}). Is WePosted running?`);
   }
   const data = await res.json().catch(() => null);
-  if (!res.ok) fail(res.status === 401 && !c.key ? 'Not signed in. Run "cadence login" first.' : (data?.error?.message ?? `${c.url} answered ${res.status}.`));
-  if (data === null) fail(`${c.url} doesn't look like a Cadence server.`);
+  if (!res.ok) fail(res.status === 401 && !c.key ? 'Not signed in. Run "weposted login" first.' : (data?.error?.message ?? `${c.url} answered ${res.status}.`));
+  if (data === null) fail(`${c.url} doesn't look like a WePosted server.`);
   return data;
 }
 
 async function operations(c) {
   const m = await request(c, "GET", "/operations");
-  if (!Array.isArray(m.operations)) fail(`${c.url} doesn't look like a Cadence server.`);
+  if (!Array.isArray(m.operations)) fail(`${c.url} doesn't look like a WePosted server.`);
   if (m.version > SUPPORTED) fail("This server is newer than your CLI. Update the CLI.");
   return m.operations.filter((o) => o.scope !== "account"); // those need a signed-in person
 }
@@ -107,7 +107,7 @@ async function parseInput(o, args) {
     }
     const fromFile = !names[flag] && flag.endsWith("-file") && names[flag.slice(0, -5)];
     const prop = names[flag] ?? fromFile;
-    if (!prop) fail(`Unknown option --${flag}. Try: cadence ${command(o)} --help`);
+    if (!prop) fail(`Unknown option --${flag}. Try: weposted ${command(o)} --help`);
     if (fromFile) input[prop] = convert(prop, props[prop], (await readText(value())).replace(/\r?\n$/, ""));
     else if (props[prop].type === "boolean" && inline === undefined && !["true", "false"].includes(args[i + 1])) input[prop] = true;
     else {
@@ -116,7 +116,7 @@ async function parseInput(o, args) {
     }
   }
   const missing = [...new Set([...words, ...(o.input.required ?? [])])].filter((p) => input[p] === undefined);
-  if (missing.length) fail(`Missing ${missing.map((m) => (words.includes(m) ? `<${kebab(m)}>` : `--${kebab(m)}`)).join(", ")}. Try: cadence ${command(o)} --help`);
+  if (missing.length) fail(`Missing ${missing.map((m) => (words.includes(m) ? `<${kebab(m)}>` : `--${kebab(m)}`)).join(", ")}. Try: weposted ${command(o)} --help`);
   return input;
 }
 
@@ -143,7 +143,7 @@ const print = (data, asJson) => console.log(asJson ? JSON.stringify(data, null, 
 
 function help(ops, group) {
   const list = group ? ops.filter((o) => kebab(o.name.split(".")[0]) === group) : ops;
-  const usage = (o) => ["cadence", command(o), ...placeholders(o).map((p) => `<${kebab(p)}>`)].join(" ");
+  const usage = (o) => ["weposted", command(o), ...placeholders(o).map((p) => `<${kebab(p)}>`)].join(" ");
   const width = Math.max(...list.map((o) => usage(o).length)) + 2;
   return list.map((o) => `  ${usage(o).padEnd(width)}${o.summary.split(". ")[0].replace(/\.$/, "")}`).join("\n");
 }
@@ -157,27 +157,27 @@ function helpFor(o) {
   };
   const flags = Object.entries(props).filter(([k]) => !words.includes(k)).map(([k, s]) => `  --${kebab(k)}${(o.input.required ?? []).includes(k) ? " (required)" : ""}\n      ${describe(s)}`);
   return [
-    `cadence ${command(o)}${words.map((w) => ` <${kebab(w)}>`).join("")}${flags.length ? " [options]" : ""}`, "", o.summary, "", ...(flags.length ? ["Options:", ...flags, ""] : []),
+    `weposted ${command(o)}${words.map((w) => ` <${kebab(w)}>`).join("")}${flags.length ? " [options]" : ""}`, "", o.summary, "", ...(flags.length ? ["Options:", ...flags, ""] : []),
     "Add -file to a text option to read it from a file, as in --body-file post.md (- reads standard input).",
     "--input <file> takes all options as JSON. --json prints JSON.", ...(o.destructive || o.scope === "publish" ? ["--yes skips the confirmation."] : []),
   ].join("\n");
 }
 
-const GENERAL = `Cadence: create once, adapt for every platform, publish everywhere.
+const GENERAL = `WePosted: create once, adapt for every platform, publish everywhere.
 
-  cadence login                        Save a server address and API key
-  cadence logout                       Forget them
-  cadence media upload <file> [--alt]  Upload an image, video or PDF
-  cadence mcp                          Run as an MCP server for desktop AI apps
-  cadence <command> --help             Explain a command`;
+  weposted login                        Save a server address and API key
+  weposted logout                       Forget them
+  weposted media upload <file> [--alt]  Upload an image, video or PDF
+  weposted mcp                          Run as an MCP server for desktop AI apps
+  weposted <command> --help             Explain a command`;
 
 async function login() {
   const saved = await config().catch(() => ({ url: "http://localhost:3000" }));
-  let url = process.env.CADENCE_URL;
-  let key = process.env.CADENCE_API_KEY;
+  let url = process.env.WEPOSTED_URL;
+  let key = process.env.WEPOSTED_API_KEY;
   if (interactive()) {
     const rl = createInterface({ input: process.stdin, output: process.stderr });
-    url = (await rl.question(`Cadence address [${saved.url}]: `)).trim() || saved.url;
+    url = (await rl.question(`WePosted address [${saved.url}]: `)).trim() || saved.url;
     // Hide the key while it is typed or pasted.
     process.stderr.write("API key: ");
     const write = rl._writeToOutput;
@@ -190,7 +190,7 @@ async function login() {
     url ||= saved.url;
     key ||= (await stdin()).trim();
   }
-  if (!key) fail("No API key given. Create one in Cadence, then try again.");
+  if (!key) fail("No API key given. Create one in WePosted, then try again.");
   const c = { url: checkServer(url.replace(/\/+$/, "")), key };
   const workspace = await request(c, "GET", "/workspace");
   await mkdir(path.dirname(CONFIG), { recursive: true, mode: 0o700 });
@@ -203,7 +203,7 @@ async function upload(args, asJson) {
   const at = args.findIndex((a) => a === "--alt" || a.startsWith("--alt="));
   let alt = "";
   if (at >= 0) alt = args[at].includes("=") ? args.splice(at, 1)[0].slice(6) : (args.splice(at, 2)[1] ?? fail("--alt needs a value."));
-  if (args.length !== 1) fail("Usage: cadence media upload <file> [--alt \"description\"]");
+  if (args.length !== 1) fail("Usage: weposted media upload <file> [--alt \"description\"]");
   const c = await config();
   const file = await openAsBlob(args[0]).catch((e) => fail(`Could not read ${args[0]}: ${e.message}`));
   const name = path.basename(args[0]);
@@ -222,10 +222,10 @@ async function upload(args, asJson) {
   print(await request(c, "POST", "/media", { form }), asJson);
 }
 
-/** Pass MCP messages between a desktop app (standard input and output) and the Cadence server. */
+/** Pass MCP messages between a desktop app (standard input and output) and the WePosted server. */
 async function mcp() {
   const c = await config();
-  if (!c.key) fail('Not signed in. Run "cadence login" first.');
+  if (!c.key) fail('Not signed in. Run "weposted login" first.');
   let version;
   const send = (m) => process.stdout.write(`${JSON.stringify(m)}\n`);
   const running = new Set();
@@ -261,8 +261,8 @@ async function mcp() {
       }
       if (asked && !answered) throw new Error(`The server answered ${res.status} without a result`);
     } catch (e) {
-      process.stderr.write(`cadence mcp: ${e.message}\n`);
-      if (asked && !answered) send({ jsonrpc: "2.0", id: message.id, error: { code: -32000, message: `Cadence: ${e.message}` } });
+      process.stderr.write(`weposted mcp: ${e.message}\n`);
+      if (asked && !answered) send({ jsonrpc: "2.0", id: message.id, error: { code: -32000, message: `WePosted: ${e.message}` } });
     }
   };
   for await (const line of readLines({ input: process.stdin })) {
@@ -294,7 +294,7 @@ async function main(argv) {
   if (!o) {
     const inGroup = ops.some((x) => kebab(x.name.split(".")[0]) === group);
     if (inGroup && (!action || wantsHelp)) return console.log(help(ops, group));
-    fail(`There is no "${[group, action].filter(Boolean).join(" ")}" command. Run "cadence" to see them all.`);
+    fail(`There is no "${[group, action].filter(Boolean).join(" ")}" command. Run "weposted" to see them all.`);
   }
   if (wantsHelp) return console.log(helpFor(o));
 

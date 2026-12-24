@@ -17,7 +17,7 @@ export const inputSchema = (o: Operation) => {
 /** The one way to run an operation. Every interface goes through these permission, input and audit steps. */
 export async function runOperation(o: Operation, caller: Caller, rawInput: unknown): Promise<unknown> {
   if (!caller.scopes.includes(o.scope)) {
-    throw new AppError("forbidden", o.scope === "account" ? "This can only be done by signing in to Cadence." : `This API key doesn't have the ${o.scope} permission.`);
+    throw new AppError("forbidden", o.scope === "account" ? "This can only be done by signing in to WePosted." : `This API key doesn't have the ${o.scope} permission.`);
   }
   if (!caller.workspaceId && !o.withoutWorkspace) throw new AppError("conflict", "Create a workspace first.");
   const parsed = o.input.safeParse(rawInput ?? {});

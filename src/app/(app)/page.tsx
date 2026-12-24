@@ -31,7 +31,7 @@ export default async function HomePage() {
             <section className="section"><h2>Needs you</h2>
               <ul className="rows">
                 {home.expiredAccounts.map((a) => (
-                  <li key={a.id}><Link className="row" href="/settings"><Glyph id={a.platform} name={name(a.platform)} /><span className="grow"><span className="title">Reconnect {name(a.platform)}</span><br /><span className="muted">Cadence lost access to {a.handle}.</span></span><span className="meta alert">reconnect</span></Link></li>
+                  <li key={a.id}><Link className="row" href="/settings"><Glyph id={a.platform} name={name(a.platform)} /><span className="grow"><span className="title">Reconnect {name(a.platform)}</span><br /><span className="muted">WePosted lost access to {a.handle}.</span></span><span className="meta alert">reconnect</span></Link></li>
                 ))}
                 {home.attention.map((v) => <VersionRow key={v.id} v={v} timezone={timezone} />)}
               </ul>

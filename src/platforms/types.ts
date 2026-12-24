@@ -74,7 +74,7 @@ export type PublishMedia = MediaInfo & {
   alt: string;
   /** File bytes. Images can be converted to JPEG and shrunk under a size limit. */
   read(opts?: { jpeg?: boolean; maxBytes?: number }): Promise<{ data: Buffer; mime: string }>;
-  /** A signed link the platform can download from. Needs a public CADENCE_URL. */
+  /** A signed link the platform can download from. Needs a public WEPOSTED_URL. */
   publicUrl(opts?: { jpeg?: boolean }): string;
 };
 
@@ -95,7 +95,7 @@ export type PublishContext = Session & {
 export type Published = { externalId: string; url?: string };
 
 /**
- * Everything Cadence knows about a platform lives in one adapter. To add a platform, write an adapter
+ * Everything WePosted knows about a platform lives in one adapter. To add a platform, write an adapter
  * and list it in index.ts: the API, MCP server, CLI, checks, AI adaptation and scheduler pick it up.
  */
 export type Platform = {
@@ -109,13 +109,13 @@ export type Platform = {
   titleRequired?: string[]; // formats that need content.title
   formats: Format[]; // the first is the default
   mediaRules: MediaRules;
-  /** The platform downloads media from us, so CADENCE_URL must be reachable from the internet. */
+  /** The platform downloads media from us, so WEPOSTED_URL must be reachable from the internet. */
   needsPublicMedia?: boolean;
   /** Writing guidance for the AI. */
   brief: string;
   metrics: MetricName[];
   tracksFollowers: boolean;
-  /** "assisted" platforms have no publishing API: Cadence prepares the post and reminds the person to publish it. */
+  /** "assisted" platforms have no publishing API: WePosted prepares the post and reminds the person to publish it. */
   publishing: "api" | "assisted";
   connect: OAuthSpec | FieldsSpec;
   /** Choices a post needs beyond its text: subreddit, board, visibility, category. Required fields must be set before publishing. */

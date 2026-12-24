@@ -6,7 +6,7 @@ A platform is one file in `src/platforms/` that describes its rules and how to c
 
 See `Platform` in `src/platforms/types.ts`. `src/platforms/x.ts` is a good example.
 
-- **Rules:** formats, `maxText` (a format can have its own), how text is counted, media types and sizes. Cadence checks these before anything is scheduled.
+- **Rules:** formats, `maxText` (a format can have its own), how text is counted, media types and sizes. WePosted checks these before anything is scheduled.
 - **`brief`:** what a good post looks like there, for the AI writer.
 - **`connect`:** see the patterns below.
 - **`settings`:** choices a post needs beyond its text, as a Zod object. Required ones block publishing until set. Give `choices` for lists that come from the account, such as boards.

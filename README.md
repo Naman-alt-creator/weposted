@@ -1,8 +1,8 @@
-# Cadence
+# WePosted
 
 **Create once. Adapt intelligently. Publish everywhere.**
 
-Cadence is an open-source social media manager. Write one post, or have AI write it. Cadence rebuilds it for each platform in your voice, lets you review and edit every version, then schedules and publishes them.
+WePosted is an open-source social media manager. Write one post, or have AI write it. WePosted rebuilds it for each platform in your voice, lets you review and edit every version, then schedules and publishes them.
 
 > **Status: early.** The app, API, command line and MCP server all work with test accounts. Publishing to real accounts needs your own developer app on each platform.
 
@@ -13,7 +13,7 @@ Cadence is an open-source social media manager. Write one post, or have AI write
 | **Smart crossposting** | One original becomes a native version per platform, with its own format, length, hook and call to action. Numbers, links, mentions or claims that aren't in your original are flagged |
 | **AI writing** | Generate, rewrite, improve, shorten, expand, hooks, captions, hashtags, in your brand voice |
 | **Scheduling** | A set time, a weekly queue, or now. One calendar for everything |
-| **Reliable publishing** | Interrupted posts continue where they stopped. If Cadence can't tell whether a post went out, it asks you instead of posting twice |
+| **Reliable publishing** | Interrupted posts continue where they stopped. If WePosted can't tell whether a post went out, it asks you instead of posting twice |
 | **Analytics** | Views, likes, comments, shares, followers, platform comparison, top posts, and best times once you have at least 20 measured posts |
 | **App** | Home, Create, Calendar, Analytics and Settings, on desktop and mobile |
 | **Access** | REST API, MCP server and CLI, all built from one list of operations |
@@ -24,7 +24,7 @@ Cadence is an open-source social media manager. Write one post, or have AI write
 | X | Posts, threads, images, GIFs, video | Yes. X charges for posting and reading |
 | Instagram | Images, carousels, reels | Yes |
 | Threads | Posts, threads, images, video | Yes |
-| Substack | **You publish.** Substack has no publishing API, so Cadence writes the piece and reminds you when it's time | No |
+| Substack | **You publish.** Substack has no publishing API, so WePosted writes the piece and reminds you when it's time | No |
 
 More are planned: see [Adding a platform](docs/ADDING_A_PLATFORM.md).
 
@@ -34,43 +34,43 @@ Needs Node.js 20.9 or later.
 
 ```bash
 npm install
-cp .env.example .env     # set AUTH_SECRET, and CADENCE_SANDBOX=true to try publishing safely
+cp .env.example .env     # set AUTH_SECRET, and WEPOSTED_SANDBOX=true to try publishing safely
 npm run dev
 ```
 
-Open http://localhost:3000 and choose **Continue as dev user**. You don't need a database (one is built in) or an AI key (demo mode uses simple templates).
+Open http://localhost:3000 and choose **Log in**, then **Continue as dev user**. You don't need a database (one is built in) or an AI key (demo mode uses simple templates).
 
-To use Claude, set `ANTHROPIC_API_KEY`. Cadence writes with `claude-opus-5-6` at high effort and checks facts with `claude-haiku-5-5`; both can be changed in `.env`. Opus 5.6 needs an Anthropic organization with 30-day data retention.
+To use Claude, set `ANTHROPIC_API_KEY`. WePosted writes with `claude-opus-5-6` at high effort and checks facts with `claude-haiku-5-5`; both can be changed in `.env`. Opus 5.6 needs an Anthropic organization with 30-day data retention.
 
 Name your workspace, add a test account and write your first post. Test accounts go through every step but publish nothing. API keys are under **Settings → API, CLI and MCP**.
 
 ## Command line
 
 ```bash
-node cli/cadence.mjs login
-node cli/cadence.mjs posts create --title "Shorter onboarding" --body-file post.md
-node cli/cadence.mjs posts adapt <id> --platforms linkedin,x
-node cli/cadence.mjs posts schedule <id> --mode queue
-node cli/cadence.mjs                   # every command
+node cli/weposted.mjs login
+node cli/weposted.mjs posts create --title "Shorter onboarding" --body-file post.md
+node cli/weposted.mjs posts adapt <id> --platforms linkedin,x
+node cli/weposted.mjs posts schedule <id> --mode queue
+node cli/weposted.mjs                   # every command
 ```
 
 The CLI has no dependencies and reads its commands from the server, so new features appear without an update. See [API, CLI and MCP](docs/API.md).
 
 ## MCP
 
-Point an MCP client at `{CADENCE_URL}/api/mcp` with an API key as a Bearer token, or run it through the CLI for desktop apps:
+Point an MCP client at `{WEPOSTED_URL}/api/mcp` with an API key as a Bearer token, or run it through the CLI for desktop apps:
 
 ```json
-{ "mcpServers": { "cadence": { "command": "node", "args": ["/path/to/cadence/cli/cadence.mjs", "mcp"], "env": { "CADENCE_URL": "http://localhost:3000", "CADENCE_API_KEY": "cad_..." } } } }
+{ "mcpServers": { "weposted": { "command": "node", "args": ["/path/to/weposted/cli/weposted.mjs", "mcp"], "env": { "WEPOSTED_URL": "http://localhost:3000", "WEPOSTED_API_KEY": "wep_..." } } } }
 ```
 
 Give a key the `publish` permission only if that assistant may put posts live.
 
 ## Connecting real accounts
 
-Create a developer app with each platform, add the redirect address `{CADENCE_URL}/api/connect/{platform}/callback`, and put its ID and secret in `.env`. Things to know first:
+Create a developer app with each platform, add the redirect address `{WEPOSTED_URL}/api/connect/{platform}/callback`, and put its ID and secret in `.env`. Things to know first:
 
-- **Instagram and Threads** need a professional Instagram account, a public https `CADENCE_URL` for media, and Meta's app review before other people can connect.
+- **Instagram and Threads** need a professional Instagram account, a public https `WEPOSTED_URL` for media, and Meta's app review before other people can connect.
 - **LinkedIn** apps need "Share on LinkedIn" and "Sign In with LinkedIn using OpenID Connect". Most apps get 60-day access without renewal, so people reconnect every two months.
 - **X** charges per use. Check its current prices.
 
@@ -78,12 +78,12 @@ Create a developer app with each platform, add the redirect address `{CADENCE_UR
 
 ```bash
 docker compose up -d     # Postgres
-# in .env: DATABASE_URL=postgres://cadence:cadence@localhost:5432/cadence and CADENCE_INLINE_WORKER=false
+# in .env: DATABASE_URL=postgres://weposted:weposted@localhost:5432/weposted and WEPOSTED_INLINE_WORKER=false
 npm run build && npm start
 npm run worker           # in a second terminal; you can run several
 ```
 
-Set a real `CADENCE_URL`, Google sign-in, who may sign in (`CADENCE_ALLOWED_EMAILS`) and your own database password. Uploaded files are stored on disk, so the web server and workers must share `CADENCE_MEDIA_DIR`.
+Set a real `WEPOSTED_URL`, Google sign-in, who may sign in (`WEPOSTED_ALLOWED_EMAILS`) and your own database password. Uploaded files are stored on disk, so the web server and workers must share `WEPOSTED_MEDIA_DIR`.
 
 To host it on Vercel instead, see [Hosting on Vercel](docs/VERCEL.md).
 
@@ -101,7 +101,7 @@ src/
   ui/          the parts the pages are made of
   worker/      publishes due posts and collects numbers, on a server or on Vercel
   app/         the app's pages and routes
-landing/       the public website, one static page
+public/        the public front page (landing.html)
 cli/           the command line
 migrations/    SQL migrations, applied automatically
 ```
@@ -114,4 +114,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [SECURITY.md](SECURITY.
 
 ## License
 
-[GNU Affero General Public License v3.0](LICENSE). You can use, change and self-host Cadence. If you run a modified version as a service for others, you must share your changes with its users under the same license.
+[GNU Affero General Public License v3.0](LICENSE). You can use, change and self-host WePosted. If you run a modified version as a service for others, you must share your changes with its users under the same license.

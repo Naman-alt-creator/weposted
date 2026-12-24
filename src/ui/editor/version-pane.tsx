@@ -105,7 +105,7 @@ export function VersionPane({ v, platform, accounts, timezone, rewriting, flushR
         <div className="count" style={{ alignItems: "center" }}>
           {holds ? (Object.keys(held).length ? <button className="btn primary small" disabled={!!busy} onClick={() => run("held", async () => { onSaved(await api<Version>("PATCH", `/versions/${v.id}`, held)); setHeld({}); toast("Saved. It still goes out on schedule."); })}>{busy === "held" ? "Saving…" : "Save changes to the scheduled post"}</button> : <span />)
             : locked ? <span /> : save.state === "failed" ? <button className="link" onClick={() => save.flush().catch((e) => toast(messageOf(e), true))}>Not saved. Try again</button> : <span className="meta" role="status">{SAVE_TEXT[save.state]}</span>}
-          {v.status !== "publishing" && <ConfirmButton title={`Remove the ${platform.name} version?`} body={v.status === "published" ? `This removes it and its numbers from Cadence. The post stays up on ${platform.name}.` : "Your other versions and the original stay as they are."} confirm="Remove" action={async () => { await api("DELETE", `/versions/${v.id}`); onDeleted(); }}>Remove version</ConfirmButton>}
+          {v.status !== "publishing" && <ConfirmButton title={`Remove the ${platform.name} version?`} body={v.status === "published" ? `This removes it and its numbers from WePosted. The post stays up on ${platform.name}.` : "Your other versions and the original stay as they are."} confirm="Remove" action={async () => { await api("DELETE", `/versions/${v.id}`); onDeleted(); }}>Remove version</ConfirmButton>}
         </div>
       </div>
       <div className="pane"><div className="count"><h3>Preview</h3><span className="meta">approximate</span></div>
