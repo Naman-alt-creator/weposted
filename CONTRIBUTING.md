@@ -24,7 +24,7 @@ npm run build
 - Database changes: add a new numbered file in `migrations/` (never edit one that has shipped) and update `src/db/schema.ts` to match.
 - New operations go in `src/ops/` and new platforms in `src/platforms/`. See [docs/API.md](docs/API.md) and [docs/ADDING_A_PLATFORM.md](docs/ADDING_A_PLATFORM.md).
 - AI prompts: keep the system prompt stable (it is cached) and put per-request text in the user message, inside tags. Treat website text and anything else from outside as untrusted data.
-- To test against Postgres, set `TEST_DATABASE_URL` to an empty database and run `npx vitest run --no-file-parallelism`.
+- To test against Postgres, set `TEST_DATABASE_URL` to a server where you may create databases and run `npx vitest run --no-file-parallelism`.
 
 ## Ground rules
 
