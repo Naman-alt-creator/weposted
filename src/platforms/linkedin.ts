@@ -89,7 +89,10 @@ export const linkedin: Platform = {
 Short paragraphs of 1-2 sentences with blank lines between them. One clear idea, a concrete lesson or point of view, and a closing question or next step.
 At most 3 relevant hashtags at the end, or none. No Markdown: LinkedIn shows it as plain characters.
 Format "document": parts hold the copy for each slide of a PDF carousel (5-10 slides), text is the post above it, and title is the document title.`,
-  metrics: ["impressions", "reach", "likes", "comments", "shares"],
+  // Read when asked, so screens never promise numbers this app may not read.
+  get metrics(): Platform["metrics"] {
+    return analytics() ? ["impressions", "reach", "likes", "comments", "shares"] : [];
+  },
   tracksFollowers: false,
   publishing: "api",
   connect: {

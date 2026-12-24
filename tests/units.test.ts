@@ -6,7 +6,7 @@ import { isPrivateAddress } from "@/core/safe-fetch";
 import { fromZoned, upcomingSlots } from "@/core/time";
 import { parseTime } from "@/ops/content";
 import { checkVersion } from "@/platforms/check";
-import { toLittleText } from "@/platforms/linkedin";
+import { linkedin, toLittleText } from "@/platforms/linkedin";
 import { countThreads, countX, hashtags, mentions } from "@/platforms/text";
 
 const content = (text: string, parts: string[] = [], title = "") => ({ title, text, parts });
@@ -100,5 +100,13 @@ describe("who may sign in", () => {
     expect(check("Ana@Example.com, @team.test", "ana@example.com")).toBe(true);
     expect(check("ana@example.com, @team.test", "BEN@team.test")).toBe(true);
     for (const email of ["ben@example.com", "x@notteam.test", "x@sub.team.test", "ana@example.com.evil.test", "@team.test@evil.test", "", undefined]) expect(check("ana@example.com,@team.test", email), email).toBe(false);
+  });
+});
+
+describe("LinkedIn numbers", () => {
+  it("are offered only when LinkedIn approved the app to read them", () => {
+    expect(linkedin.metrics).toEqual([]);
+    process.env.LINKEDIN_ANALYTICS = "true";
+    try { expect(linkedin.metrics).toContain("impressions"); } finally { delete process.env.LINKEDIN_ANALYTICS; }
   });
 });
