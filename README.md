@@ -40,7 +40,12 @@ npm run dev
 
 Open http://localhost:3000 and choose **Log in**, then **Continue as dev user**. You don't need a database (one is built in) or an AI key (demo mode uses simple templates).
 
-To use Claude, set `ANTHROPIC_API_KEY`. WePosted writes with `claude-opus-5-6` at high effort and checks facts with `claude-haiku-5-5`; both can be changed in `.env`. Opus 5.6 needs an Anthropic organization with 30-day data retention.
+For real writing, add one key:
+
+- **Claude:** `ANTHROPIC_API_KEY`. Writes with `claude-opus-5-6` and checks facts with `claude-haiku-5-5`. Opus 5.6 needs an Anthropic organization with 30-day data retention.
+- **OpenAI:** `OPENAI_API_KEY`. Writes with `gpt-6.1-terra` and checks facts with `gpt-6-luna`.
+
+With both keys, `WEPOSTED_AI=claude` or `WEPOSTED_AI=openai` picks one. The models and effort can be changed in `.env`.
 
 Follow the short setup, add a test account and write your first post. Test accounts go through every step but publish nothing. API keys are under **Settings → Developer**.
 

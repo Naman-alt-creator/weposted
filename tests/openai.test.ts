@@ -1,0 +1,80 @@
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+type Prepared = { status?: string; reason?: string; refusal?: string; json?: unknown; error?: Error };
+const answers: Prepared[] = [];
+const asked: any[] = [];
+vi.mock("openai", () => {
+  class APIError extends Error { status?: number; constructor(m: string, public code?: string) { super(m); } }
+  class OpenAI {
+    static APIError = APIError;
+    static AuthenticationError = class extends APIError {};
+    static RateLimitError = class extends APIError {};
+    responses = { create: async (body: any) => {
+      asked.push(body);
+      const a = answers.shift();
+      if (!a) throw new Error("No answer prepared");
+      if (a.error) throw a.error;
+      const content = a.refusal ? [{ type: "refusal", refusal: a.refusal }] : [{ type: "output_text", text: JSON.stringify(a.json) ?? '{"suggestions":["half' }];
+      return { model: body.model, status: a.status ?? "completed", incomplete_details: a.reason ? { reason: a.reason } : null, usage: { input_tokens: 10, output_tokens: 5 }, output: [{ type: "reasoning", summary: [] }, { type: "message", content }] };
+    } };
+  }
+  return { default: OpenAI };
+});
+
+const { default: OpenAI } = await import("openai") as any;
+const { adapt, edit, generate } = await import("@/ai/writer");
+const { aiMode } = await import("@/ai/ask");
+const { getBrand } = await import("@/core/versions");
+const { person } = await import("./helpers");
+
+const me = await person("openai-writer");
+const brand = { ...(await getBrand(me.workspaceId)), tone: "Dry and direct" };
+const before = { ...process.env };
+
+beforeEach(() => { answers.length = 0; asked.length = 0; process.env.WEPOSTED_AI = "openai"; });
+afterAll(() => { process.env = before; });
+
+describe("writing with OpenAI", () => {
+  it("sends the brand voice, a strict schema, and asks for nothing to be kept", async () => {
+    answers.push({ json: { title: "T", body: "B" } });
+    expect(await generate(brand, { prompt: "onboarding", length: "short" })).toEqual({ title: "T", body: "B" });
+    const [q] = asked;
+    expect(q).toMatchObject({ model: "gpt-6.1-terra", store: false, reasoning: { effort: "high" }, text: { format: { type: "json_schema", strict: true } } });
+    expect(q.instructions).toContain("Dry and direct");
+    // Strict mode needs every object closed and every property required.
+    const { schema } = q.text.format;
+    expect(schema.additionalProperties).toBe(false);
+    expect([...schema.required].sort()).toEqual(Object.keys(schema.properties).sort());
+  });
+  it("checks the meaning with the small model", async () => {
+    answers.push({ json: { format: "post", title: "", text: "9 steps to 3.", parts: [] } }, { json: { added_claims: [], changed_meaning: [] } });
+    await adapt(brand, { platform: "x", original: { title: "", body: "We cut onboarding from 9 steps to 3." }, media: [] });
+    expect(asked.map((a) => [a.model, a.reasoning.effort])).toEqual([["gpt-6.1-terra", "high"], ["gpt-6-luna", "low"]]);
+  });
+  const fails = (a: Prepared, message: RegExp) => { answers.push(a); return expect(edit(brand, { action: "improve", text: "Hi" })).rejects.toThrow(message); };
+  it("never uses a declined or cut-off answer", async () => {
+    await fails({ refusal: "No" }, /declined/);
+    await fails({ status: "incomplete", reason: "content_filter" }, /declined/);
+    await fails({ status: "incomplete", reason: "max_output_tokens" }, /incomplete/);
+  });
+  it("says which problem the server's key has", async () => {
+    await fails({ error: new OpenAI.AuthenticationError("bad key") }, /OpenAI API key isn't working/);
+    await fails({ error: new OpenAI.RateLimitError("quota", "insufficient_quota") }, /out of credit/);
+    await fails({ error: new OpenAI.RateLimitError("slow down") }, /busy/);
+  });
+});
+
+describe("choosing the service", () => {
+  const mode = (env: Record<string, string>) => {
+    for (const k of ["WEPOSTED_AI", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "OPENAI_API_KEY"]) delete process.env[k];
+    Object.assign(process.env, env);
+    return aiMode();
+  };
+  it("uses whichever key is there, and the named one when there are two", () => {
+    expect(mode({})).toBe("demo");
+    expect(mode({ OPENAI_API_KEY: "x" })).toBe("openai");
+    expect(mode({ ANTHROPIC_API_KEY: "x" })).toBe("claude");
+    expect(mode({ ANTHROPIC_API_KEY: "x", OPENAI_API_KEY: "x", WEPOSTED_AI: "openai" })).toBe("openai");
+    expect(mode({ OPENAI_API_KEY: "x", WEPOSTED_AI: "demo" })).toBe("demo");
+  });
+});

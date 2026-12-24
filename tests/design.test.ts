@@ -40,6 +40,9 @@ describe("the landing page tells the truth", () => {
     const page = plain(text);
     for (const v of [POST.body, ...Object.values(VERSIONS as Record<string, { text: string; parts?: string[] }>).flatMap((x) => x.parts ?? [x.text])]) expect(page).toContain(plain(v));
   });
+  it("sends Speed Insights the bare address only", () => {
+    for (const s of [landing, read("src/ui/speed.tsx")]) expect(s).toContain("url: e.url.split(/[?#]/)[0]");
+  });
   it("only links to places that exist on the page", () => {
     for (const [, id] of landing.matchAll(/href="#([^"]+)"/g)) expect(landing, id).toContain(`id="${id}"`);
   });

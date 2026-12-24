@@ -24,11 +24,12 @@ Queues and Schedules are in beta. On the free plan the 15-minute check can start
 | `WEPOSTED_URL` | The address people open, without a slash at the end |
 | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | A Google OAuth client with the redirect address `{WEPOSTED_URL}/api/auth/callback/google` |
 | `WEPOSTED_ALLOWED_EMAILS` | Who may sign in: emails or whole domains (`@example.com`), separated by commas |
-| `ANTHROPIC_API_KEY` | Optional. Without it, AI writing uses simple templates |
+| `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` | Optional. Without either, AI writing uses simple templates |
+| `WEPOSTED_AI` | Only with both keys: `claude` or `openai` |
 
 5. Deploy.
 
-Without `WEPOSTED_ALLOWED_EMAILS`, anyone with a Google account can create a workspace and use your Anthropic key and storage. Google's **Testing** mode doesn't prevent this, because WePosted only asks for a name and email.
+Without `WEPOSTED_ALLOWED_EMAILS`, anyone with a Google account can create a workspace and use your AI key and storage. Google's **Testing** mode doesn't prevent this, because WePosted only asks for a name and email.
 
 Test accounts and the dev login are always off in production.
 

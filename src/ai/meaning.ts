@@ -2,7 +2,7 @@
 import { z } from "zod";
 import type { Issue, VersionContent } from "@/db/schema";
 import { links, mentions } from "@/platforms/text";
-import { aiMode, askClaude } from "./claude";
+import { aiMode, ask } from "./ask";
 
 const flat = (c: VersionContent) => [c.title, c.text, ...c.parts].join("\n");
 /** Numbers as written, minus thousands separators, so 1,200 and 1200 match. List numbering is ignored. */
@@ -33,7 +33,7 @@ const Verdict = z.object({
 export async function meaningIssues(workspaceId: string, original: string, content: VersionContent): Promise<Issue[]> {
   const issues = addedFacts(original, content);
   if (aiMode() === "demo") return issues;
-  const verdict = await askClaude({
+  const verdict = await ask({
     workspaceId, task: "check", role: "checker", shape: Verdict,
     system: `You compare a social media post with a version adapted for another platform and report factual differences.
 Shortening, reordering, a new hook, a different tone, opinions, questions and calls to action are fine and must not be reported. Report only real differences in fact or meaning, each as one short plain sentence.
