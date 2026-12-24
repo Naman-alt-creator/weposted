@@ -1,0 +1,109 @@
+import { and, eq, inArray } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import type { Issue, VersionContent, VersionStatus } from "@/db/schema";
+import { formatOf, hasPlatform, platform } from "@/platforms";
+import { blocked, checkVersion } from "@/platforms/check";
+import { AppError } from "./errors";
+import { hasPublicUrl, loadMedia } from "./media";
+import { sha256 } from "./crypto";
+
+export type VersionRow = typeof schema.versions.$inferSelect;
+export type PostRow = typeof schema.posts.$inferSelect;
+
+/** Statuses in which content, media and timing can still change. */
+export const EDITABLE: VersionStatus[] = ["draft", "scheduled", "failed", "needs_action"];
+export const emptyContent = (): VersionContent => ({ title: "", text: "", parts: [] });
+export const sourceHash = (p: { title: string; body: string }) => sha256(`${p.title}\n${p.body}`).slice(0, 16);
+
+export async function getPost(workspaceId: string, id: string): Promise<PostRow> {
+  const db = await getDb();
+  const [row] = await db.select().from(schema.posts).where(and(eq(schema.posts.id, id), eq(schema.posts.workspaceId, workspaceId)));
+  if (!row) throw new AppError("not_found", "Post not found.");
+  return row;
+}
+
+export async function getVersion(workspaceId: string, id: string): Promise<VersionRow> {
+  const db = await getDb();
+  const [row] = await db.select().from(schema.versions).where(and(eq(schema.versions.id, id), eq(schema.versions.workspaceId, workspaceId)));
+  if (!row) throw new AppError("not_found", "Version not found.");
+  return row;
+}
+
+export async function getBrand(workspaceId: string) {
+  const db = await getDb();
+  const [row] = await db.select().from(schema.brandVoices).where(eq(schema.brandVoices.workspaceId, workspaceId));
+  if (!row) throw new AppError("not_found", "This workspace has no brand voice.");
+  return row;
+}
+
+type Lookup = { bannedWords: string[]; accounts: (typeof schema.accounts.$inferSelect)[]; media: (typeof schema.media.$inferSelect)[]; posts: PostRow[] };
+async function lookups(workspaceId: string, rows: VersionRow[]): Promise<Lookup> {
+  const db = await getDb();
+  const mediaIds = [...new Set(rows.flatMap((r) => r.mediaIds))];
+  const postIds = [...new Set(rows.map((r) => r.postId))];
+  return {
+    bannedWords: (await getBrand(workspaceId)).bannedWords,
+    accounts: await db.select().from(schema.accounts).where(eq(schema.accounts.workspaceId, workspaceId)),
+    media: mediaIds.length ? await db.select().from(schema.media).where(and(eq(schema.media.workspaceId, workspaceId), inArray(schema.media.id, mediaIds))) : [],
+    posts: postIds.length ? await db.select().from(schema.posts).where(inArray(schema.posts.id, postIds)) : [],
+  };
+}
+
+function check(v: VersionRow, l: Lookup) {
+  const media = v.mediaIds.flatMap((id) => l.media.find((m) => m.id === id) ?? []);
+  const { issues, counts } = checkVersion({ platform: v.platform, format: v.format, content: v.content, media, settings: v.settings, bannedWords: l.bannedWords });
+  if (media.length < v.mediaIds.length) issues.push({ level: "block", code: "media_gone", message: "An attached file was deleted. Remove it or attach another." });
+  const p = platform(v.platform);
+  const account = l.accounts.find((a) => a.id === v.accountId && a.status !== "disconnected");
+  const setup: Issue[] = [];
+  if (!account) setup.push({ level: "block", code: "no_account", message: `Connect a ${p.name} account to publish this.` });
+  else if (account.status === "expired") setup.push({ level: "block", code: "account_expired", message: `Reconnect your ${p.name} account to publish this.` });
+  if (p.needsPublicMedia && media.length && account && !account.sandbox && !hasPublicUrl()) {
+    setup.push({ level: "block", code: "no_public_url", message: `${p.name} downloads media from this server, so CADENCE_URL must be a public https address.` });
+  }
+  return { issues, setup, counts, media, account };
+}
+
+/** Versions as the API returns them, with live checks and everything a preview needs. */
+export async function present(workspaceId: string, rows: VersionRow[]) {
+  const l = await lookups(workspaceId, rows);
+  return rows.filter((v) => hasPlatform(v.platform)).map((v) => {
+    const c = check(v, l);
+    const p = platform(v.platform);
+    const post = l.posts.find((x) => x.id === v.postId);
+    const issues = [...c.issues, ...c.setup, ...v.notes];
+    return {
+      id: v.id, postId: v.postId, postTitle: post?.title ?? "", platform: v.platform, platformName: p.name, format: v.format, body: formatOf(p, v.format).body,
+      account: c.account ? { id: c.account.id, handle: c.account.handle, name: c.account.name, avatar: c.account.avatar, status: c.account.status, sandbox: c.account.sandbox } : null,
+      content: v.content,
+      media: c.media.map((m) => ({ id: m.id, kind: m.kind, mime: m.mime, width: m.width, height: m.height, alt: m.alt, url: `/api/media/${m.id}` })),
+      settings: v.settings, lengths: c.counts, issues, ready: !blocked(issues),
+      edited: v.edited, outdated: Boolean(post && v.sourceHash && v.sourceHash !== sourceHash(post)),
+      status: v.status, scheduledAt: v.scheduledAt, publishedAt: v.publishedAt, url: v.externalUrl,
+      composeUrl: v.status === "needs_action" && c.account && p.composeUrl ? p.composeUrl(c.account) : null,
+      error: v.errorMessage ? { code: v.errorCode, message: v.errorMessage } : null,
+      createdAt: v.createdAt, updatedAt: v.updatedAt,
+    };
+  });
+}
+
+/** Throws unless a version can be published as it stands. */
+export async function assertReady(workspaceId: string, v: VersionRow) {
+  platform(v.platform);
+  const [shown] = await present(workspaceId, [v]);
+  const problems = shown.issues.filter((i) => i.level === "block");
+  if (problems.length) throw new AppError("invalid", `${shown.platformName}: ${problems.map((i) => i.message).join(" ")}`, problems);
+}
+
+/** Every platform-format change goes through here so a version can't hold an unknown format or someone else's files. */
+export async function validateShape(workspaceId: string, v: { platform: string; format: string; mediaIds: string[] }) {
+  formatOf(platform(v.platform), v.format);
+  await loadMedia(workspaceId, v.mediaIds);
+}
+
+/** The original decides the starting format: the first one its files fit, unless told otherwise. */
+export function formatForMedia(platformId: string, kinds: string[]): string {
+  const p = platform(platformId);
+  const fits = p.formats.find((f) => kinds.length >= f.media.min && kinds.length <= f.media.max && kinds.every((k) => (f.media.kinds as string[]).includes(k)));
+  return (fits ?? p.formats[0]).id;
+}

@@ -1,0 +1,77 @@
+"use client";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { messageOf } from "./api";
+import { Icon } from "./icons";
+
+type Toast = { id: number; text: string; error: boolean };
+const ToastContext = createContext<(text: string, error?: boolean) => void>(() => {});
+export const useToast = () => useContext(ToastContext);
+
+export function Toaster({ children }: { children: React.ReactNode }) {
+  const [list, setList] = useState<Toast[]>([]);
+  const next = useRef(1);
+  const drop = (id: number) => setList((l) => l.filter((t) => t.id !== id));
+  const show = useCallback((text: string, error = false) => {
+    const id = next.current++;
+    setList((l) => [...l.slice(-2), { id, text, error }]);
+    // Errors stay until dismissed, so there is time to read them.
+    if (!error) setTimeout(() => drop(id), 5000);
+  }, []);
+  return (
+    <ToastContext value={show}>
+      {children}
+      <div className="toasts" role="status" aria-live="polite">
+        {list.map((t) => <div key={t.id} className="toast"><span>{t.text}</span><button aria-label="Dismiss" onClick={() => drop(t.id)}><Icon name="close" size={14} /></button></div>)}
+      </div>
+    </ToastContext>
+  );
+}
+
+/** Run one action at a time, show what's running, and report failures. Resolves to undefined when it failed. */
+export function useAction() {
+  const [busy, setBusy] = useState<string | null>(null);
+  const running = useRef(false);
+  const toast = useToast();
+  const run = useCallback(async <T,>(key: string, work: () => Promise<T>): Promise<T | undefined> => {
+    if (running.current) return undefined;
+    running.current = true;
+    setBusy(key);
+    try { return await work(); } catch (e) { toast(messageOf(e), true); return undefined; } finally { running.current = false; setBusy(null); }
+  }, [toast]);
+  return { busy, run };
+}
+
+export function Dialog({ title, onClose, large, children }: { title: string; onClose: () => void; large?: boolean; children: React.ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); }, []);
+  return (
+    <dialog ref={ref} className={large ? "large" : undefined} aria-label={title} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
+      <div><h2>{title}</h2>{children}</div>
+    </dialog>
+  );
+}
+
+/** A button that explains what will happen and asks first. */
+export function ConfirmButton({ title, body, confirm, className = "btn ghost small", action, disabled, children }: { title: string; body: React.ReactNode; confirm: string; className?: string; action: () => Promise<unknown>; disabled?: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const { busy, run } = useAction();
+  return (
+    <>
+      <button type="button" className={className} disabled={disabled} onClick={() => setOpen(true)}>{children}</button>
+      {open && (
+        <Dialog title={title} onClose={() => setOpen(false)}>
+          <div className="muted">{body}</div>
+          <div className="foot">
+            <button type="button" className="btn" onClick={() => setOpen(false)}>Cancel</button>
+            <button type="button" className="btn primary" disabled={!!busy} onClick={async () => { await run("go", action); setOpen(false); }}>{busy ? "Working…" : confirm}</button>
+          </div>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+export function CopyButton({ text, children = "Copy", className = "btn small" }: { text: string; children?: React.ReactNode; className?: string }) {
+  const toast = useToast();
+  return <button type="button" className={className} onClick={() => navigator.clipboard.writeText(text).then(() => toast("Copied."), () => toast("Your browser didn't allow copying. Select the text instead.", true))}>{children}</button>;
+}

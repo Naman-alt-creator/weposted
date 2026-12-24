@@ -1,0 +1,114 @@
+import { lookup as dnsLookup, type LookupAddress } from "node:dns";
+import http from "node:http";
+import https from "node:https";
+import net from "node:net";
+import { AppError } from "./errors";
+
+/** True for loopback, private, link-local and other non-public addresses. */
+export function isPrivateAddress(ip: string): boolean {
+  if (net.isIPv4(ip)) {
+    const [a, b] = ip.split(".").map(Number);
+    return (
+      a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) || (a === 192 && (b === 168 || b === 0)) || (a === 198 && (b === 18 || b === 19)) || a >= 224
+    );
+  }
+  // Only global unicast IPv6 (2000::/3) is public; this also rejects mapped IPv4, loopback and local ranges.
+  return !/^[23][0-9a-f]{3}:/i.test(ip) || /^2002:/i.test(ip) || /^2001:0{0,4}:/i.test(ip);
+}
+
+export function normalizeUrl(input: string): URL {
+  const raw = input.trim();
+  let url: URL;
+  try {
+    url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^[^/]+:\d+/.test(raw) ? raw : `https://${raw}`);
+  } catch {
+    throw new AppError("invalid", "That is not a valid web address.");
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") throw new AppError("invalid", "Only http and https addresses can be used.");
+  return url;
+}
+
+// The address is checked at connection time, so a hostname can't resolve to something public
+// during a check and something private during the request.
+const publicOnly: net.LookupFunction = (host, opts, cb) => {
+  dnsLookup(host, { ...opts, all: true }, (err, found) => {
+    const list = found as LookupAddress[];
+    if (err) return cb(err, "", 4);
+    if (!list.length || list.some((a) => isPrivateAddress(a.address))) return cb(new Error("not a public address"), "", 4);
+    if (opts.all) (cb as (e: null, a: LookupAddress[]) => void)(null, list);
+    else cb(null, list[0].address, list[0].family);
+  });
+};
+
+type Answer = { status: number; headers: http.IncomingHttpHeaders; body: Buffer };
+
+/**
+ * One HTTP request to an address someone typed in. Only public addresses are allowed, unless the operator
+ * sets CADENCE_ALLOW_PRIVATE_HOSTS=true to reach their own network (for example a self-hosted WordPress).
+ */
+export function publicRequest(url: URL, o: { method?: string; headers?: Record<string, string>; body?: Buffer | string; maxBytes?: number; truncate?: boolean; timeoutMs?: number } = {}): Promise<Answer> {
+  const allowPrivate = process.env.CADENCE_ALLOW_PRIVATE_HOSTS === "true";
+  const host = url.hostname.replace(/^\[|\]$/g, "");
+  if (!allowPrivate && net.isIP(host) && isPrivateAddress(host)) return Promise.reject(new Error("not a public address"));
+  const maxBytes = o.maxBytes ?? 5_000_000;
+  return new Promise((resolve, reject) => {
+    const req = (url.protocol === "https:" ? https : http).request(
+      url,
+      {
+        method: o.method ?? "GET", ...(allowPrivate ? {} : { lookup: publicOnly }), signal: AbortSignal.timeout(o.timeoutMs ?? 60_000),
+        headers: { "user-agent": "CadenceBot/0.2", accept: "*/*", ...(o.body !== undefined ? { "content-length": String(Buffer.byteLength(o.body)) } : {}), ...o.headers },
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        let size = 0;
+        const done = () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks) });
+        res.on("data", (c: Buffer) => {
+          size += c.length;
+          chunks.push(c);
+          if (size > maxBytes) {
+            if (o.truncate) done();
+            else reject(new Error(`larger than ${Math.round(maxBytes / 1e6)} MB`));
+            res.destroy();
+          }
+        });
+        res.on("end", done);
+        res.on("error", reject);
+      },
+    );
+    req.on("error", reject);
+    req.end(o.body);
+  });
+}
+
+/** Download a public URL. Refuses private and local addresses, including after redirects. */
+export async function safeFetch(input: string, opts: { maxBytes: number; truncate?: boolean }) {
+  let url = normalizeUrl(input);
+  for (let hop = 0; hop < 5; hop++) {
+    const res = await publicRequest(url, opts).catch((e: Error) => {
+      throw new AppError("invalid", `Could not read ${url.hostname}: ${e.message}.`);
+    });
+    if (res.status >= 300 && res.status < 400 && res.headers.location) {
+      url = normalizeUrl(new URL(res.headers.location, url).toString());
+      continue;
+    }
+    if (res.status !== 200) throw new AppError("invalid", `${url.hostname} answered ${res.status}.`);
+    return { url: url.toString(), type: res.headers["content-type"] ?? "", body: res.body };
+  }
+  throw new AppError("invalid", "Too many redirects.");
+}
+
+/** Plain text of an HTML page: drops scripts, styles and tags, keeps title and meta description. */
+export function htmlToText(html: string): string {
+  const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "";
+  const desc = html.match(/<meta[^>]+name=["']description["'][^>]*content=["']([^"']*)["']/i)?.[1] ?? "";
+  const body = html
+    .replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<br\s*\/?>|<\/(p|div|li|h[1-6]|section|article|tr)>/gi, "\n")
+    .replace(/<[^>]+>/g, " ");
+  const decode = (s: string) =>
+    s.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
+  const lines = decode(body).split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter((l) => l.length > 1);
+  return [title && `Title: ${decode(title).trim()}`, desc && `Description: ${decode(desc).trim()}`, ...lines].filter(Boolean).join("\n");
+}

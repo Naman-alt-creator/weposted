@@ -1,0 +1,53 @@
+import { runFollowers, runMetrics, sweepMetrics } from "@/core/analytics";
+import { accountsToRefresh, freshAccount } from "@/core/accounts";
+import { StillProcessing } from "@/core/errors";
+import { claimJob, enqueue, finishJob, heartbeat, type Job } from "@/core/jobs";
+import { runPublish } from "@/core/publish";
+import { releaseDue } from "@/core/schedule";
+
+const HANDLERS: Record<Job["type"], (job: Job) => Promise<unknown>> = {
+  publish: runPublish,
+  metrics: runMetrics,
+  followers: runFollowers,
+  refresh_token: (job) => freshAccount(String(job.payload.accountId)),
+};
+
+export async function runNext(): Promise<boolean> {
+  const job = await claimJob();
+  if (!job) return false;
+  const beat = setInterval(() => void heartbeat(job.id).catch(() => {}), 60_000);
+  try {
+    await HANDLERS[job.type](job);
+    await finishJob(job);
+  } catch (e) {
+    if (!(e instanceof StillProcessing)) console.warn(`[worker] ${job.type} ${job.id}: ${e instanceof Error ? e.message : e}`);
+    await finishJob(job, e);
+  } finally {
+    clearInterval(beat);
+  }
+  return true;
+}
+
+export async function hourly() {
+  await sweepMetrics();
+  for (const a of await accountsToRefresh()) await enqueue(a.workspaceId, "refresh_token", { accountId: a.id }, `refresh:${a.id}`);
+}
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function forever(name: string, ms: number, run: () => Promise<unknown>) {
+  for (;;) {
+    await run().catch((e) => console.error(`[worker] ${name}:`, e instanceof Error ? e.message : e));
+    await pause(ms);
+  }
+}
+
+const g = globalThis as unknown as { __cadenceWorker?: boolean };
+/** Releases due posts every few seconds and runs jobs. Several processes can share one Postgres. */
+export function startWorker({ concurrency = 3 } = {}) {
+  if (g.__cadenceWorker) return;
+  g.__cadenceWorker = true;
+  console.log(`[worker] started (${concurrency} at a time)`);
+  void forever("scheduler", 5_000, releaseDue);
+  void forever("hourly", 3600_000, hourly);
+  for (let i = 0; i < concurrency; i++) void forever("jobs", 1_500, async () => { while (await runNext()); });
+}

@@ -1,0 +1,8 @@
+// Standalone worker: `npm run worker`. Use with a real Postgres (DATABASE_URL) and CADENCE_INLINE_WORKER=false.
+import { startWorker } from "./loop";
+
+if (!process.env.DATABASE_URL) {
+  console.error("The standalone worker needs DATABASE_URL. With the built-in database, keep CADENCE_INLINE_WORKER=true instead.");
+  process.exit(1);
+}
+startWorker({ concurrency: Number(process.env.CADENCE_WORKER_CONCURRENCY ?? 4) });

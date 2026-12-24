@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "functions": {
+    "src/app/api/wake/route.ts": {
+      "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "cadence-wake" }]
+    }
+  },
+  "schedules": {
+    "wake": { "schedule": "*/15 * * * *", "topic": "cadence-wake" }
+  }
+}

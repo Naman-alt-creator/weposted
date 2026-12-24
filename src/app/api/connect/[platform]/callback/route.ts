@@ -1,0 +1,23 @@
+import { currentUserId } from "@/auth";
+import { finishConnect } from "@/core/accounts";
+import { AppError, PlatformError } from "@/core/errors";
+import { baseUrl } from "@/core/media";
+
+/** Where a platform sends people back after they allow access. */
+export async function GET(req: Request, { params }: { params: Promise<{ platform: string }> }) {
+  const { platform } = await params;
+  const q = new URL(req.url).searchParams;
+  const back = (result: Record<string, string>) => Response.redirect(`${baseUrl()}/settings?${new URLSearchParams({ platform, ...result })}`, 303);
+  const userId = await currentUserId();
+  if (!userId) return Response.redirect(`${baseUrl()}/signin`, 303);
+  const [code, state] = [q.get("code"), q.get("state")];
+  if (!code || !state) return back({ connect: "cancelled" });
+  try {
+    const done = await finishConnect(userId, platform, state, code);
+    return back(done.choose ? { connect: "choose", choose: done.choose } : { connect: "done" });
+  } catch (e) {
+    const known = e instanceof AppError || e instanceof PlatformError;
+    if (!known) console.error("[connect]", platform, e);
+    return back({ connect: "failed", message: known ? e.message.slice(0, 300) : "Something went wrong. Try again." });
+  }
+}

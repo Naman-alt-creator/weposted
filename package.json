@@ -1,0 +1,50 @@
+{
+  "name": "cadence",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Open-source social media manager: create once, adapt for every platform with AI, publish everywhere.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "worker": "tsx --env-file-if-exists=.env src/worker/main.ts",
+    "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate-cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "cli": "node cli/cadence.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "@electric-sql/pglite": "^0.6.3",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@vercel/blob": "^3.0.1",
+    "@vercel/queue": "^0.12.1",
+    "drizzle-orm": "^0.45.4",
+    "next": "^16.5.3",
+    "next-auth": "^5.0.0-beta.32",
+    "postgres": "^4.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@vercel/queue": {
+      "minimatch": "^11.0.8"
+    }
+  }
+}

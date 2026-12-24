@@ -1,0 +1,245 @@
+import { pgTable, text, integer, jsonb, timestamp, primaryKey, boolean, date, bigint } from "drizzle-orm/pg-core";
+
+// Keep this file in step with migrations/*.sql (the migrations are the source of truth for the database).
+// Platform is a plain string on purpose: adding a platform never needs a migration.
+
+const id = () => text("id").primaryKey().$defaultFn(() => crypto.randomUUID());
+const ts = (name: string) => timestamp(name, { withTimezone: true });
+const created = () => ts("created_at").notNull().defaultNow();
+const updated = () => ts("updated_at").notNull().defaultNow();
+const ws = () => text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" });
+
+export const users = pgTable("users", {
+  id: id(),
+  email: text("email").notNull().unique(),
+  name: text("name"),
+  image: text("image"),
+  createdAt: created(),
+});
+
+export const workspaces = pgTable("workspaces", {
+  id: id(),
+  name: text("name").notNull(),
+  timezone: text("timezone").notNull().default("UTC"),
+  createdAt: created(),
+});
+
+export const members = pgTable(
+  "members",
+  {
+    workspaceId: ws(),
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    role: text("role").notNull().default("owner"),
+    createdAt: created(),
+  },
+  (t) => [primaryKey({ columns: [t.workspaceId, t.userId] })],
+);
+
+export const brandVoices = pgTable("brand_voices", {
+  workspaceId: text("workspace_id").primaryKey().references(() => workspaces.id, { onDelete: "cascade" }),
+  website: text("website"),
+  about: text("about").notNull().default(""),
+  audience: text("audience").notNull().default(""),
+  tone: text("tone").notNull().default(""),
+  bannedWords: jsonb("banned_words").$type<string[]>().notNull().default([]),
+  samples: jsonb("samples").$type<string[]>().notNull().default([]),
+  callToAction: text("call_to_action").notNull().default(""),
+  updatedAt: updated(),
+});
+
+export const media = pgTable("media", {
+  id: id(),
+  workspaceId: ws(),
+  kind: text("kind").$type<"image" | "video" | "document">().notNull(),
+  mime: text("mime").notNull(),
+  name: text("name").notNull(),
+  bytes: bigint("bytes", { mode: "number" }).notNull(),
+  width: integer("width"),
+  height: integer("height"),
+  durationMs: integer("duration_ms"),
+  alt: text("alt").notNull().default(""),
+  storageKey: text("storage_key").notNull(),
+  createdAt: created(),
+});
+
+/** One original piece of content. Everything that gets published is a version of a post. */
+export const posts = pgTable("posts", {
+  id: id(),
+  workspaceId: ws(),
+  createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+  title: text("title").notNull().default(""),
+  body: text("body").notNull().default(""),
+  mediaIds: jsonb("media_ids").$type<string[]>().notNull().default([]),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+export type VersionContent = {
+  title: string; // articles, documents
+  text: string; // post text, caption or article body (Markdown for articles)
+  parts: string[]; // thread posts, or carousel slide copy
+};
+export type Issue = { level: "block" | "warn"; code: string; message: string };
+export type VersionStatus = "draft" | "scheduled" | "publishing" | "published" | "needs_action" | "failed";
+
+/** A post adapted for one platform (and one account on it). Edited, scheduled and published on its own. */
+export const versions = pgTable("versions", {
+  id: id(),
+  workspaceId: ws(),
+  postId: text("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
+  platform: text("platform").notNull(),
+  accountId: text("account_id").references(() => accounts.id, { onDelete: "set null" }),
+  format: text("format").notNull(),
+  content: jsonb("content").$type<VersionContent>().notNull(),
+  mediaIds: jsonb("media_ids").$type<string[]>().notNull().default([]),
+  settings: jsonb("settings").$type<Record<string, unknown>>().notNull().default({}), // platform choices such as a subreddit or board
+  edited: boolean("edited").notNull().default(false), // a person changed it, so re-adapting won't overwrite it
+  sourceHash: text("source_hash"), // hash of the original it was adapted from
+  notes: jsonb("notes").$type<Issue[]>().notNull().default([]), // findings from the meaning check
+  status: text("status").$type<VersionStatus>().notNull().default("draft"),
+  scheduledAt: ts("scheduled_at"),
+  publishedAt: ts("published_at"),
+  externalId: text("external_id"),
+  externalUrl: text("external_url"),
+  errorCode: text("error_code"),
+  errorMessage: text("error_message"),
+  progress: jsonb("progress").$type<Record<string, unknown>>().notNull().default({}), // finished publish steps
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+export const accounts = pgTable("accounts", {
+  id: id(),
+  workspaceId: ws(),
+  platform: text("platform").notNull(),
+  externalId: text("external_id").notNull(),
+  handle: text("handle").notNull(),
+  name: text("name").notNull().default(""),
+  avatar: text("avatar"),
+  status: text("status").$type<"active" | "expired" | "disconnected">().notNull().default("active"),
+  sandbox: boolean("sandbox").notNull().default(false),
+  accessToken: text("access_token"), // encrypted
+  refreshToken: text("refresh_token"), // encrypted
+  tokenIssuedAt: ts("token_issued_at"),
+  expiresAt: ts("expires_at"),
+  app: text("app"), // encrypted client ID and secret, for networks where each server has its own app
+  meta: jsonb("meta").$type<Record<string, string>>().notNull().default({}),
+  scopes: text("scopes").notNull().default(""),
+  refreshLock: ts("refresh_lock"),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+export const oauthStates = pgTable("oauth_states", {
+  state: text("state").primaryKey(),
+  workspaceId: ws(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  platform: text("platform").notNull(),
+  data: text("data").notNull(), // encrypted: PKCE verifier, per-server app, and destinations waiting to be picked
+  stage: text("stage").notNull().default("signin"), // signin | choose
+  expiresAt: ts("expires_at").notNull(),
+});
+
+/** Weekly times (in the workspace timezone) that "add to queue" fills in order. */
+export const queueSlots = pgTable("queue_slots", {
+  id: id(),
+  workspaceId: ws(),
+  platform: text("platform"), // null = every platform
+  weekday: integer("weekday").notNull(), // 0 = Sunday
+  time: text("time").notNull(), // HH:MM
+});
+
+export const publishAttempts = pgTable("publish_attempts", {
+  id: id(),
+  workspaceId: ws(),
+  versionId: text("version_id").notNull().references(() => versions.id, { onDelete: "cascade" }),
+  outcome: text("outcome").notNull(), // published | needs_action | retry | failed
+  code: text("code"),
+  message: text("message"),
+  createdAt: created(),
+});
+
+export const metrics = pgTable("metrics", {
+  id: id(),
+  workspaceId: ws(),
+  versionId: text("version_id").notNull().references(() => versions.id, { onDelete: "cascade" }),
+  impressions: integer("impressions"),
+  reach: integer("reach"),
+  likes: integer("likes"),
+  comments: integer("comments"),
+  shares: integer("shares"),
+  saves: integer("saves"),
+  clicks: integer("clicks"),
+  capturedAt: ts("captured_at").notNull().defaultNow(),
+});
+
+export const followerCounts = pgTable(
+  "follower_counts",
+  {
+    accountId: text("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+    workspaceId: ws(),
+    followers: integer("followers").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.day] })],
+);
+
+export const notifications = pgTable("notifications", {
+  id: id(),
+  workspaceId: ws(),
+  type: text("type").notNull(), // publish_failed | needs_action | account_expired
+  title: text("title").notNull(),
+  body: text("body").notNull().default(""),
+  versionId: text("version_id").references(() => versions.id, { onDelete: "cascade" }),
+  accountId: text("account_id").references(() => accounts.id, { onDelete: "cascade" }),
+  readAt: ts("read_at"),
+  createdAt: created(),
+});
+
+/** Keys for the API, CLI and MCP. Only a hash is stored. */
+export const apiKeys = pgTable("api_keys", {
+  id: id(),
+  workspaceId: ws(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  prefix: text("prefix").notNull(),
+  hash: text("hash").notNull().unique(),
+  scopes: jsonb("scopes").$type<string[]>().notNull(),
+  lastUsedAt: ts("last_used_at"),
+  revokedAt: ts("revoked_at"),
+  createdAt: created(),
+});
+
+export const aiCalls = pgTable("ai_calls", {
+  id: id(),
+  workspaceId: ws(),
+  task: text("task").notNull(),
+  model: text("model").notNull(),
+  inputTokens: integer("input_tokens").notNull().default(0),
+  outputTokens: integer("output_tokens").notNull().default(0),
+  createdAt: created(),
+});
+
+export const jobs = pgTable("jobs", {
+  id: id(),
+  workspaceId: ws(),
+  type: text("type").notNull(),
+  dedupeKey: text("dedupe_key"),
+  payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+  status: text("status").notNull().default("queued"), // queued | running | done | failed
+  attempts: integer("attempts").notNull().default(0),
+  runAt: ts("run_at").notNull().defaultNow(),
+  lockedAt: ts("locked_at"),
+  lastError: text("last_error"),
+  createdAt: created(),
+});
+
+export const auditLog = pgTable("audit_log", {
+  id: id(),
+  workspaceId: ws(),
+  userId: text("user_id"),
+  via: text("via").notNull(), // web | api
+  action: text("action").notNull(),
+  target: text("target"),
+  createdAt: created(),
+});

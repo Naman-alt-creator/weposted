@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadence: write once, publish everywhere</title>
+<meta name="description" content="Write one post. Cadence makes a version for every platform in your voice, then schedules and publishes them.">
+<!-- Links to the app use https://cadence-snowy-two.vercel.app. Replace it with your own address if you host Cadence yourself. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:only light;--paper:#f7f7f4;--bone:#f2f1ed;--linen:#e6e5e0;--stone:#cdcdc9;--ink:#26251e;--ink-2:#5a5953;--ember:#f54e00;--forest:#34785c;--verdant:#1f8a65;
+--line:color-mix(in oklab,var(--ink) 10%,transparent);
+--due:color-mix(in oklab,#c08532 17%,var(--paper));--ok:color-mix(in oklab,var(--verdant) 13%,var(--paper));--you:color-mix(in oklab,#cf2d56 11%,var(--paper));
+--r:10px;--r-m:14px;--r-l:18px}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.5 Inter,system-ui,sans-serif}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+a{color:inherit;text-decoration:none}
+button,input,textarea{font:inherit;color:inherit}
+[id]{scroll-margin-top:24px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+::placeholder{color:#6f6e68;opacity:1}
+.d{font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-weight:400;letter-spacing:-.01em;line-height:.92}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.u{text-decoration:underline;text-underline-offset:3px}.u:hover{color:var(--ember)}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 16px;border:1px solid transparent;border-radius:var(--r);font-size:14px;cursor:pointer;white-space:nowrap;transition:background .15s}
+.b.ink{background:var(--ink);color:var(--paper)}.b.ink:hover{background:#3b3a31}
+.b.line{border-color:var(--stone);background:var(--paper)}.b.line:hover{background:var(--linen)}
+.b.text{text-decoration:underline;text-underline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.in{max-width:1180px;margin:0 auto}
+.plain{max-width:1180px;margin:0 auto;padding:0 32px}
+.panel{padding:0 16px 16px}.panel>div{max-width:1400px;margin:0 auto;border-radius:var(--r-l);padding:96px 48px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px}
+.badge{font-size:12px;font-weight:600;border-radius:8px;padding:3px 8px;display:inline-block}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+/* 00 */
+.promo{background:var(--linen);font-size:13px;text-align:center;padding:8px 16px}
+.top{max-width:1280px;margin:0 auto;padding:18px 32px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:18px}
+.brand span{width:26px;height:26px;background:var(--ink);color:var(--paper);border-radius:8px;display:grid;place-items:center}
+.top nav{display:flex;flex-wrap:wrap;gap:6px 28px;font-size:14px}
+.top nav>a,.menu summary{padding:6px 0;cursor:pointer;list-style:none}.menu summary::-webkit-details-marker{display:none}
+.top nav>a:hover,.menu summary:hover{color:var(--ink-2)}
+.menu{position:relative}.menu div{position:absolute;z-index:5;top:100%;left:-12px;min-width:180px;padding:6px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-m);box-shadow:rgba(38,37,30,.18) 0 18px 40px -18px}
+.menu div a{display:block;padding:8px 10px;border-radius:8px}.menu div a:hover{background:var(--linen)}
+/* 01 */
+.hero{padding:0 16px}
+.hero>div{position:relative;max-width:1400px;margin:0 auto;min-height:640px;border-radius:var(--r-l);overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--bone);border:1px solid var(--line)}
+.month{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(5,1fr)}
+.month i{font-style:normal;padding:14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:12px;overflow:hidden}
+.month b{font-weight:400;color:#84847e;display:block}.month i:nth-child(7n+3) b,.month i:nth-child(7n+4) b,.month i:nth-child(7n+5) b{visibility:hidden}.month span{display:block;margin-top:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.month em{font-style:normal;color:var(--ink-2);display:flex;gap:6px;align-items:center;margin-top:4px}
+.ok{background:var(--ok)}.due{background:var(--due)}.you{background:var(--you)}
+.say{position:relative;width:100%;max-width:980px;padding:88px 24px 120px;text-align:center}
+.say h1{font-size:84px}.say>p{margin:24px auto 0;max-width:420px}
+.say>.row{margin-top:28px;justify-content:center;gap:10px}
+.ask{margin:48px auto 0;max-width:620px;text-align:left;background:var(--paper);border:1px solid var(--stone);border-radius:var(--r-l);box-shadow:rgba(38,37,30,.2) 0 28px 60px -34px}
+.ask:focus-within{border-color:var(--ink)}
+.ask textarea{display:block;width:100%;padding:18px 20px 6px;border:0;outline:0;resize:none;background:transparent}
+.ask>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 12px 14px}
+.kinds{display:flex;flex-wrap:wrap;gap:4px;font-size:13px;border:0;margin:0;padding:0}
+.kinds label{cursor:pointer}.kinds span{display:block;padding:5px 12px;border-radius:8px}.kinds label:hover span{background:var(--linen)}
+.kinds input{position:absolute;opacity:0}.kinds input:checked+span{background:var(--ink);color:var(--paper)}.kinds input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+.send{width:36px;height:36px;flex:none;display:grid;place-items:center;background:var(--ink);color:var(--paper);border:0;border-radius:var(--r);cursor:pointer}.send:hover{background:#3b3a31}
+.news{position:absolute;left:20px;bottom:20px;width:260px;display:flex;gap:10px;align-items:center;background:var(--paper);border:1px solid var(--stone);border-radius:var(--r);padding:8px;font-size:12px;line-height:1.35}
+.news small{display:block;color:var(--ink-2);font-size:11px}
+.thumb{width:56px;height:40px;flex:none;border-radius:6px;overflow:hidden;display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--stone);border:1px solid var(--stone)}.thumb i{background:var(--paper)}.thumb .ok{background:#b5d6c8}.thumb .due{background:#e2cba6}.thumb .you{background:#ebbcc6}
+.open{position:absolute;right:20px;bottom:20px;font-size:13px}
+/* 02 */
+.proof{padding-top:80px;padding-bottom:120px;text-align:center}
+.proof h2{font-size:32px;font-weight:500;letter-spacing:-.02em;line-height:1.3}
+.logos{margin-top:44px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:32px}
+.logo{height:40px;background:var(--linen);border-radius:var(--r);display:flex;gap:8px;align-items:center;justify-content:center;font-weight:500}
+.cap{margin-top:8px;font-size:12px;color:var(--ink-2)}
+/* 03 */
+.problem{padding-bottom:140px;text-align:center}.problem h2{font-size:104px;color:var(--ink-2)}
+.problem>p{margin:32px auto 0;max-width:420px;color:var(--ink-2)}.problem .three{margin-top:48px;text-align:left}
+.card{border:1px solid var(--line);border-radius:var(--r-l);padding:24px;background:var(--bone)}
+.ic{width:32px;height:32px;background:var(--ink);color:var(--paper);border-radius:var(--r);display:grid;place-items:center}
+.problem .card h3{margin:40px 0 8px;font-size:17px;font-weight:600}.problem .card p{color:var(--ink-2);font-size:14px}
+.problem>.works{max-width:none;margin-top:28px;font-size:13px}
+/* 04 */
+.night h2{font-size:88px}.night .head p{max-width:340px;font-size:14px}.night .three{margin-top:56px}
+.stat{background:var(--paper);border-radius:var(--r-m);padding:20px;font-size:13px;color:var(--ink-2)}
+.stat>:first-child{font-size:12px}.stat b{display:block;margin-top:16px;font-size:48px;line-height:1.5;font-weight:600;letter-spacing:-.03em;color:var(--ink)}
+.chart{margin-top:16px;height:56px;background:var(--bone);border-radius:var(--r);padding:8px 10px}.bars{width:100%;height:40px;display:block;fill:var(--verdant)}
+.chart.todo{display:flex;align-items:center;gap:10px;color:var(--ink)}.chart.todo svg{flex:none}
+.foot{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:12px}
+/* 05 */
+.panel.state>div{padding:80px 48px}.state h2{font-size:96px}.state h2+h2{margin-top:48px;text-align:right}
+/* 06 */
+.vers h2{font-size:80px}.vers .head>div{max-width:360px;font-size:14px}.vers .row{margin-top:16px}
+.arrow{width:36px;height:36px;border-radius:var(--r);border:1px solid var(--ink);background:transparent;cursor:pointer}.arrow+.arrow{background:var(--ink);color:var(--paper)}.arrow:disabled{opacity:.35;cursor:default}
+.reel{margin-top:56px;display:grid;grid-auto-flow:column;grid-auto-columns:max(240px,calc((100% - 48px)/4));gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:var(--r-m)}
+.mini{scroll-snap-align:start;background:var(--paper);border-radius:var(--r-m);padding:20px;display:flex;flex-direction:column;gap:12px}
+.tagline{font-size:12px;font-weight:600}.mini h3{font-size:18px;font-weight:500;line-height:1.25}.mini p{font-size:13px;color:var(--ink-2)}
+.by{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink-2)}.gl{width:20px;height:20px;background:var(--linen);color:var(--ink);border-radius:6px;display:grid;place-items:center}
+/* 07 */
+.engines{padding-top:120px;padding-bottom:140px}.engines .d{font-size:120px}.engines .d span{display:block}.engines .d span:nth-child(even){text-align:right}.engines .three{margin-top:64px}
+.engines .card h3{margin:28px 0 14px;font-size:18px;font-weight:600}.engines li{font-size:13px;color:var(--ink-2)}.engines ul{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+/* 08 */
+.setup .head{gap:32px}.setup .head>div{max-width:640px}.setup h2{font-size:72px}.setup .head p{margin-top:20px;max-width:440px;font-size:14px}.setup .badge{align-self:flex-start;background:var(--ink);color:var(--paper)}
+.steps{margin-top:56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.steps>div{background:var(--paper);border-radius:var(--r-m);padding:24px}.steps h3{margin-bottom:8px;font-size:16px;font-weight:600}.steps p{font-size:13px;color:var(--ink-2)}
+.steps>.dark{background:var(--forest);color:var(--paper)}.dark a{font-size:13px;text-decoration:underline;text-underline-offset:3px}
+/* 09 */
+.aud{padding-top:120px;padding-bottom:120px;display:flex;flex-wrap:wrap;gap:48px}.aud>:first-child{flex:1 1 320px}.aud>:last-child{flex:1 1 520px}
+.aud h2{margin-top:20px;font-size:36px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
+.who{border-bottom:1px solid var(--line);font-size:13px}.who summary{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:baseline;padding:24px 4px;cursor:pointer;list-style:none;color:var(--ink-2)}.who summary::-webkit-details-marker{display:none}
+.who h3{font-size:44px;color:var(--ink)}.who[open]{background:var(--ok);border:0;border-radius:var(--r-l);padding:28px}.who[open] summary{padding:0;color:var(--ink)}
+.who ul{margin-top:20px;display:grid;gap:6px}.who li::before{content:"• "}.who .row{margin-top:20px}.who .b{font-size:13px}
+/* 10 */
+.last{padding-top:40px;padding-bottom:140px;text-align:center}.last h2{font-size:112px}.last>p{margin-top:24px;color:var(--ink-2)}
+.last form{margin:28px auto 0;max-width:460px;display:flex;gap:8px;padding:6px;border:1px solid var(--stone);border-radius:var(--r-m)}.last form:focus-within{border-color:var(--ink)}
+.last input{flex:1;height:40px;padding:0 10px;font-size:14px;border:0;outline:0;background:transparent}.last form .b{height:40px;font-weight:500}
+.last .fine{margin-top:14px;font-size:12px}.last>.b{margin-top:20px;font-size:13px}
+/* 11 */
+footer>div{background:var(--linen);padding:64px 48px 32px!important}
+.word{height:220px;display:flex;align-items:center;justify-content:center;font-size:clamp(72px,16vw,160px);color:#b9b8b2;overflow:hidden}
+.sum{margin-top:48px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:32px;align-items:flex-end}.sum p{max-width:300px;font-size:13px;color:var(--ink-2)}.sum h3{margin:32px 0 12px;font-size:22px;font-weight:500}
+.sum .row{gap:6px;font-size:12px}.sum .row a{border:1px solid #b9b8b2;border-radius:8px;padding:5px 10px}.sum .row a:hover{background:var(--paper)}
+.cols{margin-top:48px;padding-top:32px;border-top:1px solid var(--stone);display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:24px;font-size:13px}
+.cols div{display:flex;flex-direction:column;gap:8px;align-items:flex-start}.cols span{color:var(--ink-2)}.cols a:hover{text-decoration:underline;text-underline-offset:3px}
+.legal{margin-top:40px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;font-size:12px;color:var(--ink-2)}
+@media(max-width:1100px) and (min-width:701px){.say h1{font-size:clamp(64px,8.6vw,84px)}.engines .d{font-size:10.5vw}.problem h2,.last h2{font-size:9.6vw}.night h2,.state h2,.vers h2,.setup h2{font-size:7.6vw}}
+@media(max-width:900px){.hero>div{flex-direction:column}.say{padding-bottom:40px}.news,.open{position:relative;inset:auto}.news{margin:0 20px}.open{margin:12px 0 24px}.month{grid-template-columns:repeat(4,1fr)}.month i:nth-child(n+21){display:none}.month i>*{display:none}}
+@media(max-width:700px){.d{font-size:52px!important}.word{font-size:72px!important;height:140px}.panel>div{padding:56px 20px!important}.plain{padding-left:20px;padding-right:20px}.top{padding:14px 20px;gap:12px}.top nav{order:3;width:100%;gap:2px 20px}.menu:nth-child(3) div{left:auto;right:-12px}.state h2+h2{margin-top:32px}.who h3{font-size:44px!important}}
+@media(max-width:360px){.d{font-size:42px!important}.last>.b{white-space:normal}}
+@media(max-width:900px) and (min-width:701px){.top nav{order:3;width:100%}}
+</style>
+</head>
+<body>
+<div class="promo">Introducing Adapt: write one post, get a version for every platform. <a class="u" href="#plan">Try it</a></div>
+<header class="top">
+ <a class="brand" href="#"><span><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 9h2M6 5v8M10 2v14M14 6v6"/></svg></span>Cadence</a>
+ <nav aria-label="Main"><details class="menu"><summary>Product <span aria-hidden="true">▾</span></summary><div><a href="#engines">Create</a><a href="#versions">Versions</a><a href="#overnight">Calendar and queue</a><a href="#engines">Analytics</a></div></details><details class="menu"><summary>Solutions <span aria-hidden="true">▾</span></summary><div><a href="#founders">Founders</a><a href="#teams">Teams</a><a href="#agencies">Agencies</a></div></details><details class="menu"><summary>Resources <span aria-hidden="true">▾</span></summary><div><a href="#how">How it works</a><a href="#platforms">Platforms</a><a href="https://www.gnu.org/licenses/agpl-3.0.html">Licence</a></div></details><a href="https://cadence-snowy-two.vercel.app/api/v1/openapi.json">Docs</a><a href="#open-source">Open source</a></nav>
+ <div class="row"><a class="b line" href="https://cadence-snowy-two.vercel.app/signin">Start free</a><a class="b ink" href="https://cadence-snowy-two.vercel.app/signin">Log in</a></div>
+</header>
+
+<main>
+<section class="hero" id="plan"><div>
+ <div class="month" aria-hidden="true"><i class="ok"><b>1</b><span>Closed Mondays</span><em><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5v7M3.5 3.2v.1M7.5 13.5v-7M7.5 9.5c0-4 5-4 5 0v4"/></svg>09:35</em></i><i class=""><b>2</b></i><i class=""><b>3</b></i><i class=""><b>4</b></i><i class=""><b>5</b></i><i class=""><b>6</b></i><i class="ok"><b>7</b><span>Our Saturday queue</span><em><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l10 10.5M13 3L3 13.5"/></svg>10:35</em></i><i class=""><b>8</b></i><i class=""><b>9</b></i><i class=""><b>10</b></i><i class=""><b>11</b></i><i class=""><b>12</b></i><i class=""><b>13</b></i><i class="ok"><b>14</b><span>What January taught us</span><em><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="3"/><circle cx="8" cy="8" r="2.6"/><path d="M11.2 4.8v.1"/></svg>11:35</em></i><i class="ok"><b>15</b><span>Hiring slowly</span><em><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.6 6C11.8 3.6 10.2 2.5 8 2.5 4.8 2.5 3.2 4.7 3.2 8s1.6 5.5 4.8 5.5c2.6 0 4.3-1.4 4.3-3.2 0-3.8-6.6-3.5-6.6-.9 0 2.3 4.2 2.2 4.2-1.4 0-2.4-2.6-2.7-3.7-1.3"/></svg>08:35</em></i><i class=""><b>16</b></i><i class=""><b>17</b></i><i class=""><b>18</b></i><i class=""><b>19</b></i><i class=""><b>20</b></i><i class="due"><b>21</b><span>Three questions</span><em><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5v7M3.5 3.2v.1M7.5 13.5v-7M7.5 9.5c0-4 5-4 5 0v4"/></svg>09:00</em></i><i class="you"><b>22</b><span>The full story</span><em><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h10M3 5.7h10M3 8.4h10v5.1l-5-2.7-5 2.7z"/></svg>11:35</em></i><i class=""><b>23</b></i><i class=""><b>24</b></i><i class=""><b>25</b></i><i class=""><b>26</b></i><i class=""><b>27</b></i><i class=""><b>28</b></i><i class=""><b>29</b></i><i class="due"><b>30</b></i><i class=""><b>31</b></i><i class=""><b>1</b></i><i class=""><b>2</b></i><i class="ok"><b>3</b></i><i class=""><b>4</b></i></div>
+ <div class="say">
+  <h1 class="d">Your socials should be<br>working harder<br>than you are.</h1>
+  <p>Cadence turns one post into a version for every platform, then publishes them while you sleep.</p>
+  <div class="row"><a class="b ink" href="https://cadence-snowy-two.vercel.app/signin">Start free</a><a class="b line" href="#how">See how it works</a></div>
+  <form class="ask" data-idea>
+   <label class="sr" for="idea">Your idea, notes or finished text</label>
+   <textarea id="idea" name="idea" rows="2" maxlength="20000" placeholder="An idea, e.g. why we close every Monday"></textarea>
+   <div><fieldset class="kinds"><legend class="sr">What are you starting from?</legend>
+    <label><input type="radio" name="kind" checked data-hint="An idea, e.g. why we close every Monday"><span>Idea</span></label>
+    <label><input type="radio" name="kind" data-hint="Rough notes, in any order"><span>Notes</span></label>
+    <label><input type="radio" name="kind" data-hint="Something you’ve already written"><span>Draft</span></label>
+    <label><input type="radio" name="kind" data-hint="A newsletter to turn into posts"><span>Newsletter</span></label></fieldset>
+    <button class="send" aria-label="Write it in Cadence"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
+  </form>
+ </div>
+ <a class="news" href="#open-source"><span class="thumb" aria-hidden="true"><i></i><i class="ok"></i><i></i><i></i><i></i><i></i><i class="due"></i><i></i><i class="ok"></i><i></i><i></i><i class="you"></i></span><span><small>Announcement</small>Cadence is open source. Run it on your own server ↗</span></a>
+ <a class="b ink open" href="https://cadence-snowy-two.vercel.app">Open Cadence</a>
+</div></section>
+
+<section class="plain proof" id="platforms"><h2>Works with the platforms your audience already uses</h2><div class="logos"><div><div class="logo"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5v7M3.5 3.2v.1M7.5 13.5v-7M7.5 9.5c0-4 5-4 5 0v4"/></svg>LinkedIn</div><div class="cap">Posts, images, video, documents</div></div><div><div class="logo"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l10 10.5M13 3L3 13.5"/></svg>X</div><div class="cap">Posts, threads, video</div></div><div><div class="logo"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="3"/><circle cx="8" cy="8" r="2.6"/><path d="M11.2 4.8v.1"/></svg>Instagram</div><div class="cap">Images, carousels, reels</div></div><div><div class="logo"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.6 6C11.8 3.6 10.2 2.5 8 2.5 4.8 2.5 3.2 4.7 3.2 8s1.6 5.5 4.8 5.5c2.6 0 4.3-1.4 4.3-3.2 0-3.8-6.6-3.5-6.6-.9 0 2.3 4.2 2.2 4.2-1.4 0-2.4-2.6-2.7-3.7-1.3"/></svg>Threads</div><div class="cap">Posts, threads, video</div></div><div><div class="logo"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h10M3 5.7h10M3 8.4h10v5.1l-5-2.7-5 2.7z"/></svg>Substack</div><div class="cap">Written for you to publish</div></div></div></section>
+
+<section class="plain problem">
+ <h2 class="d">You posted once.<br>Then it stopped.</h2>
+ <p>Cadence runs the posting you used to manage by hand.</p>
+ <div class="three">
+  <div class="card"><span class="ic"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v14M6 6v8M14 6v8M2.5 8.5v3M17.5 8.5v3"/></svg></span><h3>Listen</h3><p>It learns how you sound from your website and posts you’re happy with. Every draft starts there.</p></div>
+  <div class="card"><span class="ic"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16l1-4 8.5-8.5 3 3L8 15z"/></svg></span><h3>Act</h3><p>It drafts, adapts, schedules and publishes. Nothing goes out until you say so.</p></div>
+  <div class="card"><span class="ic"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16V9M10 16V4M16 16v-5"/></svg></span><h3>Report</h3><p>Every result lands in one place: what worked, what’s next and what needs your call.</p></div>
+ </div>
+ <p class="works">Works with LinkedIn, X, Instagram, Threads and Substack. <a class="u" href="#platforms">See all channels</a></p>
+</section>
+
+<section class="panel night" id="overnight"><div style="background:var(--you)"><div class="in">
+ <div class="head"><h2 class="d">You slept 8 hours.<br>Cadence didn’t.</h2><p>Cadence publishes what you scheduled, picks up anything that was interrupted, and counts the results. All of it done before your first coffee.</p></div>
+ <div class="three">
+  <div class="stat"><div>Cadence · Example night</div><b>4</b>posts published<div class="chart"><svg class="bars" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="37" width="8" height="3" rx="1.5"/><rect x="11" y="37" width="8" height="3" rx="1.5"/><rect x="21" y="26" width="8" height="14" rx="1.5"/><rect x="31" y="37" width="8" height="3" rx="1.5"/><rect x="41" y="37" width="8" height="3" rx="1.5"/><rect x="51" y="26" width="8" height="14" rx="1.5"/><rect x="61" y="37" width="8" height="3" rx="1.5"/><rect x="71" y="37" width="8" height="3" rx="1.5"/><rect x="81" y="37" width="8" height="3" rx="1.5"/><rect x="91" y="26" width="8" height="14" rx="1.5"/><rect x="101" y="37" width="8" height="3" rx="1.5"/><rect x="111" y="26" width="8" height="14" rx="1.5"/></svg></div><div class="foot">LinkedIn, X, Instagram, Threads</div></div>
+  <div class="stat"><div>Cadence · Example night</div><b>1</b>thing that needs you<div class="chart todo"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h10M3 5.7h10M3 8.4h10v5.1l-5-2.7-5 2.7z"/></svg>Newsletter ready to copy</div><div class="foot">Substack doesn’t let apps publish, so you do</div></div>
+  <div class="stat"><div>Cadence · Example night</div><b>1,840</b>views counted<div class="chart"><svg class="bars" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="36" width="8" height="4" rx="1.5"/><rect x="11" y="34" width="8" height="6" rx="1.5"/><rect x="21" y="31" width="8" height="9" rx="1.5"/><rect x="31" y="32" width="8" height="8" rx="1.5"/><rect x="41" y="28" width="8" height="12" rx="1.5"/><rect x="51" y="23" width="8" height="17" rx="1.5"/><rect x="61" y="24" width="8" height="16" rx="1.5"/><rect x="71" y="19" width="8" height="21" rx="1.5"/><rect x="81" y="14" width="8" height="26" rx="1.5"/><rect x="91" y="10" width="8" height="30" rx="1.5"/><rect x="101" y="6" width="8" height="34" rx="1.5"/><rect x="111" y="2" width="8" height="38" rx="1.5"/></svg></div><div class="foot">With likes, comments and shares</div></div>
+ </div>
+</div></div></section>
+
+<section class="panel state"><div style="background:var(--due)"><div class="in"><h2 class="d">Create once</h2><h2 class="d">Publish everywhere</h2></div></div></section>
+
+<section class="panel vers" id="versions"><div style="background:var(--linen)"><div class="in">
+ <div class="head"><h2 class="d">One idea,<br>rebuilt for each.</h2><div><p>Every version gets its own format, length, opening and call to action. Edit any of them, and Cadence keeps your edits until you say otherwise.</p><div class="row"><button type="button" class="arrow" aria-label="Previous">←</button><button type="button" class="arrow" aria-label="Next">→</button></div></div></div>
+ <div class="reel" tabindex="0" role="group" aria-label="One example idea, written for five platforms"><article class="mini" id="for-linkedin"><span class="tagline">Cadence version</span><h3>We close every Monday. It’s the best decision we’ve made.</h3><div class="by"><span class="gl"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5v7M3.5 3.2v.1M7.5 13.5v-7M7.5 9.5c0-4 5-4 5 0v4"/></svg></span>LinkedIn post</div><p>A short story with one lesson, and a question at the end.</p></article><article class="mini" id="for-x"><span class="tagline">Cadence version</span><h3>We close every Monday. Here’s why, in four posts.</h3><div class="by"><span class="gl"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l10 10.5M13 3L3 13.5"/></svg></span>Thread on X</div><p>Every post fits the limit, and the first one earns the second.</p></article><article class="mini" id="for-instagram"><span class="tagline">Cadence version</span><h3>Closed Mondays, explained.</h3><div class="by"><span class="gl"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="3"/><circle cx="8" cy="8" r="2.6"/><path d="M11.2 4.8v.1"/></svg></span>Instagram post</div><p>A caption that stands on its own, under your own images.</p></article><article class="mini" id="for-threads"><span class="tagline">Cadence version</span><h3>Unpopular bakery opinion: close on Mondays.</h3><div class="by"><span class="gl"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.6 6C11.8 3.6 10.2 2.5 8 2.5 4.8 2.5 3.2 4.7 3.2 8s1.6 5.5 4.8 5.5c2.6 0 4.3-1.4 4.3-3.2 0-3.8-6.6-3.5-6.6-.9 0 2.3 4.2 2.2 4.2-1.4 0-2.4-2.6-2.7-3.7-1.3"/></svg></span>Threads post</div><p>Shorter and looser, written to be answered.</p></article><article class="mini" id="for-substack"><span class="tagline">Cadence version</span><h3>The full story behind our quiet Mondays</h3><div class="by"><span class="gl"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h10M3 5.7h10M3 8.4h10v5.1l-5-2.7-5 2.7z"/></svg></span>Substack newsletter</div><p>The long version, ready for you to copy and publish.</p></article></div>
+</div></div></section>
+
+<section class="plain engines" id="engines">
+ <h2 class="d"><span>One</span> <span>platform</span> <span>Three</span> <span>engines</span></h2>
+ <div class="three">
+  <div class="card"><span class="badge" style="background:var(--you)">Create</span><h3>Write. Adapt. Preview.</h3><ul><li>Posts and threads in your voice</li><li>A native version for every platform</li><li>Flags claims that aren’t in your original</li></ul></div>
+  <div class="card"><span class="badge" style="background:var(--due)">Publish</span><h3>Schedule. Queue. Post.</h3><ul><li>A set time, a weekly queue, or now</li><li>One calendar for every channel</li><li>Asks you before it risks posting twice</li></ul></div>
+  <div class="card"><span class="badge" style="background:var(--ok)">Grow</span><h3>Analyse. Compare. Learn.</h3><ul><li>Views, likes, comments, shares and followers</li><li>Your platforms, side by side</li><li>Your best times, once there’s enough to go on</li></ul></div>
+ </div>
+</section>
+
+<section class="panel setup" id="how"><div style="background:var(--ok)"><div class="in">
+ <div class="head"><span class="badge">Onboarding</span><div><h2 class="d">Bring any account. Cadence gets it posting again.</h2><p>An active profile or a dormant one. Connect it and publish your first post the same day.</p></div></div>
+ <div class="steps">
+  <div><h3>Connect your channels</h3><p>One sign-in per account. Start with one and add the rest whenever you like.</p></div>
+  <div><h3>Paste your website</h3><p>Cadence reads that page and suggests how you sound. Change anything that’s off.</p></div>
+  <div><h3>Approve each version</h3><p>Write one post and get a draft for every platform. Edit anything before it goes live.</p></div>
+  <div><h3>Switch at your pace</h3><p>Publish one post at a time, or fill a weekly queue and let it run.</p></div>
+  <div><h3>Start growing</h3><p>See what worked on each platform, then write more of it.</p></div>
+  <div class="dark" id="open-source"><h3>Cadence is open source. Use it, change it and host it yourself.</h3><a href="https://www.gnu.org/licenses/agpl-3.0.html">Read the licence</a></div>
+ </div>
+</div></div></section>
+
+<section class="plain aud"><div><span class="badge" style="background:var(--ok)">Who it’s for</span><h2>For founders and teams that ship, post and grow.</h2></div><div><details class="who" id="founders" name="who" open><summary><h3 class="d">Founders</h3><span>Build in public without the hours</span></summary><ul><li>A week of posts from one sitting</li><li>Your voice, learned from what you’ve written</li><li>Results from every post, in one place</li></ul><div class="row"><a class="b ink" href="https://cadence-snowy-two.vercel.app/signin">Start free</a><a class="b text" href="#how">See how it works</a></div></details><details class="who" id="teams" name="who"><summary><h3 class="d">Teams</h3><span>One calendar for every brand channel</span></summary><ul><li>Several accounts on each platform</li><li>A weekly queue, so nobody has to post by hand</li><li>API, command line and MCP for your own tools</li></ul><div class="row"><a class="b ink" href="https://cadence-snowy-two.vercel.app/signin">Start free</a><a class="b text" href="#how">See how it works</a></div></details><details class="who" id="agencies" name="who"><summary><h3 class="d">Agencies</h3><span>Every client’s accounts, without adding headcount</span></summary><ul><li>One post in, a version for each account out</li><li>See what’s due, what’s live and what needs you</li><li>Host it on your own server</li></ul><div class="row"><a class="b ink" href="https://cadence-snowy-two.vercel.app/signin">Start free</a><a class="b text" href="#how">See how it works</a></div></details></div></section>
+
+<section class="plain last">
+ <h2 class="d">Stop managing<br>your socials.</h2>
+ <p>Write one post and watch Cadence build the rest.</p>
+ <form data-idea><label class="sr" for="cta">Your idea</label><input id="cta" name="idea" placeholder="What do you want to say?"><button class="b ink">Start free →</button></form>
+ <p class="fine">Open source · Nothing goes out until you approve it</p>
+ <a class="b line" href="https://cadence-snowy-two.vercel.app/settings/keys">Run Cadence from Claude or your terminal ↗</a>
+</section>
+</main>
+
+<footer class="panel"><div>
+ <div class="word d" aria-hidden="true">Cadence</div>
+ <div class="sum"><div><p>Cadence writes, adapts and publishes your posts. Everywhere.</p><h3>Want the short version?</h3><div class="row"><a href="https://chatgpt.com/?q=Explain%20this%20product%20in%20three%20short%20sentences%3A%20Cadence%20is%20an%20open%20source%20social%20media%20web%20app.%20You%20write%20one%20post%2C%20it%20makes%20a%20version%20for%20LinkedIn%2C%20X%2C%20Instagram%2C%20Threads%20and%20Substack%20in%20your%20voice%2C%20you%20check%20each%20one%2C%20and%20it%20schedules%20and%20publishes%20them%20and%20reports%20the%20results.">Ask ChatGPT</a><a href="https://claude.ai/new?q=Explain%20this%20product%20in%20three%20short%20sentences%3A%20Cadence%20is%20an%20open%20source%20social%20media%20web%20app.%20You%20write%20one%20post%2C%20it%20makes%20a%20version%20for%20LinkedIn%2C%20X%2C%20Instagram%2C%20Threads%20and%20Substack%20in%20your%20voice%2C%20you%20check%20each%20one%2C%20and%20it%20schedules%20and%20publishes%20them%20and%20reports%20the%20results.">Ask Claude</a><a href="https://www.perplexity.ai/search?q=Explain%20this%20product%20in%20three%20short%20sentences%3A%20Cadence%20is%20an%20open%20source%20social%20media%20web%20app.%20You%20write%20one%20post%2C%20it%20makes%20a%20version%20for%20LinkedIn%2C%20X%2C%20Instagram%2C%20Threads%20and%20Substack%20in%20your%20voice%2C%20you%20check%20each%20one%2C%20and%20it%20schedules%20and%20publishes%20them%20and%20reports%20the%20results.">Ask Perplexity</a></div></div><a class="u" href="https://cadence-snowy-two.vercel.app">Open Cadence</a></div>
+ <div class="cols"><div><span>Product</span><a href="#engines">Create</a><a href="#versions">Versions</a><a href="#overnight">Calendar</a><a href="#engines">Analytics</a></div><div><span>Solutions</span><a href="#founders">Founders</a><a href="#teams">Teams</a><a href="#agencies">Agencies</a></div><div><span>Platforms</span><a href="#for-linkedin">LinkedIn</a><a href="#for-x">X</a><a href="#for-instagram">Instagram</a><a href="#for-threads">Threads</a><a href="#for-substack">Substack</a></div><div><span>Get started</span><a href="https://cadence-snowy-two.vercel.app/signin">Start free</a><a href="https://cadence-snowy-two.vercel.app/signin">Log in</a><a href="#how">How it works</a></div><div><span>Developers</span><a href="https://cadence-snowy-two.vercel.app/api/v1/openapi.json">API</a><a href="https://cadence-snowy-two.vercel.app/settings/keys">API keys and MCP</a><a href="https://www.gnu.org/licenses/agpl-3.0.html">Licence</a></div></div>
+ <div class="legal"><span>© 2026 Cadence</span><span>Open source under AGPL-3.0</span></div>
+</div></footer>
+
+<script>
+const $ = (s) => [...document.querySelectorAll(s)];
+// Hand the text to the app after "#", which browsers never send to a server. The app fills its writing box with it.
+$("[data-idea]").forEach((f) => f.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = f.elements.idea.value.trim();
+  location.href = "https://cadence-snowy-two.vercel.app/signin" + (text ? "#idea=" + encodeURIComponent(text) : "");
+}));
+$("[name=kind]").forEach((r) => r.addEventListener("change", () => { document.getElementById("idea").placeholder = r.dataset.hint; }));
+document.getElementById("idea").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) e.target.form.requestSubmit(); });
+// Menus: one open at a time; a click elsewhere or Escape closes them.
+const shut = (keep) => $(".menu[open]").forEach((m) => { if (m !== keep) m.open = false; });
+document.addEventListener("click", (e) => shut(e.target.closest(".menu a") ? null : e.target.closest(".menu")));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); });
+// Links to an audience open its panel.
+const openPanel = () => { const p = document.getElementById(location.hash.slice(1)); if (p?.matches(".who")) { p.open = true; p.scrollIntoView(); } };
+addEventListener("hashchange", openPanel); openPanel();
+const reel = document.querySelector(".reel"), [prev, next] = $(".arrow");
+const step = (n) => reel.scrollBy({ left: n * (reel.firstElementChild.offsetWidth + 16), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+prev.onclick = () => step(-1); next.onclick = () => step(1);
+const edges = () => { prev.disabled = reel.scrollLeft < 4; next.disabled = reel.scrollLeft + reel.clientWidth > reel.scrollWidth - 4; };
+reel.addEventListener("scroll", edges); addEventListener("resize", edges); edges();
+</script>
+</body>
+</html>
