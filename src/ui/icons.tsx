@@ -22,7 +22,7 @@ export const Mark = () => (
 );
 
 /** Platforms with an icon in public/platforms. */
-export const PLATFORM_ICONS = new Set(["discord", "dribbble", "facebook", "instagram", "linkedin", "pinterest", "reddit", "slack", "substack", "telegram", "threads", "tiktok", "twitch", "x", "youtube"]);
+export const PLATFORM_ICONS = new Set(["bluesky", "discord", "dribbble", "facebook", "instagram", "linkedin", "medium", "pinterest", "reddit", "slack", "substack", "telegram", "threads", "tiktok", "twitch", "vk", "x", "youtube"]);
 /** A platform's icon. Platforms without one show their first two letters. */
 export const Glyph = ({ id, name, bare }: { id: string; name: string; bare?: boolean }) => (
   <span className={`glyph${bare ? " bare" : ""}`} aria-hidden>
