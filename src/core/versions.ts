@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Issue, VersionContent, VersionStatus } from "@/db/schema";
 import { formatOf, hasPlatform, platform } from "@/platforms";
-import { blocked, checkVersion } from "@/platforms/check";
+import { blocked, checkVersion, withA } from "@/platforms/check";
 import { AppError } from "./errors";
 import { hasPublicUrl, loadMedia } from "./media";
 import { sha256 } from "./crypto";
@@ -56,7 +56,7 @@ function check(v: VersionRow, l: Lookup) {
   const p = platform(v.platform);
   const account = l.accounts.find((a) => a.id === v.accountId && a.status !== "disconnected");
   const setup: Issue[] = [];
-  if (!account) setup.push({ level: "block", code: "no_account", message: `Connect a ${p.name} account to publish this.` });
+  if (!account) setup.push({ level: "block", code: "no_account", message: `Connect ${withA(p.name).replace("A", "a")} account to publish this.` });
   else if (account.status === "expired") setup.push({ level: "block", code: "account_expired", message: `Reconnect your ${p.name} account to publish this.` });
   if (p.needsPublicMedia && media.length && account && !account.sandbox && !hasPublicUrl()) {
     setup.push({ level: "block", code: "no_public_url", message: `${p.name} downloads media from this server, so WEPOSTED_URL must be a public https address.` });

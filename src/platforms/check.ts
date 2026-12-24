@@ -4,7 +4,8 @@ import { formatOf, platform } from "./index";
 import { hashtags, links, mentions } from "./text";
 import type { MediaInfo } from "./types";
 
-const withA = (name: string) => `${/^[aeiou]/i.test(name) ? "An" : "A"} ${name}`;
+/** "An" before a vowel sound: an Instagram post, an X post. */
+export const withA = (name: string) => `${/^([aeiou]|X\b)/i.test(name) ? "An" : "A"} ${name}`;
 
 export function findBannedWords(text: string, banned: string[]): string[] {
   return banned.filter((w) => {

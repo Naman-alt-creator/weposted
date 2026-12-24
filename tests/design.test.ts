@@ -53,3 +53,8 @@ describe("the landing page tells the truth", () => {
     steps.forEach((_, i) => expect(statSync(`public/demo/step-${i}.webp`).size).toBeGreaterThan(0));
   });
 });
+
+it("says an X post and an Instagram post, but a LinkedIn post", async () => {
+  const { withA } = await import("@/platforms/check");
+  expect(["X post", "Instagram account", "LinkedIn post"].map(withA)).toEqual(["An X post", "An Instagram account", "A LinkedIn post"]);
+});
