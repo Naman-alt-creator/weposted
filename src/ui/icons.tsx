@@ -21,16 +21,11 @@ export const Mark = () => (
   <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><path d="M2 9h2M6 5v8M10 2v14M14 6v6" /></svg>
 );
 
-const GLYPHS: Record<string, React.ReactNode> = {
-  linkedin: <path d="M3.5 6.5v7M3.5 3.2v.1M7.5 13.5v-7M7.5 9.5c0-4 5-4 5 0v4" />,
-  x: <path d="M3 3l10 10.5M13 3L3 13.5" />,
-  instagram: <><rect x="2.5" y="2.5" width="11" height="11" rx="3" /><circle cx="8" cy="8" r="2.6" /><path d="M11.2 4.8v.1" /></>,
-  threads: <path d="M12.6 6C11.8 3.6 10.2 2.5 8 2.5 4.8 2.5 3.2 4.7 3.2 8s1.6 5.5 4.8 5.5c2.6 0 4.3-1.4 4.3-3.2 0-3.8-6.6-3.5-6.6-.9 0 2.3 4.2 2.2 4.2-1.4 0-2.4-2.6-2.7-3.7-1.3" />,
-  substack: <path d="M3 3h10M3 5.7h10M3 8.4h10v5.1l-5-2.7-5 2.7z" />,
-};
-/** A platform's mark. Platforms without a drawn one show their first two letters. */
+/** Platforms with an icon in public/platforms. */
+export const PLATFORM_ICONS = new Set(["discord", "dribbble", "facebook", "instagram", "linkedin", "pinterest", "reddit", "slack", "substack", "telegram", "threads", "tiktok", "twitch", "x", "youtube"]);
+/** A platform's icon. Platforms without one show their first two letters. */
 export const Glyph = ({ id, name, bare }: { id: string; name: string; bare?: boolean }) => (
   <span className={`glyph${bare ? " bare" : ""}`} aria-hidden>
-    {GLYPHS[id] ? <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">{GLYPHS[id]}</svg> : name.slice(0, 2)}
+    {PLATFORM_ICONS.has(id) ? <img src={`/platforms/${id}.svg`} width="16" height="16" alt="" /> : name.slice(0, 2)}
   </span>
 );

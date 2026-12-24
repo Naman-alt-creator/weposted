@@ -1,9 +1,11 @@
 // Rules every platform adapter must follow. A new platform is covered as soon as it is in the list.
 import { describe, expect, it } from "vitest";
+import { readdirSync } from "node:fs";
 import { z } from "zod";
 import { PLATFORMS } from "@/platforms";
 import { checkVersion } from "@/platforms/check";
 import { demoAdapt } from "@/ai/demo";
+import { PLATFORM_ICONS } from "@/ui/icons";
 import { registerFixtures } from "./fixtures";
 
 registerFixtures();
@@ -40,4 +42,8 @@ describe.each(PLATFORMS.map((p) => [p.id, p] as const))("%s", (id, p) => {
     const over = "x".repeat((f.maxText ?? p.maxText) + 1);
     expect(checkVersion({ platform: id, format, content: { title: "t", text: over, parts: [over, over] }, media: [] }).issues.map((i) => i.code)).toContain("too_long");
   });
+});
+
+it("lists exactly the platform icons that exist", () => {
+  expect([...PLATFORM_ICONS].sort()).toEqual(readdirSync("public/platforms").map((f) => f.replace(".svg", "")).sort());
 });

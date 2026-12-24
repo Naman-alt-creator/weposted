@@ -11,6 +11,7 @@ See `Platform` in `src/platforms/types.ts`. `src/platforms/x.ts` is a good examp
 - **`connect`:** see the patterns below.
 - **`settings`:** choices a post needs beyond its text, as a Zod object. Required ones block publishing until set. Give `choices` for lists that come from the account, such as boards.
 - **`publish(c)`:** wrap uploads in `c.step` and the call that makes the post public in `c.commit`, with `commit: true` on the request. This is what stops a post from going out twice.
+- **Icon:** put a square SVG at `public/platforms/<id>.svg` and add the id to `PLATFORM_ICONS` in `src/ui/icons.tsx`. Without one, the first two letters of the name are shown.
 - **`publishing: "assisted"`** for platforms without a publishing API.
 
 Use `call()` for requests, so errors, timeouts and retries are handled the same way everywhere. For an address a person typed in, pass `userHost: true`: it refuses private networks.
