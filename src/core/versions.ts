@@ -61,7 +61,9 @@ function check(v: VersionRow, l: Lookup) {
   if (p.needsPublicMedia && media.length && account && !account.sandbox && !hasPublicUrl()) {
     setup.push({ level: "block", code: "no_public_url", message: `${p.name} downloads media from this server, so WEPOSTED_URL must be a public https address.` });
   }
-  return { issues, setup, counts, media, account };
+  const comment = p.firstComment ? (l.posts.find((x) => x.id === v.postId)?.firstComment.trim() ?? "") : "";
+  if (comment && p.measure(comment) > p.maxText) issues.push({ level: "block", code: "comment_long", message: `The first comment is ${p.measure(comment)} characters. ${p.name} allows ${p.maxText}.` });
+  return { issues, setup, counts, media, account, comment };
 }
 
 /** Versions as the API returns them, with live checks and everything a preview needs. */
@@ -77,7 +79,7 @@ export async function present(workspaceId: string, rows: VersionRow[]) {
       account: c.account ? { id: c.account.id, handle: c.account.handle, name: c.account.name, avatar: c.account.avatar, status: c.account.status, sandbox: c.account.sandbox } : null,
       content: v.content,
       media: c.media.map((m) => ({ id: m.id, kind: m.kind, mime: m.mime, width: m.width, height: m.height, alt: m.alt, url: `/api/media/${m.id}` })),
-      settings: v.settings, lengths: c.counts, issues, ready: !blocked(issues),
+      settings: v.settings, firstComment: c.comment, lengths: c.counts, issues, ready: !blocked(issues),
       edited: v.edited, outdated: Boolean(post && v.sourceHash && v.sourceHash !== sourceHash(post)),
       status: v.status, scheduledAt: v.scheduledAt, publishedAt: v.publishedAt, url: v.externalUrl,
       composeUrl: v.status === "needs_action" && c.account && p.composeUrl ? p.composeUrl(c.account) : null,

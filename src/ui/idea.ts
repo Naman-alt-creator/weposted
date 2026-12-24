@@ -1,19 +1,25 @@
-/** The landing page sends what someone typed as `#idea=…`. It waits in this tab while they sign in and set up. */
-const KEY = "weposted:idea";
+/**
+ * The landing page sends what someone typed as `#idea=…`, or the page they pasted as `#link=…`.
+ * It waits in this tab while they sign in and set up.
+ */
+const key = (kind: string) => `weposted:${kind}`;
 
 export function keepIdea() {
-  if (!location.hash.startsWith("#idea=")) return;
+  const [, kind, value] = location.hash.match(/^#(idea|link)=(.*)$/s) ?? [];
+  if (!kind) return;
   try {
-    sessionStorage.setItem(KEY, decodeURIComponent(location.hash.slice(6)).slice(0, 20000));
+    sessionStorage.setItem(key(kind), decodeURIComponent(value).slice(0, kind === "link" ? 500 : 20000));
   } catch { /* a malformed link or blocked storage: start with an empty box */ }
   history.replaceState(history.state, "", location.pathname + location.search);
 }
 
-export function takeIdea(): string | null {
+function take(kind: "idea" | "link"): string | null {
   keepIdea();
   try {
-    const idea = sessionStorage.getItem(KEY);
-    sessionStorage.removeItem(KEY);
-    return idea;
+    const value = sessionStorage.getItem(key(kind));
+    sessionStorage.removeItem(key(kind));
+    return value;
   } catch { return null; }
 }
+export const takeIdea = () => take("idea");
+export const takeLink = () => take("link");

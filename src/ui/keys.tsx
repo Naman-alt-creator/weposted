@@ -19,7 +19,7 @@ export function Keys({ keys, timezone }: { keys: ApiKey[]; timezone: string }) {
       {keys.length > 0 && (
         <ul className="rows">{keys.map((k) => (
           <li className="row" key={k.id}>
-            <span className="grow"><span className="title">{k.name}</span><br /><span className="muted">Can {k.scopes.join(", ")}. {k.lastUsedAt ? `Last used ${date(k.lastUsedAt, timezone)}.` : "Never used."}</span></span>
+            <span className="grow"><span style={{ fontWeight: 500 }}>{k.name}</span><br /><span className="muted">Can {k.scopes.join(", ")}. {k.lastUsedAt ? `Last used ${date(k.lastUsedAt, timezone)}.` : "Never used."}</span></span>
             <span className="meta">{k.prefix}…</span>
             <ConfirmButton title={`Turn off "${k.name}"?`} body="Anything using this key stops working immediately. This can't be undone." confirm="Turn off key" action={async () => { await api("DELETE", `/keys/${k.id}`); router.refresh(); }}>Turn off</ConfirmButton>
           </li>

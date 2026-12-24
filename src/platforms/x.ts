@@ -92,6 +92,7 @@ Prefer a single post when the idea fits; use a thread when the original has seve
       return [{ externalId: data.data.id, handle: data.data.username, name: data.data.name, avatar: data.data.profile_image_url }];
     },
   },
+  firstComment: true,
   async publish(c) {
     const mediaIds: string[] = [];
     for (const [i, m] of c.media.entries()) {
@@ -102,7 +103,7 @@ Prefer a single post when the idea fits; use a thread when the original has seve
         mediaIds.push(id);
       }
     }
-    const texts = c.format === "thread" ? c.content.parts : [c.content.text];
+    const texts = [...(c.format === "thread" ? c.content.parts : [c.content.text]), ...(c.firstComment ? [c.firstComment] : [])];
     const ids: string[] = [];
     for (const [i, text] of texts.entries()) {
       ids.push(

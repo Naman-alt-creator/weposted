@@ -11,6 +11,11 @@ const config: NextConfig = {
     }],
     afterFiles: [], fallback: [],
   }),
+  // Addresses from before the redesign, which people may have bookmarked.
+  redirects: async () => [
+    ["/create", "/compose"], ["/create/:id", "/compose/:id"], ["/settings/voice", "/settings/brand-voice"],
+    ["/settings/preferences", "/settings/workspace"], ["/settings/keys", "/settings/developer"],
+  ].map(([source, destination]) => ({ source, destination, permanent: false })),
   // PGlite ships WebAssembly and must be loaded by Node, not bundled.
   serverExternalPackages: ["@electric-sql/pglite"],
 };

@@ -9,7 +9,7 @@ import { canRetry, type Job } from "./jobs";
 import { loadMedia, publishable } from "./media";
 import { notify } from "./notify";
 import { progressTracker } from "./progress";
-import { assertReady, type VersionRow } from "./versions";
+import { assertReady, getPost, type VersionRow } from "./versions";
 
 async function attempt(v: VersionRow, outcome: string, code?: string, message?: string) {
   const db = await getDb();
@@ -42,6 +42,7 @@ export async function runPublish(job: Job) {
     const account = await freshAccount(v.accountId!);
     const ctx: PublishContext = {
       ...sessionFor(account), ...progressTracker(v), format: v.format, content: v.content, settings: p.settings ? (p.settings.parse(v.settings) as Record<string, unknown>) : {}, media: (await loadMedia(v.workspaceId, v.mediaIds)).map(publishable),
+      firstComment: p.firstComment ? (await getPost(v.workspaceId, v.postId)).firstComment.trim() || undefined : undefined,
     };
     const result = account.sandbox ? await sandboxPublish(p.id, ctx) : await p.publish!(ctx);
     await setStatus({ status: "published", publishedAt: new Date(), externalId: result.externalId, externalUrl: result.url ?? null, errorCode: null, errorMessage: null });

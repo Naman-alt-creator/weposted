@@ -3,10 +3,11 @@ import { AppError } from "@/core/errors";
 import { getDb, schema } from "@/db";
 import { accountOps } from "./accounts";
 import { contentOps } from "./content";
+import { libraryOps } from "./library";
 import type { Caller, Context, Operation } from "./define";
 import { workspaceOps } from "./workspace";
 
-export const OPERATIONS: Operation[] = [...workspaceOps, ...accountOps, ...contentOps];
+export const OPERATIONS: Operation[] = [...workspaceOps, ...accountOps, ...contentOps, ...libraryOps];
 export type { Caller, Operation } from "./define";
 
 export const inputSchema = (o: Operation) => {

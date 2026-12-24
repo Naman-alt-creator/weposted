@@ -87,6 +87,8 @@ export type PublishContext = Session & {
   /** This post's platform settings, already validated against the adapter's `settings` schema. */
   settings: Record<string, unknown>;
   media: PublishMedia[];
+  /** Text to post as a reply right after the post. Only set for platforms with `firstComment`. */
+  firstComment?: string;
   /** Run once and remember the result, so a retry continues instead of starting over. */
   step<T>(key: string, run: () => Promise<T>): Promise<T>;
   /** Like step, for a request that makes something public. If its outcome is unknown it is never repeated. */
@@ -123,6 +125,8 @@ export type Platform = {
   /** Live choices for a setting, such as the account's Pinterest boards. Keyed by setting name. */
   choices?: Record<string, (s: Session) => Promise<Choice[]>>;
   composeUrl?(account: { externalId: string }): string;
+  /** publish() can add ctx.firstComment as a reply. Leave out where the platform gives apps no way to comment. */
+  firstComment?: boolean;
   publish?(ctx: PublishContext): Promise<Published>;
   fetchMetrics?(s: Session, externalId: string): Promise<MetricValues>;
   fetchFollowers?(s: Session): Promise<number>;

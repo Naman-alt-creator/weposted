@@ -17,10 +17,14 @@ export const users = pgTable("users", {
   createdAt: created(),
 });
 
+export type Signature = { name: string; text: string };
+
 export const workspaces = pgTable("workspaces", {
   id: id(),
   name: text("name").notNull(),
   timezone: text("timezone").notNull().default("UTC"),
+  pillars: jsonb("pillars").$type<string[]>().notNull().default([]), // the topics this workspace keeps coming back to
+  signatures: jsonb("signatures").$type<Signature[]>().notNull().default([]),
   createdAt: created(),
 });
 
@@ -44,6 +48,9 @@ export const brandVoices = pgTable("brand_voices", {
   bannedWords: jsonb("banned_words").$type<string[]>().notNull().default([]),
   samples: jsonb("samples").$type<string[]>().notNull().default([]),
   callToAction: text("call_to_action").notNull().default(""),
+  tones: jsonb("tones").$type<string[]>().notNull().default([]),
+  useWords: jsonb("use_words").$type<string[]>().notNull().default([]),
+  channelRules: jsonb("channel_rules").$type<Record<string, string>>().notNull().default({}), // platform id -> extra writing rules
   updatedAt: updated(),
 });
 
@@ -59,6 +66,7 @@ export const media = pgTable("media", {
   durationMs: integer("duration_ms"),
   alt: text("alt").notNull().default(""),
   storageKey: text("storage_key").notNull(),
+  folder: text("folder").notNull().default(""),
   createdAt: created(),
 });
 
@@ -70,6 +78,8 @@ export const posts = pgTable("posts", {
   title: text("title").notNull().default(""),
   body: text("body").notNull().default(""),
   mediaIds: jsonb("media_ids").$type<string[]>().notNull().default([]),
+  pillar: text("pillar").notNull().default(""),
+  firstComment: text("first_comment").notNull().default(""), // posted as a reply where the platform lets apps do that
   createdAt: created(),
   updatedAt: updated(),
 });
@@ -242,4 +252,30 @@ export const auditLog = pgTable("audit_log", {
   action: text("action").notNull(),
   target: text("target"),
   createdAt: created(),
+});
+
+/** Reusable post texts. */
+export const templates = pgTable("templates", {
+  id: id(),
+  workspaceId: ws(),
+  name: text("name").notNull(),
+  body: text("body").notNull(),
+  pillar: text("pillar").notNull().default(""),
+  used: integer("used").notNull().default(0),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+export type Timing = { mode: "now" | "queue" } | { mode: "at"; time: string; weekday?: number | null };
+/** Channels, timing and extras to start a post with. */
+export const postingSets = pgTable("posting_sets", {
+  id: id(),
+  workspaceId: ws(),
+  name: text("name").notNull(),
+  platforms: jsonb("platforms").$type<string[]>().notNull(),
+  timing: jsonb("timing").$type<Timing>().notNull(),
+  firstComment: text("first_comment").notNull().default(""),
+  signature: text("signature").notNull().default(""), // the signature's name
+  createdAt: created(),
+  updatedAt: updated(),
 });

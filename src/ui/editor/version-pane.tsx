@@ -2,7 +2,7 @@
 import { useEffect, useState, type RefObject } from "react";
 import { api, messageOf } from "../api";
 import { ConfirmButton, CopyButton, useAction, useToast } from "../feedback";
-import { needsPerson, when } from "../format";
+import { needsPerson, plural, when } from "../format";
 import type { Account, PlatformInfo, Version } from "../types";
 import { Assist } from "./assist";
 import { SAVE_TEXT, useAutosave } from "./autosave";
@@ -12,7 +12,18 @@ import { SettingsForm } from "./settings-form";
 
 type Patch = { title?: string; text?: string; parts?: string[]; format?: string; mediaIds?: string[]; accountId?: string; settings?: Record<string, unknown> };
 
-export function VersionPane({ v, platform, accounts, timezone, rewriting, flushRef, onSaved, onDeleted }: { v: Version; platform: PlatformInfo; accounts: Account[]; timezone: string; rewriting: boolean; flushRef: RefObject<() => Promise<void>>; onSaved: (v: Version) => void; onDeleted: () => void }) {
+/** What is plainly different from the original. Only things that can be counted, never a guess at why. */
+function changes(v: Version, original: string, format: { name: string; body: string }) {
+  const text = format.body === "thread" ? v.content.parts.join("\n\n") : v.content.text;
+  if (text.trim() === original.trim()) return "Same text as your original.";
+  const [from, to] = [[...original.trim()].length, [...text.trim()].length];
+  const by = from ? Math.round((Math.abs(to - from) / from) * 100) : 0;
+  const size = by < 3 ? "about the same length" : to < from ? `${by}% shorter` : `${by}% longer`;
+  const said = [format.body === "thread" ? `split into ${plural(v.content.parts.length, "post")}` : "", size, v.firstComment ? "first comment added as a reply" : ""].filter(Boolean).join(", ");
+  return `${said[0].toUpperCase()}${said.slice(1)}.${v.edited ? " Includes your own edits." : ""}`;
+}
+
+export function VersionPane({ v, original, platform, accounts, timezone, rewriting, flushRef, onSaved, onDeleted }: { v: Version; original: string; platform: PlatformInfo; accounts: Account[]; timezone: string; rewriting: boolean; flushRef: RefObject<() => Promise<void>>; onSaved: (v: Version) => void; onDeleted: () => void }) {
   const [content, setContent] = useState(v.content);
   const [formatId, setFormatId] = useState(v.format);
   const [files, setFiles] = useState<File_[]>(v.media);
@@ -21,6 +32,7 @@ export function VersionPane({ v, platform, accounts, timezone, rewriting, flushR
   const [part, setPart] = useState(0);
   const [held, setHeld] = useState<Patch>({});
   const [link, setLink] = useState("");
+  const [editing, setEditing] = useState(false);
   const { busy, run } = useAction();
   const toast = useToast();
   const save = useAutosave<Patch>(async (patch) => onSaved(await api<Version>("PATCH", `/versions/${v.id}`, patch)));
@@ -46,30 +58,39 @@ export function VersionPane({ v, platform, accounts, timezone, rewriting, flushR
     change(patch);
   };
   const act = (key: string, path: string, body: unknown = {}) => run(key, async () => { await save.flush(); onSaved(await api<Version>("POST", `/versions/${v.id}/${path}`, body)); });
-  const counter = (i: number) => { const l = v.lengths[i]; return l && <span className={`meta${l.length > l.max ? " alert" : ""}`}>{l.length} of {l.max}</span>; };
+  const counter = (i: number) => { const l = v.lengths[i]; return l && <span className={`meta num${l.length > l.max ? " alert" : ""}`}>{l.length.toLocaleString("en-US")} / {l.max.toLocaleString("en-US")}</span>; };
   const thread = format.body === "thread";
   const active = Math.min(part, Math.max(parts.length - 1, 0));
   const account = accounts.find((a) => a.id === accountId);
   const finished = [content.title, thread ? parts.join("\n\n") : content.text].filter(Boolean).join("\n\n");
 
+  const counts = v.lengths;
+  const total = thread ? plural(parts.length, "post") : counts[0] ? `${counts[0].length.toLocaleString("en-US")} / ${counts[0].max.toLocaleString("en-US")}` : "";
   return (
-    <div className="panes" role="tabpanel" aria-label={platform.name}>
-      <div className="pane">
+    <div className="section" style={{ gap: 16 }} role="tabpanel" aria-label={platform.name}>
         {v.status === "scheduled" && <p>Goes out {when(v.scheduledAt!, timezone)}. <button className="link" disabled={!!busy} onClick={() => act("un", "unschedule")}>Take it off the schedule</button></p>}
         {rewriting && <p role="status">Writing a new version…</p>}
         {v.status === "publishing" && <p role="status">Publishing now…</p>}
         {v.status === "published" && <p>Published {when(v.publishedAt!, timezone)}. {v.url && <a className="link" href={v.url} target="_blank" rel="noreferrer">See it on {platform.name}</a>}</p>}
-        {needsPerson(v.status) && v.error?.code !== "uncertain" && v.status === "failed" && <div className="issues"><p className="alert" role="alert">{v.error?.message}</p><div><button className="btn small" disabled={!!busy} onClick={() => act("retry", "retry")}>{busy === "retry" ? "Trying…" : "Publish again"}</button></div></div>}
+        {needsPerson(v.status) && v.error?.code !== "uncertain" && v.status === "failed" && <div className="banner failed"><p role="alert">{v.error?.message}</p><div><button className="btn small" disabled={!!busy} onClick={() => act("retry", "retry")}>{busy === "retry" ? "Trying…" : "Publish again"}</button></div></div>}
         {v.status === "failed" && v.error?.code === "uncertain" && (
-          <div className="issues"><p className="alert" role="alert">{v.error.message}</p><p className="muted">Look at {platform.name} first, so it doesn&apos;t go out twice.</p>
+          <div className="banner failed"><p role="alert">{v.error.message}</p><p className="muted">Look at {platform.name} first, so it doesn&apos;t go out twice.</p>
             <div className="actions"><button className="btn small" disabled={!!busy} onClick={() => act("live", "published")}>It&apos;s there</button><button className="btn small" disabled={!!busy} onClick={() => act("again", "retry", { notLive: true })}>It isn&apos;t there, publish again</button></div></div>
         )}
         {v.status === "needs_action" && (
-          <div className="issues"><p>{platform.name} doesn&apos;t let apps publish. Copy the finished post, publish it there, then come back.</p>
+          <div className="note"><p>{platform.name} doesn&apos;t let apps publish. Copy the finished post, publish it there, then come back.</p>
             <div className="actions"><CopyButton text={finished}>Copy post</CopyButton>{v.composeUrl && <a className="btn small" href={v.composeUrl} target="_blank" rel="noreferrer">Open {platform.name}</a>}</div>
             <form className="inline" onSubmit={(e) => { e.preventDefault(); act("done", "published", link ? { url: link } : {}); }}><input aria-label="Link to the published post" type="url" pattern="https://.*" title="A link starting with https://" value={link} placeholder="Link to it (optional)" onChange={(e) => setLink(e.target.value)} /><button className="btn primary" disabled={!!busy}>I published it</button></form></div>
         )}
 
+        <Preview v={{ platform: v.platform, platformName: platform.name, body: format.body, content, files, comment: v.firstComment, account: v.account && account ? { ...v.account, ...account } : v.account, folds: max > 500, mediaFirst: format.media.min > 0, article: format.needsTitle && format.body === "single" }}
+          under={<><span>{v.scheduledAt && v.status === "scheduled" ? when(v.scheduledAt, timezone) : format.name}</span><span className="num">{total}</span></>} />
+        {!locked && v.issues.length > 0 && <ul className="issues" aria-label="Checks">{v.issues.map((i, n) => <li key={n} className={i.level === "block" ? "err" : "warn"}>{i.level === "block" ? "Fix first: " : "Check: "}{i.message}</li>)}</ul>}
+        {!editing && (
+          <div className="note"><span><b>What changed for {platform.name}</b><br />{changes({ ...v, content }, original, format)}</span>
+            {!locked && <div className="actions" style={{ gap: 14 }}><button type="button" className="link" onClick={() => setEditing(true)}>Edit this version</button>{format.body === "single" && content.text !== original && <button type="button" className="link quiet" onClick={() => write({ text: original })}>Use original</button>}</div>}</div>
+        )}
+        {editing && <div className="card" style={{ padding: 16 }}>
         {(platform.formats.length > 1 || accounts.length > 1) && (
           <div className="pair">
             {platform.formats.length > 1 && <div className="field"><label htmlFor="format">Format</label><select id="format" disabled={locked} value={formatId} onChange={(e) => pickFormat(e.target.value)}>{platform.formats.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></div>}
@@ -84,15 +105,15 @@ export function VersionPane({ v, platform, accounts, timezone, rewriting, flushR
             {parts.map((p, i) => (
               <div className="part" key={i}>
                 <textarea aria-label={`Post ${i + 1}`} disabled={locked} value={p} onFocus={() => setPart(i)} onChange={(e) => setParts(parts.map((x, n) => (n === i ? e.target.value : x)))} />
-                <div className="count">{counter(i)}{!locked && parts.length > 2 && <button type="button" className="link" onClick={() => setParts(parts.filter((_, n) => n !== i))}>Remove</button>}</div>
+                <div className="between">{counter(i)}{!locked && parts.length > 2 && <button type="button" className="link quiet" onClick={() => setParts(parts.filter((_, n) => n !== i))}>Remove</button>}</div>
               </div>
             ))}
             {!locked && parts.length < 25 && <div><button type="button" className="btn small" onClick={() => { setParts([...parts, ""]); setPart(parts.length); }}>Add a post</button></div>}
           </div>
         ) : (
-          <div className="field"><label htmlFor="v-text">{format.body === "outline" ? "Caption" : "Text"}</label><textarea id="v-text" className={max > 5000 ? "writing" : undefined} disabled={locked} value={content.text} onChange={(e) => write({ text: e.target.value })} /><div className="count">{counter(0)}</div></div>
+          <div className="field"><label htmlFor="v-text">{format.body === "outline" ? "Caption" : "Text"}</label><textarea id="v-text" disabled={locked} value={content.text} onChange={(e) => write({ text: e.target.value })} /><div className="between">{counter(0)}</div></div>
         )}
-        {!locked && <Assist key={thread ? active : "text"} platform={v.platform} text={thread ? (parts[active] ?? "") : content.text} onUse={(t) => (thread ? setParts(parts.map((x, n) => (n === active ? t : x))) : write({ text: t }))} />}
+        {!locked && <div className="sheet"><Assist key={thread ? active : "text"} platform={v.platform} text={thread ? (parts[active] ?? "") : content.text} onUse={(t) => (thread ? setParts(parts.map((x, n) => (n === active ? t : x))) : write({ text: t }))} /></div>}
         {format.body === "outline" && (
           <details open={parts.length > 0}><summary style={{ cursor: "pointer", fontWeight: 500 }}>Words for each {format.media.kinds.includes("video") && format.media.max === 1 ? "scene" : "slide"}</summary>
             <p className="muted" style={{ margin: "6px 0 12px" }}>A guide for making the visuals. This isn&apos;t published.</p>
@@ -101,16 +122,12 @@ export function VersionPane({ v, platform, accounts, timezone, rewriting, flushR
         )}
         <div className="field"><span className="label">Files</span><MediaPicker files={files} disabled={locked} max={Math.max(format.media.max, files.length)} onChange={(f) => { setFiles(f); if (f.map((x) => x.id).join() !== files.map((x) => x.id).join()) change({ mediaIds: f.map((x) => x.id) }); }} /></div>
 
-        {!locked && v.issues.length > 0 && <ul className="issues" aria-label="Checks">{v.issues.map((i, n) => <li key={n}><span className={`meta${i.level === "block" ? " alert" : ""}`}>{i.level === "block" ? "must fix" : "check"}</span><span>{i.message}</span></li>)}</ul>}
-        <div className="count" style={{ alignItems: "center" }}>
+        </div>}
+        <div className="between">
           {holds ? (Object.keys(held).length ? <button className="btn primary small" disabled={!!busy} onClick={() => run("held", async () => { onSaved(await api<Version>("PATCH", `/versions/${v.id}`, held)); setHeld({}); toast("Saved. It still goes out on schedule."); })}>{busy === "held" ? "Saving…" : "Save changes to the scheduled post"}</button> : <span />)
-            : locked ? <span /> : save.state === "failed" ? <button className="link" onClick={() => save.flush().catch((e) => toast(messageOf(e), true))}>Not saved. Try again</button> : <span className="meta" role="status">{SAVE_TEXT[save.state]}</span>}
-          {v.status !== "publishing" && <ConfirmButton title={`Remove the ${platform.name} version?`} body={v.status === "published" ? `This removes it and its numbers from WePosted. The post stays up on ${platform.name}.` : "Your other versions and the original stay as they are."} confirm="Remove" action={async () => { await api("DELETE", `/versions/${v.id}`); onDeleted(); }}>Remove version</ConfirmButton>}
+            : locked ? <span /> : save.state === "failed" ? <button className="link err" onClick={() => save.flush().catch((e) => toast(messageOf(e), true))}>Not saved. Try again</button> : save.state !== "saved" ? <span className="meta" role="status">{SAVE_TEXT[save.state]}</span> : editing ? <button type="button" className="btn small" onClick={() => setEditing(false)}>Done editing</button> : <span />}
+          {v.status !== "publishing" && <ConfirmButton className="link quiet meta" title={`Remove the ${platform.name} version?`} body={v.status === "published" ? `This removes it and its numbers from WePosted. The post stays up on ${platform.name}.` : "Your other versions and the original stay as they are."} confirm="Remove" action={async () => { await api("DELETE", `/versions/${v.id}`); onDeleted(); }}>Remove version</ConfirmButton>}
         </div>
-      </div>
-      <div className="pane"><div className="count"><h3>Preview</h3><span className="meta">approximate</span></div>
-        <Preview v={{ platform: v.platform, platformName: platform.name, body: format.body, content, files, account: v.account && account ? { ...v.account, ...account } : v.account, folds: max > 500, mediaFirst: format.media.min > 0, article: format.needsTitle && format.body === "single" }} />
-      </div>
     </div>
   );
 }

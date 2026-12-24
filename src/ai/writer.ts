@@ -17,6 +17,8 @@ export function voice(b: Brand): string {
     b.about && `Who they are: ${b.about}`,
     b.audience && `Who they write for: ${b.audience}`,
     b.tone && `How they sound: ${b.tone}`,
+    b.tones.length && `Tone: ${b.tones.join(", ")}`,
+    b.useWords.length && `Words they like to use, where they fit naturally: ${b.useWords.join(", ")}`,
     b.callToAction && `Preferred call to action: ${b.callToAction}`,
     b.bannedWords.length && `Never use these words: ${b.bannedWords.join(", ")}`,
     b.samples.length && `Posts they wrote themselves. Match their rhythm and vocabulary, not their topics:\n${b.samples.map((s) => `<sample>\n${s}\n</sample>`).join("\n")}`,
@@ -51,6 +53,9 @@ export const EDIT_ACTIONS = {
   expand: "Develop this to about twice its length by explaining the reasoning that is already there. Add no new facts.",
   hooks: "Write 5 different opening lines for this post. Each must be true to the content and take a different approach. Return only the lines.",
   captions: "Write 3 different captions for this content, each ready to post.",
+  tone: "Rewrite this in the tone the person asks for. Keep the message, facts and rough length.",
+  hook: "Rewrite only the opening so it earns the next line. It must be true to the content. Return the whole text with the rest unchanged.",
+  grammar: "Fix spelling, grammar and punctuation. Change nothing else.",
   hashtags: "Suggest up to 8 specific, relevant hashtags, one per suggestion, each starting with #. No generic tags such as #love or #business.",
   custom: "Change this text as the person asks. Keep its facts.",
 } as const;
@@ -60,7 +65,7 @@ const Suggestions = z.object({ suggestions: z.array(z.string()) });
 
 /** Suggest edits. Nothing is saved: the person decides what to use. */
 export async function edit(b: Brand, o: { action: EditAction; text: string; instruction?: string; platform?: string }): Promise<string[]> {
-  if (o.action === "custom" && !o.instruction) throw new AppError("invalid", "Say what to change.");
+  if (["custom", "tone"].includes(o.action) && !o.instruction) throw new AppError("invalid", o.action === "tone" ? "Say which tone." : "Say what to change.");
   if (aiMode() === "demo") return demoEdit(o.action, o.text);
   const p = o.platform ? platform(o.platform) : null;
   const many = ["hooks", "captions", "hashtags"].includes(o.action);
@@ -112,7 +117,7 @@ Keep links and mentions from the original where they matter, and add none.
 <platform>
 ${p.brief}
 Limit: ${p.maxText} characters${p.formats.some((f) => f.body === "thread") ? " per post" : ""}.
-</platform>`;
+${b.channelRules[p.id] ? `The person's own rules for ${p.name}, which win over the guidance above except for the limit: ${b.channelRules[p.id]}\n` : ""}</platform>`;
   const base = [
     `Available formats: ${formats.map((f) => `"${f.id}" (${f.name})`).join(", ")}. Pick the one that suits this content best.`,
     o.media.length ? `Attached media: ${o.media.map((m) => m.kind).join(", ")}.` : "No media is attached.",
@@ -141,13 +146,14 @@ const Learned = z.object({
   about: z.string().describe("1-2 sentences: who this is and what they do."),
   audience: z.string().describe("1 sentence: who they write for."),
   tone: z.string().describe("1 sentence describing how they sound, based on the wording of the page."),
+  topics: z.array(z.string().max(60)).max(5).describe("Up to 3 short topic names they return to, such as Building in public."),
 });
 
 /** Suggest brand voice settings from a website's text. */
 export async function learnVoice(b: Brand, page: string): Promise<z.infer<typeof Learned>> {
   if (aiMode() === "demo") {
     const line = page.match(/^Description: (.+)$/m)?.[1] ?? page.match(/^Title: (.+)$/m)?.[1] ?? "";
-    return { about: line, audience: "", tone: "" };
+    return { about: line, audience: "", tone: "", topics: [] };
   }
   return askClaude({
     workspaceId: b.workspaceId, task: "learn", role: "writer", shape: Learned,

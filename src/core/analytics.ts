@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { getDb, rowsOf, schema } from "@/db";
 import { hasPlatform, platform } from "@/platforms";
 import { sandboxFollowers, sandboxMetrics } from "@/platforms/sandbox";
@@ -62,10 +62,10 @@ const rate = (m: Numbers) => {
 const none = (): Numbers => ({ impressions: null, reach: null, likes: null, comments: null, shares: null, saves: null, clicks: null });
 
 /** Posts published since a date, each with its latest numbers. */
-async function publishedWithMetrics(workspaceId: string, since: Date) {
+async function publishedWithMetrics(workspaceId: string, since: Date, until?: Date) {
   const db = await getDb();
   const versions = await db.select().from(schema.versions)
-    .where(and(eq(schema.versions.workspaceId, workspaceId), eq(schema.versions.status, "published"), gte(schema.versions.publishedAt, since))).orderBy(desc(schema.versions.publishedAt));
+    .where(and(eq(schema.versions.workspaceId, workspaceId), eq(schema.versions.status, "published"), gte(schema.versions.publishedAt, since), until ? lt(schema.versions.publishedAt, until) : undefined)).orderBy(desc(schema.versions.publishedAt));
   if (!versions.length) return [];
   const rows = await db.selectDistinctOn([schema.metrics.versionId]).from(schema.metrics)
     .where(inArray(schema.metrics.versionId, versions.map((v) => v.id))).orderBy(schema.metrics.versionId, desc(schema.metrics.capturedAt));
@@ -77,9 +77,58 @@ async function publishedWithMetrics(workspaceId: string, since: Date) {
   });
 }
 
-export async function overview(workspaceId: string, days: number) {
+const dayIn = (at: Date, tz: string) => { const z = zoned(at, tz); return `${z.year}-${String(z.month).padStart(2, "0")}-${String(z.day).padStart(2, "0")}`; };
+
+/** New views per day. Each reading is a running total, so a day gets the difference since the reading before it. */
+async function viewsPerDay(workspaceId: string, days: number, tz: string, platformId?: string) {
+  const db = await getDb();
   const since = new Date(Date.now() - days * 24 * HOUR);
-  const rows = await publishedWithMetrics(workspaceId, since);
+  const m = schema.metrics;
+  // Readings stop 28 days after publishing, so older posts can't add anything.
+  const rows = await db.select({ id: m.versionId, at: m.capturedAt, views: sql<number | null>`coalesce(${m.impressions}, ${m.reach})` }).from(m)
+    .innerJoin(schema.versions, eq(schema.versions.id, m.versionId))
+    .where(and(eq(m.workspaceId, workspaceId), gte(schema.versions.publishedAt, new Date(+since - 30 * 24 * HOUR)), platformId ? eq(schema.versions.platform, platformId) : undefined)).orderBy(m.capturedAt);
+  const perDay = new Map<string, number>();
+  for (let t = +since + 24 * HOUR; t <= Date.now(); t += 24 * HOUR) perDay.set(dayIn(new Date(t), tz), 0);
+  perDay.set(dayIn(new Date(), tz), 0);
+  const last = new Map<string, number>();
+  let known = false;
+  for (const r of rows) {
+    if (r.views === null) continue;
+    const gained = Math.max(0, r.views - (last.get(r.id) ?? 0));
+    last.set(r.id, Math.max(r.views, last.get(r.id) ?? 0));
+    const day = dayIn(r.at, tz);
+    if (perDay.has(day)) { perDay.set(day, perDay.get(day)! + gained); known = true; }
+  }
+  return known ? [...perDay].map(([day, views]) => ({ day, views })) : [];
+}
+
+export const BANDS = ["Early", "Morning", "Midday", "Evening"] as const;
+const band = (hour: number) => (hour < 9 ? 0 : hour < 12 ? 1 : hour < 17 ? 2 : 3);
+
+/** How each part of the week does, compared with each platform's own average so platforms can be mixed. */
+async function bestGrid(workspaceId: string, tz: string, platformId?: string) {
+  const rows = (await publishedWithMetrics(workspaceId, new Date(Date.now() - 180 * 24 * HOUR)))
+    .filter((r) => (!platformId || r.v.platform === platformId) && r.measuredAt && +r.measuredAt - +r.v.publishedAt! >= 23 * HOUR && rate(r.numbers) !== null);
+  const average = new Map([...new Set(rows.map((r) => r.v.platform))].map((p) => { const mine = rows.filter((r) => r.v.platform === p); return [p, mine.reduce((n, r) => n + rate(r.numbers)!, 0) / mine.length]; }));
+  const cells = new Map<string, number[]>();
+  for (const r of rows) {
+    const z = zoned(r.v.publishedAt!, tz);
+    const key = `${z.weekday}|${band(z.hour)}`;
+    cells.set(key, [...(cells.get(key) ?? []), rate(r.numbers)! / (average.get(r.v.platform) || 1)]);
+  }
+  // 1 is an average post. Small groups are pulled toward it so one lucky post doesn't win.
+  const scored = [...cells].map(([key, g]) => { const [weekday, b] = key.split("|").map(Number); return { weekday, band: b, posts: g.length, score: Math.round(((g.reduce((a, x) => a + x, 0) + 3) / (g.length + 3)) * 100) / 100 }; });
+  const enoughData = rows.length >= MIN_POSTS_FOR_TIMES;
+  const best = scored.filter((c) => c.posts >= 2 && c.score > 1).sort((a, b) => b.score - a.score)[0];
+  return { enoughData, measuredPosts: rows.length, neededPosts: MIN_POSTS_FOR_TIMES, cells: enoughData ? scored : [], best: enoughData ? (best ?? null) : null };
+}
+
+export async function overview(workspaceId: string, days: number, tz: string, platformId?: string) {
+  const since = new Date(Date.now() - days * 24 * HOUR);
+  const mine = (list: Awaited<ReturnType<typeof publishedWithMetrics>>) => list.filter((r) => !platformId || r.v.platform === platformId);
+  const rows = mine(await publishedWithMetrics(workspaceId, since));
+  const before = mine(await publishedWithMetrics(workspaceId, new Date(+since - days * 24 * HOUR), since));
   const sum = (list: typeof rows) => {
     const total = none();
     for (const r of list) for (const k of NAMES) total[k] = add(total[k], r.numbers[k]);
@@ -88,10 +137,16 @@ export async function overview(workspaceId: string, days: number) {
   const db = await getDb();
   const followers = await db.select().from(schema.followerCounts)
     .where(and(eq(schema.followerCounts.workspaceId, workspaceId), gte(schema.followerCounts.day, since.toISOString().slice(0, 10)))).orderBy(schema.followerCounts.day);
-  const accounts = await db.select().from(schema.accounts).where(eq(schema.accounts.workspaceId, workspaceId));
+  const accounts = await db.select().from(schema.accounts).where(and(eq(schema.accounts.workspaceId, workspaceId), platformId ? eq(schema.accounts.platform, platformId) : undefined));
+  const [{ failed }] = await db.select({ failed: sql<number>`count(DISTINCT ${schema.publishAttempts.versionId})::int` }).from(schema.publishAttempts).innerJoin(schema.versions, eq(schema.versions.id, schema.publishAttempts.versionId))
+    .where(and(eq(schema.publishAttempts.workspaceId, workspaceId), eq(schema.publishAttempts.outcome, "failed"), gte(schema.publishAttempts.createdAt, since), platformId ? eq(schema.versions.platform, platformId) : undefined));
   return {
     days,
-    totals: sum(rows),
+    totals: { ...sum(rows), failed },
+    /** The same totals for the period before, or null when nothing was published then. */
+    previous: before.length ? sum(before) : null,
+    perDay: await viewsPerDay(workspaceId, days, tz, platformId),
+    times: await bestGrid(workspaceId, tz, platformId),
     platforms: [...new Set(rows.map((r) => r.v.platform))].map((id) => ({
       platform: id, name: platform(id).name, reports: platform(id).metrics, ...sum(rows.filter((r) => r.v.platform === id)),
     })),

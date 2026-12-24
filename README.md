@@ -42,7 +42,7 @@ Open http://localhost:3000 and choose **Log in**, then **Continue as dev user**.
 
 To use Claude, set `ANTHROPIC_API_KEY`. WePosted writes with `claude-opus-5-6` at high effort and checks facts with `claude-haiku-5-5`; both can be changed in `.env`. Opus 5.6 needs an Anthropic organization with 30-day data retention.
 
-Name your workspace, add a test account and write your first post. Test accounts go through every step but publish nothing. API keys are under **Settings → API, CLI and MCP**.
+Follow the short setup, add a test account and write your first post. Test accounts go through every step but publish nothing. API keys are under **Settings → Developer**.
 
 ## Command line
 

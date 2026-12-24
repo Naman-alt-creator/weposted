@@ -7,7 +7,7 @@ import { baseUrl } from "@/core/media";
 export async function GET(req: Request, { params }: { params: Promise<{ platform: string }> }) {
   const { platform } = await params;
   const q = new URL(req.url).searchParams;
-  const back = (result: Record<string, string>) => Response.redirect(`${baseUrl()}/settings?${new URLSearchParams({ platform, ...result })}`, 303);
+  const back = (result: Record<string, string>) => Response.redirect(`${baseUrl()}/channels?${new URLSearchParams({ platform, ...result })}`, 303);
   const userId = await currentUserId();
   if (!userId) return Response.redirect(`${baseUrl()}/signin`, 303);
   const [code, state] = [q.get("code"), q.get("state")];

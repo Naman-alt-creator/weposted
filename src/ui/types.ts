@@ -2,6 +2,8 @@
 import type { bestTimes, overview, topPosts } from "@/core/analytics";
 import type { publicAccount } from "@/core/accounts";
 import type { getBrand, present } from "@/core/versions";
+import type { fits, mediaSummary, usedIn } from "@/core/library";
+import type { Timing } from "@/db/schema";
 import type { showMedia } from "@/ops/content";
 import type { Field, Format } from "@/platforms/types";
 
@@ -16,18 +18,19 @@ export type Overview = Out<typeof overview>;
 export type TopPost = Out<typeof topPosts>[number];
 export type BestTimes = Out<typeof bestTimes>;
 export type Slot = { weekday: number; time: string; platform: string | null };
-export type Post = { id: string; title: string; body: string; mediaIds: string[]; media: Media[]; updatedAt: string; versions: Version[] };
-export type PostSummary = { id: string; title: string; body: string; updatedAt: string; versions: { id: string; platform: string; status: Version["status"]; scheduledAt: string | null }[] };
+export type Post = { id: string; title: string; body: string; mediaIds: string[]; media: Media[]; pillar: string; firstComment: string; updatedAt: string; versions: Version[] };
+export type PostSummary = { id: string; title: string; body: string; pillar: string; mediaIds: string[]; updatedAt: string; versions: { id: string; platform: string; status: Version["status"]; scheduledAt: string | null }[] };
 export type SettingSchema = { properties?: Record<string, { type?: string; enum?: string[]; title?: string; description?: string; default?: unknown }>; required?: string[] };
 export type PlatformInfo = {
-  id: string; name: string; publishing: "api" | "assisted"; maxText: number; formats: (Format & { needsTitle: boolean })[]; metrics: string[];
+  id: string; name: string; publishing: "api" | "assisted"; maxText: number; formats: (Format & { needsTitle: boolean })[]; metrics: string[]; tracksFollowers: boolean; firstComment: boolean;
   settings: SettingSchema | null; settingsWithChoices: string[]; connect: { type: "sign_in" | "fields"; fields: Field[]; available: boolean };
 };
 export type Platforms = { sandbox: boolean; platforms: PlatformInfo[] };
-export type Workspace = { id: string; name: string; timezone: string };
+export type Workspace = { id: string; name: string; timezone: string; pillars: string[]; signatures: { name: string; text: string }[] };
+export type Counts = { scheduled: number; attention: number; published: number; drafts: number };
+export type Template = { id: string; name: string; body: string; pillar: string; used: number };
+export type PostingSet = { id: string; name: string; platforms: string[]; timing: Timing; firstComment: string; signature: string };
+export type MediaDetails = Media & { fits: Json<ReturnType<typeof fits>>; usedIn: Out<typeof usedIn> };
+export type MediaSummary = Out<typeof mediaSummary>;
 export type Notice = { id: string; type: string; title: string; body: string; postId: string | null; readAt: string | null; createdAt: string };
 export type ApiKey = { id: string; name: string; prefix: string; scopes: string[]; lastUsedAt: string | null; createdAt: string };
-export type Home = {
-  upcoming: Version[]; attention: Version[]; drafts: { id: string; title: string; body: string; updatedAt: string }[]; publishedThisWeek: number;
-  expiredAccounts: { id: string; platform: string; handle: string }[]; setup: { accountConnected: boolean; voiceSet: boolean; firstPost: boolean };
-};

@@ -3,12 +3,16 @@ import { z } from "zod";
 import { learnVoice } from "@/ai/writer";
 import { sha256, token } from "@/core/crypto";
 import { AppError } from "@/core/errors";
-import { htmlToText, safeFetch } from "@/core/safe-fetch";
+import { htmlToText, normalizeUrl, safeFetch } from "@/core/safe-fetch";
 import { isTimeZone, upcomingSlots } from "@/core/time";
 import { getBrand, present } from "@/core/versions";
 import { getDb, schema } from "@/db";
 import { platform } from "@/platforms";
 import { KEY_SCOPES, op } from "./define";
+
+// These show a sign-in page to anyone else, so reading one would describe the network instead of the person.
+const WALLED: Record<string, string> = { "linkedin.com": "LinkedIn", "x.com": "X", "twitter.com": "X", "instagram.com": "Instagram", "threads.net": "Threads", "threads.com": "Threads", "facebook.com": "Facebook", "tiktok.com": "TikTok" };
+const walled = (site: string) => { const host = normalizeUrl(site).hostname.toLowerCase(); return Object.entries(WALLED).find(([d]) => host === d || host.endsWith(`.${d}`))?.[1]; };
 
 const timezone = z.string().refine(isTimeZone, "Use a timezone name such as Europe/London.").describe("IANA timezone, e.g. Europe/London");
 const voiceFields = {
@@ -19,6 +23,9 @@ const voiceFields = {
   bannedWords: z.array(z.string().min(1).max(60)).max(100).describe("Words to avoid"),
   samples: z.array(z.string().min(1).max(5000)).max(10).describe("Posts you wrote that sound like you"),
   callToAction: z.string().max(300).describe("What you usually ask readers to do"),
+  tones: z.array(z.string().trim().min(1).max(40)).max(12).describe("Tone words, e.g. candid, warm"),
+  useWords: z.array(z.string().trim().min(1).max(60)).max(100).describe("Words you like to use"),
+  channelRules: z.record(z.string(), z.string().max(500)).describe("Extra writing rules for a platform, by platform id"),
 };
 const DEFAULT_SLOTS = [1, 2, 3, 4, 5].map((weekday) => ({ weekday, time: "09:00" }));
 
@@ -49,12 +56,15 @@ export const workspaceOps = [
     },
   }),
   op({
-    name: "workspace.get", summary: "Get the workspace's name and timezone.", scope: "read", method: "GET", path: "/workspace",
+    name: "workspace.get", summary: "Get the workspace's name, timezone, content pillars and signatures.", scope: "read", method: "GET", path: "/workspace",
     input: z.object({}), run: (ctx) => getWorkspace(ctx.workspaceId),
   }),
   op({
-    name: "workspace.update", summary: "Change the workspace's name or timezone. Posts already scheduled keep their exact time.", scope: "write", method: "PATCH", path: "/workspace",
-    input: z.object({ name: z.string().trim().min(1).max(80).optional(), timezone: timezone.optional() }),
+    name: "workspace.update", summary: "Change the workspace's name, timezone, content pillars or signatures. Posts already scheduled keep their exact time.", scope: "write", method: "PATCH", path: "/workspace",
+    input: z.object({ name: z.string().trim().min(1).max(80).optional(), timezone: timezone.optional(),
+      pillars: z.array(z.string().trim().min(1).max(60)).max(20).optional().describe("Content pillars: the topics you keep coming back to"),
+      signatures: z.array(z.object({ name: z.string().trim().min(1).max(60), text: z.string().trim().min(1).max(500) })).max(20).optional().describe("Sign-offs to add to posts"),
+    }),
     async run(ctx, i) {
       if (Object.values(i).some((v) => v !== undefined)) await (await getDb()).update(schema.workspaces).set(i).where(eq(schema.workspaces.id, ctx.workspaceId));
       return getWorkspace(ctx.workspaceId);
@@ -86,6 +96,7 @@ export const workspaceOps = [
     name: "brand.update", summary: "Change the brand voice. Fields you leave out stay as they are.", scope: "write", method: "PATCH", path: "/brand",
     input: z.object(voiceFields).partial(),
     async run(ctx, i) {
+      for (const p of Object.keys(i.channelRules ?? {})) platform(p);
       await (await getDb()).update(schema.brandVoices).set({ ...i, updatedAt: new Date() }).where(eq(schema.brandVoices.workspaceId, ctx.workspaceId));
       return getBrand(ctx.workspaceId);
     },
@@ -94,6 +105,8 @@ export const workspaceOps = [
     name: "brand.learn", summary: "Read a website and suggest brand voice settings. Saves nothing: apply what you like with brand.update.", scope: "write", method: "POST", path: "/brand/learn",
     input: z.object({ website: z.string().min(3).max(500) }),
     async run(ctx, i) {
+      const network = walled(i.website);
+      if (network) throw new AppError("invalid", `${network} doesn't let other apps read profiles.`);
       const page = await safeFetch(i.website, { maxBytes: 1_500_000, truncate: true });
       return { website: page.url, ...(await learnVoice(await getBrand(ctx.workspaceId), htmlToText(page.body.toString("utf8")).slice(0, 15_000))) };
     },

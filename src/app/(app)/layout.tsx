@@ -1,22 +1,19 @@
-import Link from "next/link";
-import { load } from "@/server/page";
-import { Mark } from "@/ui/icons";
-import { Bell, Links } from "@/ui/nav";
-import type { Notice, Workspace } from "@/ui/types";
+import { signOut } from "@/auth";
+import { load, viewer } from "@/server/page";
+import { Sidebar } from "@/ui/nav";
+import type { Account, Counts, Notice, Platforms, Workspace } from "@/ui/types";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const [workspace, { unread, notifications }] = await Promise.all([load<Workspace>("workspace.get"), load<{ unread: number; notifications: Notice[] }>("notifications.list", { limit: 12 })]);
+  const { user } = await viewer();
+  const [workspace, { unread, notifications }, counts, accounts, { platforms }] = await Promise.all([
+    load<Workspace>("workspace.get"), load<{ unread: number; notifications: Notice[] }>("notifications.list", { limit: 12 }), load<Counts>("home.counts"), load<Account[]>("accounts.list"), load<Platforms>("platforms.list"),
+  ]);
   return (
     <div className="app">
-      <header className="side">
-        <Link href="/" className="wordmark"><Mark /> <span>WePosted</span></Link>
-        <Links />
-        <div className="side-end">
-          <Bell unread={unread} notices={notifications} timezone={workspace.timezone} />
-          <p className="space clip">{workspace.name}</p>
-        </div>
-      </header>
-      <main className="page">{children}</main>
+      <Sidebar workspace={workspace.name} timezone={workspace.timezone} user={user.name ?? user.email} counts={counts} unread={unread} notices={notifications}
+        accounts={accounts.map((a) => ({ id: a.id, platform: a.platform, handle: a.handle, status: a.status, platformName: platforms.find((p) => p.id === a.platform)?.name ?? a.platform }))}
+        signOut={async () => { "use server"; await signOut({ redirectTo: "/signin" }); }} />
+      <main className="main">{children}</main>
     </div>
   );
 }

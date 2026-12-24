@@ -3,10 +3,10 @@ import { Fragment, useState, type ReactNode } from "react";
 import type { Version } from "../types";
 import type { File_ } from "./media";
 
-type Shown = { platform: string; platformName: string; body: "single" | "thread" | "outline"; content: Version["content"]; files: File_[]; account: Version["account"]; article: boolean; folds: boolean; mediaFirst: boolean };
+type Shown = { platform: string; platformName: string; body: "single" | "thread" | "outline"; content: Version["content"]; files: File_[]; account: Version["account"]; article: boolean; folds: boolean; mediaFirst: boolean; comment?: string };
 
 /** Links, mentions and hashtags stand out the way they do on the platforms. Only our own elements are made, never HTML from the text. */
-const rich = (text: string): ReactNode[] => text.split(/(https?:\/\/\S+|[@#][\p{L}\p{N}_.]*[\p{L}\p{N}_])/gu).map((t, i) => (i % 2 ? <span key={i} className="alert">{t}</span> : t));
+const rich = (text: string): ReactNode[] => text.split(/(https?:\/\/\S+|[@#][\p{L}\p{N}_.]*[\p{L}\p{N}_])/gu).map((t, i) => (i % 2 ? <span key={i} style={{ textDecoration: "underline", textDecorationColor: "var(--accent-mute)", textUnderlineOffset: 3 }}>{t}</span> : t));
 
 function Shots({ files }: { files: File_[] }) {
   if (!files.length) return null;
@@ -43,16 +43,17 @@ function Markdown({ text }: { text: string }) {
 }
 
 /** Roughly how a version will look. The layout follows its format, so new platforms get a sensible preview without extra work. */
-export function Preview({ v }: { v: Shown }) {
+export function Preview({ v, under }: { v: Shown; under?: ReactNode }) {
+  const foot = <div className="under">{under}</div>;
   const name = v.account?.name || "Your name";
-  const by = <div><strong style={{ fontWeight: 500 }}>{name}</strong><br /><span className="muted">{v.account?.handle ?? "your account"}</span></div>;
+  const by = <div><b>{name}</b><span className="meta">{v.account?.handle ?? "your account"}</span></div>;
   const { content, files } = v;
-  if (v.body === "thread") {
-    const parts = content.parts.length ? content.parts : [""];
-    return <div className="pv">{parts.map((p, i) => <div className="post" key={i}><Face account={v.account} name={name} /><div><strong style={{ fontWeight: 500 }}>{name}</strong><div className="words">{rich(p)}</div>{i === 0 && <Shots files={files} />}</div></div>)}</div>;
+  if (v.body === "thread" || v.comment) {
+    const parts = [...(v.body === "thread" ? (content.parts.length ? content.parts : [""]) : [content.text]), ...(v.comment ? [v.comment] : [])];
+    return <div className="pv">{parts.map((p, i) => <div className="post" key={i}><Face account={v.account} name={name} /><div><b style={{ fontWeight: 600 }}>{name}</b>{v.comment && i === parts.length - 1 ? <span className="meta"> · first comment</span> : null}<div className="words">{rich(p)}</div>{i === 0 && <Shots files={files} />}</div></div>)}{foot}</div>;
   }
-  if (v.article) return <div className="pv"><Shots files={files.slice(0, 1)} /><article>{content.title && <h3>{content.title}</h3>}<Markdown text={content.text} /></article></div>;
+  if (v.article) return <div className="pv"><Shots files={files.slice(0, 1)} /><article>{content.title && <h3>{content.title}</h3>}<Markdown text={content.text} /></article>{foot}</div>;
   // Where the picture is the post, it comes first and the text is its caption.
-  if (v.body === "outline" || v.mediaFirst) return <div className="pv"><div className="by" style={{ paddingBottom: 14 }}><Face account={v.account} name={name} />{by}</div>{files.length ? <Shots files={files} /> : <p className="file" style={{ background: "var(--color-linen)" }}>Add files to see them here</p>}{content.title && <p className="words" style={{ paddingBottom: 0, fontWeight: 500 }}>{content.title}</p>}<Words text={content.text} folds={v.folds} /></div>;
-  return <div className="pv"><div className="by"><Face account={v.account} name={name} />{by}</div><Words text={content.text} folds={v.folds} /><Shots files={files} /></div>;
+  if (v.body === "outline" || v.mediaFirst) return <div className="pv"><div className="by"><Face account={v.account} name={name} />{by}</div>{files.length ? <Shots files={files} /> : <p className="file" style={{ background: "var(--placeholder)", marginTop: 14 }}>Add files to see them here</p>}{content.title && <p className="words" style={{ fontWeight: 500 }}>{content.title}</p>}<Words text={content.text} folds={v.folds} />{foot}</div>;
+  return <div className="pv"><div className="by"><Face account={v.account} name={name} />{by}</div><Words text={content.text} folds={v.folds} /><Shots files={files} />{foot}</div>;
 }

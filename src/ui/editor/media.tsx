@@ -3,13 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import { api, uploadFile } from "../api";
 import { Dialog, useAction } from "../feedback";
 import { Icon } from "../icons";
+import { Menu } from "../menu";
 import type { Media } from "../types";
 
 export type File_ = Pick<Media, "id" | "kind" | "url" | "alt">;
-const Thumb = ({ m }: { m: File_ }) => (m.kind === "image" ? <img src={m.url} alt={m.alt} loading="lazy" /> : m.kind === "video" ? <video src={m.url} muted preload="metadata" aria-label={m.alt || "Video"} /> : <span className="meta">PDF</span>);
+export const Thumb = ({ m }: { m: File_ }) => (m.kind === "image" ? <img src={m.url} alt={m.alt} loading="lazy" /> : m.kind === "video" ? <video src={m.url} muted preload="metadata" aria-label={m.alt || "Video"} /> : <span className="meta">PDF</span>);
 
 /** Attach, order, describe and remove files. Order matters: it is the order of a carousel. */
-export function MediaPicker({ files, onChange, disabled, max = 20 }: { files: File_[]; onChange: (files: File_[]) => void; disabled?: boolean; max?: number }) {
+export function MediaPicker({ files, onChange, disabled, max = 20, chip }: { files: File_[]; onChange: (files: File_[]) => void; disabled?: boolean; max?: number; chip?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [library, setLibrary] = useState(false);
@@ -37,8 +38,10 @@ export function MediaPicker({ files, onChange, disabled, max = 20 }: { files: Fi
         {files.map((m, i) => <button key={m.id} type="button" className="thumb" disabled={disabled} aria-label={`File ${i + 1}: ${m.alt || "no description yet"}. Edit`} onClick={() => setOpen(m.id)}><Thumb m={m} /></button>)}
         {!disabled && files.length < max && <div className="actions">
           <input ref={input} type="file" hidden multiple accept="image/*,video/mp4,video/quicktime,application/pdf" onChange={(e) => { upload([...(e.target.files ?? [])]); e.target.value = ""; }} />
-          <button type="button" className="btn small" disabled={!!busy} onClick={() => input.current?.click()}>{busy ? "Uploading…" : "Add files"}</button>
-          <button type="button" className="btn ghost small" disabled={!!busy} onClick={() => setLibrary(true)}>Choose from library</button>
+          <Menu className={chip ? "chip add" : "btn small"} disabled={!!busy} label={busy ? "Uploading…" : <><Icon name="plus" size={14} />Media</>}>
+            <button type="button" className="opt" onClick={() => input.current?.click()}>Upload files</button>
+            <button type="button" className="opt" onClick={() => setLibrary(true)}>Choose from your media</button>
+          </Menu>
         </div>}
       </div>
       {current && <Details key={current.id} file={current} first={at === 0} last={at === files.length - 1} onMove={move} onClose={() => setOpen(null)}
@@ -53,7 +56,7 @@ function Details({ file, first, last, onMove, onClose, onAlt, onRemove }: { file
   const { busy, run } = useAction();
   return (
     <Dialog title="File" onClose={onClose}>
-      <div style={{ maxHeight: 260, overflow: "hidden", display: "grid", placeItems: "center", background: "var(--color-linen)", borderRadius: 14 }}>{file.kind === "image" ? <img src={file.url} alt="" style={{ maxHeight: 260 }} /> : file.kind === "video" ? <video src={file.url} controls style={{ maxHeight: 260 }} /> : <p style={{ padding: 24 }}><a className="link" href={file.url} target="_blank">Open the PDF</a></p>}</div>
+      <div style={{ maxHeight: 260, overflow: "hidden", display: "grid", placeItems: "center", background: "var(--placeholder)", borderRadius: 14 }}>{file.kind === "image" ? <img src={file.url} alt="" style={{ maxHeight: 260 }} /> : file.kind === "video" ? <video src={file.url} controls style={{ maxHeight: 260 }} /> : <p style={{ padding: 24 }}><a className="link" href={file.url} target="_blank">Open the PDF</a></p>}</div>
       <div className="field"><label htmlFor="alt">Description</label><textarea id="alt" maxLength={1000} value={alt} onChange={(e) => setAlt(e.target.value)} /><span className="help">Read aloud to people who can&apos;t see it, on platforms that support this.</span></div>
       <div className="actions"><button type="button" className="btn small" disabled={first} onClick={() => onMove(-1)}>Move earlier</button><button type="button" className="btn small" disabled={last} onClick={() => onMove(1)}>Move later</button><button type="button" className="btn ghost small" onClick={onRemove}>Remove from this post</button></div>
       <div className="foot"><button type="button" className="btn primary" disabled={!!busy} onClick={() => run("alt", async () => { if (alt !== file.alt) { await api("PATCH", `/media/${file.id}`, { alt }); onAlt(alt); } onClose(); })}>{busy ? "Saving…" : "Done"}</button></div>

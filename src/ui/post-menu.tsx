@@ -1,16 +1,23 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { api } from "./api";
-import { ConfirmButton, useAction } from "./feedback";
+import { Confirm, useAction } from "./feedback";
+import { Icon } from "./icons";
+import { Menu } from "./menu";
 
 /** Use a post again, or delete it. */
-export function PostMenu({ id, title, after }: { id: string; title: string; after?: string }) {
+export function PostMenu({ id, title, after, small }: { id: string; title: string; after?: string; small?: boolean }) {
   const { busy, run } = useAction();
+  const [deleting, setDeleting] = useState(false);
   const router = useRouter();
   return (
-    <span className="actions" style={{ gap: 0 }}>
-      <button className="btn ghost small" disabled={!!busy} onClick={() => run("copy", async () => { const p = await api<{ id: string }>("POST", `/posts/${id}/duplicate`); router.push(`/create/${p.id}`); })}>Use again</button>
-      <ConfirmButton title={`Delete "${title.slice(0, 60)}"?`} body="This deletes the post, its versions and their numbers from WePosted. Scheduled versions won't go out. Anything already published stays up on the platforms." confirm="Delete" action={async () => { await api("DELETE", `/posts/${id}`); if (after) router.push(after); router.refresh(); }}>Delete</ConfirmButton>
-    </span>
+    <>
+      <Menu className={`btn icon ghost${small ? " small" : ""}`} align="end" name={`More for "${title.slice(0, 60)}"`} label={<Icon name="more" />} disabled={!!busy}>
+        <button type="button" className="opt" onClick={() => run("copy", async () => { const p = await api<{ id: string }>("POST", `/posts/${id}/duplicate`); router.push(`/compose/${p.id}`); })}>Use again as a new draft</button>
+        <button type="button" className="opt err" onClick={() => setDeleting(true)}>Delete…</button>
+      </Menu>
+      {deleting && <Confirm title={`Delete "${title.slice(0, 60)}"?`} body="This deletes the post, its versions and their numbers from WePosted. Scheduled versions won't go out. Anything already published stays up on the platforms." confirm="Delete" onClose={() => setDeleting(false)} action={async () => { await api("DELETE", `/posts/${id}`); if (after) router.push(after); router.refresh(); }} />}
+    </>
   );
 }

@@ -37,9 +37,10 @@ Format "thread": 2-5 posts in parts, only when the idea really needs it.`,
       return { externalId: String(d.id), handle: d.username, name: d.name ?? d.username, avatar: d.threads_profile_picture_url };
     },
   }),
+  firstComment: true,
   async publish(c) {
     const path = `${c.externalId}/threads`;
-    const texts = c.format === "thread" ? c.content.parts : [c.content.text];
+    const texts = [...(c.format === "thread" ? c.content.parts : [c.content.text]), ...(c.firstComment ? [c.firstComment] : [])];
     const ids: string[] = [];
     for (const [i, text] of texts.entries()) {
       const base: Record<string, string> = { ...(text ? { text } : {}), ...(i > 0 ? { reply_to_id: ids[i - 1] } : {}) };

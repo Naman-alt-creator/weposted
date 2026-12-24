@@ -19,7 +19,12 @@ const id = z.string();
 const mediaIds = z.array(z.string()).max(20);
 const title = z.string().max(300);
 const body = z.string().max(100_000);
+const pillar = z.string().trim().max(60).describe("One of the workspace's content pillars");
+const firstComment = z.string().max(2000).describe("Posted as a reply right after the post, on platforms where platforms.list says firstComment is true");
 const v = schema.versions;
+
+const folder = z.string().trim().max(60).describe("Folder name; empty for none");
+const like = (q: string) => `%${q.replace(/[%_\\]/g, "\\$&")}%`;
 
 const one = async (ctx: Context, row: VersionRow) => (await present(ctx.workspaceId, [row]))[0];
 
@@ -100,7 +105,7 @@ export const contentOps = [
     run: async (ctx, i) => generate(await getBrand(ctx.workspaceId), i),
   }),
   op({
-    name: "ai.edit", summary: "Suggest changes to a text: rewrite, improve, shorten, expand, hooks, captions, hashtags, or custom with an instruction. Saves nothing.", scope: "write", method: "POST", path: "/ai/edit",
+    name: "ai.edit", summary: "Suggest changes to a text: rewrite, improve, shorten, expand, hook, hooks, grammar, captions, hashtags, or tone and custom with an instruction. Saves nothing.", scope: "write", method: "POST", path: "/ai/edit",
     input: z.object({ action: z.enum(Object.keys(EDIT_ACTIONS) as [EditAction, ...EditAction[]]), text: z.string().trim().min(1).max(50_000), instruction: z.string().max(2000).optional(), platform: z.string().optional() }),
     run: async (ctx, i) => ({ suggestions: await edit(await getBrand(ctx.workspaceId), i) }),
   }),
@@ -116,7 +121,7 @@ export const contentOps = [
       const p = schema.posts;
       const where: (SQL | undefined)[] = [eq(p.workspaceId, ctx.workspaceId)];
       if (i.before) where.push(lt(p.updatedAt, new Date(i.before)));
-      if (i.search) { const q = `%${i.search.replace(/[%_\\]/g, "\\$&")}%`; where.push(or(ilike(p.title, q), ilike(p.body, q))); }
+      if (i.search) { const q = like(i.search); where.push(or(ilike(p.title, q), ilike(p.body, q))); }
       if (i.status === "draft") where.push(sql`NOT EXISTS (SELECT 1 FROM versions x WHERE x.post_id = ${p.id} AND x.status <> 'draft')`);
       else if (i.status) where.push(sql`EXISTS (SELECT 1 FROM versions x WHERE x.post_id = ${p.id} AND x.status = ${i.status})`);
       const db = await getDb();
@@ -124,7 +129,7 @@ export const contentOps = [
       const page = rows.slice(0, i.limit);
       const all = page.length ? await db.select({ id: v.id, postId: v.postId, platform: v.platform, status: v.status, scheduledAt: v.scheduledAt }).from(v).where(inArray(v.postId, page.map((r) => r.id))) : [];
       return {
-        posts: page.map((r) => ({ id: r.id, title: r.title, body: r.body.slice(0, 280), mediaIds: r.mediaIds, updatedAt: r.updatedAt, versions: all.filter((x) => x.postId === r.id).map(({ postId: _, ...x }) => x) })),
+        posts: page.map((r) => ({ id: r.id, title: r.title, body: r.body.slice(0, 280), pillar: r.pillar, mediaIds: r.mediaIds, updatedAt: r.updatedAt, versions: all.filter((x) => x.postId === r.id).map(({ postId: _, ...x }) => x) })),
         nextBefore: rows.length > i.limit ? page.at(-1)!.updatedAt : null,
       };
     },
@@ -139,7 +144,7 @@ export const contentOps = [
   }),
   op({
     name: "posts.create", summary: "Save an original post as a draft. Next, use posts.adapt to create a version for each platform.", scope: "write", method: "POST", path: "/posts",
-    input: z.object({ title: title.default(""), body: body.default(""), mediaIds: mediaIds.default([]) }),
+    input: z.object({ title: title.default(""), body: body.default(""), mediaIds: mediaIds.default([]), pillar: pillar.default(""), firstComment: firstComment.default("") }),
     async run(ctx, i) {
       await loadMedia(ctx.workspaceId, i.mediaIds);
       const [{ workspaceId: _, ...post }] = await (await getDb()).insert(schema.posts).values({ ...i, workspaceId: ctx.workspaceId, createdBy: ctx.userId }).returning();
@@ -148,9 +153,18 @@ export const contentOps = [
   }),
   op({
     name: "posts.update", summary: "Change an original post. Existing versions don't change; they are marked outdated until adapted again.", scope: "write", method: "PATCH", path: "/posts/{id}",
-    input: z.object({ id, title: title.optional(), body: body.optional(), mediaIds: mediaIds.optional() }),
+    input: z.object({ id, title: title.optional(), body: body.optional(), mediaIds: mediaIds.optional(), pillar: pillar.optional(), firstComment: firstComment.optional() }),
     async run(ctx, { id, ...change }) {
-      await getPost(ctx.workspaceId, id);
+      const before = await getPost(ctx.workspaceId, id);
+      if (change.firstComment !== undefined && change.firstComment !== before.firstComment) {
+        // The first comment goes out with every version, so it follows the same rules as changing a scheduled version.
+        const waiting = (await (await getDb()).select().from(v).where(and(eq(v.postId, id), inArray(v.status, ["scheduled", "publishing"])))).filter((x) => hasPlatform(x.platform) && platform(x.platform).firstComment);
+        if (waiting.length && !ctx.scopes.includes("publish")) throw new AppError("forbidden", "This post is scheduled. Changing its first comment needs the publish permission.");
+        for (const x of waiting) {
+          const p = platform(x.platform);
+          if (p.measure(change.firstComment.trim()) > p.maxText) throw new AppError("invalid", `${p.name} allows ${p.maxText} characters in the first comment, and this post is scheduled there.`);
+        }
+      }
       if (change.mediaIds) await loadMedia(ctx.workspaceId, change.mediaIds);
       const [{ workspaceId: _, ...post }] = await (await getDb()).update(schema.posts).set({ ...change, updatedAt: new Date() }).where(eq(schema.posts.id, id)).returning();
       return { ...post, versions: await versionsOf(ctx, id) };
@@ -160,7 +174,7 @@ export const contentOps = [
     name: "posts.duplicate", summary: "Copy a post's original text and media into a new draft, to use it again.", scope: "write", method: "POST", path: "/posts/{id}/duplicate", input: z.object({ id }),
     async run(ctx, i) {
       const p = await getPost(ctx.workspaceId, i.id);
-      const [{ workspaceId: _, ...post }] = await (await getDb()).insert(schema.posts).values({ workspaceId: ctx.workspaceId, createdBy: ctx.userId, title: p.title, body: p.body, mediaIds: p.mediaIds }).returning();
+      const [{ workspaceId: _, ...post }] = await (await getDb()).insert(schema.posts).values({ workspaceId: ctx.workspaceId, createdBy: ctx.userId, title: p.title, body: p.body, mediaIds: p.mediaIds, pillar: p.pillar, firstComment: p.firstComment }).returning();
       return { ...post, versions: [] };
     },
   }),
@@ -308,10 +322,10 @@ export const contentOps = [
   // ---------- Media ----------
   op({
     name: "media.list", summary: "List uploaded images, videos and documents, newest first.", scope: "read", method: "GET", path: "/media",
-    input: z.object({ kind: z.enum(["image", "video", "document"]).optional(), limit: z.int().min(1).max(100).default(50) }),
+    input: z.object({ kind: z.enum(["image", "video", "document"]).optional(), folder: folder.optional(), search: z.string().max(200).optional(), limit: z.int().min(1).max(100).default(50) }),
     async run(ctx, i) {
       const m = schema.media;
-      const rows = await (await getDb()).select().from(m).where(and(eq(m.workspaceId, ctx.workspaceId), i.kind ? eq(m.kind, i.kind) : undefined)).orderBy(desc(m.createdAt)).limit(i.limit);
+      const rows = await (await getDb()).select().from(m).where(and(eq(m.workspaceId, ctx.workspaceId), i.kind ? eq(m.kind, i.kind) : undefined, i.folder ? eq(m.folder, i.folder) : undefined, i.search ? or(ilike(m.name, like(i.search)), ilike(m.alt, like(i.search))) : undefined)).orderBy(desc(m.createdAt)).limit(i.limit);
       return rows.map(showMedia);
     },
   }),
@@ -324,9 +338,11 @@ export const contentOps = [
     },
   }),
   op({
-    name: "media.update", summary: "Change a file's description (alt text).", scope: "write", method: "PATCH", path: "/media/{id}", input: z.object({ id, alt: z.string().max(1000) }),
-    async run(ctx, i) {
-      const [row] = await (await getDb()).update(schema.media).set({ alt: i.alt }).where(and(eq(schema.media.id, i.id), eq(schema.media.workspaceId, ctx.workspaceId))).returning();
+    name: "media.update", summary: "Change a file's description (alt text), name or folder.", scope: "write", method: "PATCH", path: "/media/{id}",
+    input: z.object({ id, alt: z.string().max(1000).optional(), name: z.string().trim().min(1).max(200).optional(), folder: folder.optional() }),
+    async run(ctx, { id, ...change }) {
+      if (!Object.values(change).some((x) => x !== undefined)) throw new AppError("invalid", "Say what to change.");
+      const [row] = await (await getDb()).update(schema.media).set(change).where(and(eq(schema.media.id, id), eq(schema.media.workspaceId, ctx.workspaceId))).returning();
       if (!row) throw new AppError("not_found", "File not found.");
       return showMedia(row);
     },
@@ -346,8 +362,9 @@ export const contentOps = [
 
   // ---------- Analytics ----------
   op({
-    name: "analytics.overview", summary: "Totals, a comparison of platforms and follower growth. A number is null when the platform doesn't report it.", scope: "read", method: "GET", path: "/analytics",
-    input: z.object({ days: z.int().min(1).max(365).default(30) }), run: (ctx, i) => overview(ctx.workspaceId, i.days),
+    name: "analytics.overview", summary: "Totals next to the period before, views per day, the best times to post, a comparison of platforms and follower growth. A number is null when the platform doesn't report it.", scope: "read", method: "GET", path: "/analytics",
+    input: z.object({ days: z.int().min(1).max(365).default(30), platform: z.string().optional() }),
+    run: async (ctx, i) => overview(ctx.workspaceId, i.days, (await getWorkspace(ctx.workspaceId)).timezone, i.platform),
   }),
   op({
     name: "analytics.posts", summary: "Published posts ranked by performance.", scope: "read", method: "GET", path: "/analytics/posts",
@@ -362,5 +379,5 @@ export const contentOps = [
 ];
 
 export const showMedia = (m: typeof schema.media.$inferSelect) => ({
-  id: m.id, kind: m.kind, mime: m.mime, name: m.name, bytes: m.bytes, width: m.width, height: m.height, durationMs: m.durationMs, alt: m.alt, url: `/api/media/${m.id}`, createdAt: m.createdAt,
+  id: m.id, kind: m.kind, mime: m.mime, name: m.name, bytes: m.bytes, width: m.width, height: m.height, durationMs: m.durationMs, alt: m.alt, folder: m.folder, url: `/api/media/${m.id}`, createdAt: m.createdAt,
 });

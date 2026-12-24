@@ -78,6 +78,18 @@ describe("LinkedIn", () => {
 });
 
 describe("X", () => {
+  it("adds the first comment as a reply, and never repeats the post if only the comment failed", async () => {
+    let n = 0;
+    net = mockNetwork(() => (++n === 2 ? { status: 429, json: {} } : { status: 201, json: { data: { id: `c${n}` } } }));
+    const post = ok(await me.web("POST", "/posts", { body: "Original", firstComment: "Link in here" }));
+    const made = ok(await me.web("POST", `/posts/${post.id}/versions`, { platform: "x", text: "The post" }));
+    ok(await me.web("POST", `/posts/${post.id}/schedule`, { mode: "now" }));
+    await work();
+    await skipWaits();
+    await work();
+    expect(ok(await me.web("GET", `/versions/${made.id}`)).status).toBe("published");
+    expect(net.sent.map((s) => [json(s).text, json(s).reply?.in_reply_to_tweet_id])).toEqual([["The post", undefined], ["Link in here", "c1"], ["Link in here", "c1"]]);
+  });
   it("continues a thread where it stopped instead of starting over", async () => {
     let n = 0;
     net = mockNetwork(() => (++n === 2 ? { status: 429, json: {} } : { status: 201, json: { data: { id: `t${n}` } } }));

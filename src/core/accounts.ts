@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { oauthApp, platform } from "@/platforms";
+import { hasPlatform, oauthApp, platform } from "@/platforms";
 import { sandboxEnabled } from "@/platforms/sandbox";
 import type { Field, Meta, OAuthApp, Profile, Session, Tokens } from "@/platforms/types";
 import { decrypt, encrypt, token } from "./crypto";
@@ -11,8 +11,15 @@ import { notify } from "./notify";
 
 export type AccountRow = typeof schema.accounts.$inferSelect;
 
+/** WePosted can renew this account's access itself, so its end date needs nobody. */
+const renewsItself = (a: AccountRow) => {
+  const c = hasPlatform(a.platform) ? platform(a.platform).connect : null;
+  return c?.type !== "oauth" || Boolean(c.refresh && (!c.usesRefreshToken || a.refreshToken));
+};
 export const publicAccount = (a: AccountRow) => ({
   id: a.id, platform: a.platform, handle: a.handle, name: a.name, avatar: a.avatar, status: a.status, sandbox: a.sandbox, connectedAt: a.createdAt,
+  /** When access ends and the person must reconnect. Null when WePosted renews it. */
+  endsAt: a.sandbox || !a.expiresAt || renewsItself(a) ? null : a.expiresAt,
 });
 
 export const callbackUrl = (platformId: string) => `${baseUrl()}/api/connect/${platformId}/callback`;

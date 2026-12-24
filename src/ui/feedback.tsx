@@ -45,30 +45,30 @@ export function Dialog({ title, onClose, large, children }: { title: string; onC
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); }, []);
   return (
-    <dialog ref={ref} className={large ? "large" : undefined} aria-label={title} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
+    <dialog ref={ref} className={large ? "large" : undefined} aria-label={title} onClose={() => { setTimeout(onClose, 150); /* let it fade out first */ }} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
       <div><h2>{title}</h2>{children}</div>
     </dialog>
   );
 }
 
-/** A button that explains what will happen and asks first. */
-export function ConfirmButton({ title, body, confirm, className = "btn ghost small", action, disabled, children }: { title: string; body: React.ReactNode; confirm: string; className?: string; action: () => Promise<unknown>; disabled?: boolean; children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
+/** Says what will happen and asks first. */
+export function Confirm({ title, body, confirm, action, onClose }: { title: string; body: React.ReactNode; confirm: string; action: () => Promise<unknown>; onClose: () => void }) {
   const { busy, run } = useAction();
   return (
-    <>
-      <button type="button" className={className} disabled={disabled} onClick={() => setOpen(true)}>{children}</button>
-      {open && (
-        <Dialog title={title} onClose={() => setOpen(false)}>
-          <div className="muted">{body}</div>
-          <div className="foot">
-            <button type="button" className="btn" onClick={() => setOpen(false)}>Cancel</button>
-            <button type="button" className="btn primary" disabled={!!busy} onClick={async () => { await run("go", action); setOpen(false); }}>{busy ? "Working…" : confirm}</button>
-          </div>
-        </Dialog>
-      )}
-    </>
+    <Dialog title={title} onClose={onClose}>
+      <div className="muted">{body}</div>
+      <div className="foot">
+        <button type="button" className="btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Cancel</button>
+        <button type="button" className="btn primary" disabled={!!busy} onClick={async () => { await run("go", action); onClose(); }}>{busy ? "Working…" : confirm}</button>
+      </div>
+    </Dialog>
   );
+}
+
+/** A button that asks before it acts. */
+export function ConfirmButton({ className = "btn small", disabled, children, ...ask }: Omit<Parameters<typeof Confirm>[0], "onClose"> & { className?: string; disabled?: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return <><button type="button" className={className} disabled={disabled} onClick={() => setOpen(true)}>{children}</button>{open && <Confirm {...ask} onClose={() => setOpen(false)} />}</>;
 }
 
 export function CopyButton({ text, children = "Copy", className = "btn small" }: { text: string; children?: React.ReactNode; className?: string }) {

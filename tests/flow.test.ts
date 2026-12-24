@@ -38,6 +38,11 @@ describe("getting started", () => {
     expect((await web("GET", "/nothing")).status).toBe(404);
     expect((await asUser(null)("GET", "/home")).status).toBe(401);
   });
+  it("says when a network keeps profiles behind its sign-in, instead of reading the sign-in page", async () => {
+    for (const [website, name] of [["linkedin.com/in/ana", "LinkedIn"], ["https://www.instagram.com/ana", "Instagram"], ["threads.net/@ana", "Threads"], ["x.com/ana", "X"]]) {
+      expect(await web("POST", "/brand/learn", { website })).toMatchObject({ status: 400, data: { error: { message: `${name} doesn't let other apps read profiles.` } } });
+    }
+  });
 });
 
 describe("smart crossposting", () => {

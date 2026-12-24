@@ -7,6 +7,7 @@ export default async function KeysPage() {
   const [keys, { timezone }] = await Promise.all([load<ApiKey[]>("keys.list"), load<Workspace>("workspace.get")]);
   return (
     <>
+      <h2 className="big">Developer</h2>
       <section className="section"><div><h2>API keys</h2><p className="muted">A key lets your own scripts, the command line or an AI assistant use this workspace.</p></div><Keys keys={keys} timezone={timezone} /></section>
       <section className="section"><h2>Use a key</h2>
         <h3>Command line</h3>

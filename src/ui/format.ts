@@ -14,6 +14,9 @@ export const dayKey = (iso: string, tz: string) => { const z = at(iso, tz); retu
 export const localInput = (iso: string, tz: string) => `${dayKey(iso, tz)}T${clock(iso, tz)}`;
 export const dayName = (key: string) => { const [y, m, d] = key.split("-").map(Number); return `${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d} ${MONTHS[m - 1]}`; };
 
+/** "5 Jan" from "2027-01-05". */
+export const dayText = (d: string) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1].slice(0, 3)}`;
+
 const parse = (key: string) => { const [y, m, d] = key.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
 export const isDay = (key?: string): key is string => !!key && /^\d{4}-\d{2}-\d{2}$/.test(key) && !Number.isNaN(+parse(key)) && parse(key).toISOString().startsWith(key);
 export const addDays = (key: string, n: number) => new Date(+parse(key) + n * 86400_000).toISOString().slice(0, 10);

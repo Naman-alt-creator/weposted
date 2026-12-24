@@ -1,46 +1,106 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { compact, MONTHS, percent } from "./format";
+import { compact, dayText, percent, WEEKDAYS } from "./format";
 import { Glyph } from "./icons";
+import type { Overview } from "./types";
 
-type Row = { id: string; name: string; posts: number; impressions: number | null; engagements: number | null; engagementRate: number | null };
-const METRICS = { engagementRate: "Engagement rate", engagements: "Engagement", impressions: "Views" } as const;
-
-/** A table whose bars show one chosen number, so every value stays readable next to its bar. */
-export function Comparison({ rows }: { rows: Row[] }) {
-  const [metric, setMetric] = useState<keyof typeof METRICS>("engagementRate");
-  const most = Math.max(...rows.map((r) => r[metric] ?? 0), 0);
-  const sorted = [...rows].sort((a, b) => (b[metric] ?? -1) - (a[metric] ?? -1));
-  return (
-    <>
-      <div className="switch" role="group" aria-label="Compare by" style={{ justifySelf: "start" }}>{(Object.keys(METRICS) as (keyof typeof METRICS)[]).map((m) => <button key={m} aria-pressed={m === metric} onClick={() => setMetric(m)}>{METRICS[m]}</button>)}</div>
-      <div className="table" tabIndex={0} role="region" aria-label="Platforms compared"><table style={{ minWidth: 640 }}>
-        <thead><tr><th>Platform</th><th style={{ width: "36%" }}>{METRICS[metric]}</th><th className="n">Posts</th><th className="n">Views</th><th className="n">Engagement</th><th className="n">Rate</th></tr></thead>
-        <tbody>{sorted.map((r) => (
-          <tr key={r.id}><td><span className="actions"><Glyph id={r.id} name={r.name} />{r.name}</span></td>
-            <td>{r[metric] === null ? <span className="muted">Not reported</span> : <div className="meter" aria-hidden><i style={{ width: `${most ? (r[metric]! / most) * 100 : 0}%` }} /></div>}</td>
-            <td className="n">{r.posts}</td><td className="n">{compact(r.impressions)}</td><td className="n">{compact(r.engagements)}</td><td className="n">{percent(r.engagementRate)}</td></tr>
-        ))}</tbody>
-      </table></div>
-    </>
-  );
-}
-
-type Account = { accountId: string; name: string; platform: string; handle: string; current: number; change: number; series: { day: string; followers: number }[] };
-export const Followers = ({ accounts }: { accounts: Account[] }) => <div className="charts">{accounts.map((a) => <FollowerCard key={a.accountId} a={a} />)}</div>;
-
-const dayText = (d: string) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1].slice(0, 3)}`;
-const H = 120;
-
-function FollowerCard({ a }: { a: Account }) {
+/** The width a chart has to draw in. */
+function useWidth() {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(320);
-  const [at, setAt] = useState<number | null>(null);
   useEffect(() => {
     const seen = new ResizeObserver(([e]) => setWidth(Math.max(e.contentRect.width, 120)));
     if (box.current) seen.observe(box.current);
     return () => seen.disconnect();
   }, []);
+  return [box, width] as const;
+}
+
+const BARS = 180;
+/** New views for each day. The best day is darker. Point at a bar, or use the arrow keys, to read it. */
+export function ViewsPerDay({ days }: { days: { day: string; views: number }[] }) {
+  const [box, width] = useWidth();
+  const [at, setAt] = useState<number | null>(null);
+  const most = Math.max(...days.map((d) => d.views), 1);
+  const step = width / days.length;
+  const bar = Math.max(1, Math.min(24, step - (step > 4 ? 2 : .5)));
+  const x = (i: number) => i * step + (step - bar) / 2;
+  const h = (n: number) => (n ? Math.max(2, (n / most) * (BARS - 20)) : 0);
+  const best = days.findIndex((d) => d.views === most);
+  return (
+    <div className="chart" ref={box}>
+      <svg height={BARS} viewBox={`0 0 ${width} ${BARS}`} role="img" tabIndex={0} aria-label={`Impressions per day. The most was ${compact(most)} on ${dayText(days[Math.max(best, 0)].day)}. Use the arrow keys to read each day.`}
+        onPointerMove={(e) => setAt(Math.min(days.length - 1, Math.max(0, Math.floor((e.clientX - e.currentTarget.getBoundingClientRect().left) / step))))} onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)}
+        onKeyDown={(e) => { const d = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0; if (d) { e.preventDefault(); setAt((n) => Math.min(days.length - 1, Math.max(0, (n ?? (d > 0 ? -1 : days.length)) + d))); } }}>
+        <line x1="0" x2={width} y1={BARS - .5} y2={BARS - .5} stroke="var(--border)" />
+        {days.map((d, i) => { const [t, r] = [h(d.views), Math.min(4, bar / 2, h(d.views))]; return t > 0 && <path key={d.day} d={`M${x(i)},${BARS} v${-(t - r)} q0,${-r} ${r},${-r} h${bar - 2 * r} q${r},0 ${r},${r} v${t - r} z`} fill={i === best || i === at ? "var(--accent)" : "var(--accent-mute)"} />; })}
+      </svg>
+      {at !== null && <div className="tip" role="status" style={{ left: Math.min(width - 60, Math.max(60, x(at) + bar / 2)), top: -8 }}><strong style={{ fontWeight: 600 }}>{compact(days[at].views)}</strong> {dayText(days[at].day)}</div>}
+      <div className="between meta" style={{ paddingTop: 8 }}><span>{dayText(days[0].day)}</span><span>{dayText(days[Math.floor(days.length / 2)].day)}</span><span>{dayText(days.at(-1)!.day)}</span></div>
+    </div>
+  );
+}
+
+const BANDS = ["Early", "Morning", "Midday", "Evening"];
+const HOURS = ["before 9:00", "9:00 to 12:00", "12:00 to 17:00", "after 17:00"];
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
+/** How each part of the week did against this workspace's own average. */
+export function BestTimes({ times }: { times: Overview["times"] }) {
+  const [at, setAt] = useState<string | null>(null);
+  const top = Math.max(...times.cells.map((c) => c.score), 0);
+  // Five steps of one colour, light to dark. Empty parts of the week stay blank instead of looking bad.
+  const shade = (score: number) => [".08", ".2", ".4", ".65", ".95"][Math.min(4, Math.floor((score / (top || 1)) * 5))];
+  const says = (w: number, b: number) => { const c = times.cells.find((x) => x.weekday === w && x.band === b); return `${WEEKDAYS[w]}, ${HOURS[b]}: ${c ? `${c.posts} ${c.posts === 1 ? "post" : "posts"}, ${c.score >= 1 ? `${Math.round((c.score - 1) * 100)}% above` : `${Math.round((1 - c.score) * 100)}% below`} your average` : "no posts yet"}`; };
+  return (
+    <div className="section" onPointerLeave={() => setAt(null)}>
+      <div className="heat" role="table" aria-label="Engagement by day and time" style={{ gridTemplateColumns: "40px repeat(4, 1fr)" }}>
+        <span role="row" style={{ display: "contents" }}><span role="columnheader" aria-label="Day" />{BANDS.map((b) => <span role="columnheader" key={b}>{b}</span>)}</span>
+        {WEEK.map((w) => <span role="row" key={w} style={{ display: "contents" }}><span role="rowheader">{WEEKDAYS[w].slice(0, 3)}</span>{BANDS.map((_, b) => {
+          const c = times.cells.find((x) => x.weekday === w && x.band === b);
+          return <span role="cell" key={b} className="cell" aria-label={says(w, b)} onPointerEnter={() => setAt(says(w, b))} style={{ background: c ? `rgb(24 24 27 / ${shade(c.score)})` : "var(--subtle)" }} />;
+        })}</span>)}
+      </div>
+      <p className="meta" style={{ minHeight: 36 }}>{at ?? (times.best ? <>Your best slot: <b style={{ fontWeight: 500, color: "var(--text)" }}>{WEEKDAYS[times.best.weekday]}, {HOURS[times.best.band]}</b></> : "No time stands out yet.")}</p>
+    </div>
+  );
+}
+
+const none = (waiting: boolean) => <span className="muted">{waiting ? "Not yet" : "Not shared"}</span>;
+export function ByChannel({ rows }: { rows: { id: string; name: string; posts: number; impressions: number | null; engagementRate: number | null; waiting: boolean }[] }) {
+  const most = Math.max(...rows.map((r) => r.impressions ?? 0), 1);
+  return (
+    <div className="table" tabIndex={0} role="region" aria-label="By channel"><table style={{ minWidth: 560 }}>
+      <thead><tr><th>Channel</th><th className="n">Posts</th><th style={{ width: "36%" }}>Impressions</th><th className="n"><span className="sr">Impressions</span></th><th className="n">Engagement</th></tr></thead>
+      <tbody>{[...rows].sort((a, b) => (b.impressions ?? -1) - (a.impressions ?? -1)).map((r) => (
+        <tr key={r.id}><td><span className="actions"><Glyph id={r.id} name={r.name} size="s" />{r.name}</span></td><td className="n">{r.posts}</td>
+          <td>{r.impressions === null ? null : <div className="meter" aria-hidden><i style={{ width: `${(r.impressions / most) * 100}%` }} /></div>}</td><td className="n">{r.impressions === null ? none(r.waiting) : compact(r.impressions)}</td><td className="n">{r.engagementRate === null ? none(r.waiting) : percent(r.engagementRate)}</td></tr>
+      ))}</tbody>
+    </table></div>
+  );
+}
+
+/** Saves rows as a file that opens in any spreadsheet. */
+export function Export({ name, rows }: { name: string; rows: (string | number | null)[][] }) {
+  const cell = (v: string | number | null) => {
+    if (typeof v !== "string") return v ?? "";
+    // A leading =, +, - or @ would run as a formula when the file is opened.
+    return `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replaceAll('"', '""')}"`;
+  };
+  return <button type="button" className="btn" disabled={rows.length < 2} onClick={() => {
+    const url = URL.createObjectURL(new Blob(["\ufeff", rows.map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv" }));
+    Object.assign(document.createElement("a"), { href: url, download: `${name}.csv` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }}>Export CSV</button>;
+}
+
+type Account = { accountId: string; name: string; platform: string; handle: string; current: number; change: number; series: { day: string; followers: number }[] };
+export const Followers = ({ accounts }: { accounts: Account[] }) => <div className="grid">{accounts.map((a) => <FollowerCard key={a.accountId} a={a} />)}</div>;
+
+const H = 120;
+
+function FollowerCard({ a }: { a: Account }) {
+  const [box, width] = useWidth();
+  const [at, setAt] = useState<number | null>(null);
   const s = a.series;
   const [low, high] = [Math.min(...s.map((p) => p.followers)), Math.max(...s.map((p) => p.followers))];
   const span = high - low || 1;
@@ -51,21 +111,21 @@ function FollowerCard({ a }: { a: Account }) {
   const nearest = (px: number) => s.reduce((best, _, i) => (Math.abs(x(i) - px) < Math.abs(x(best) - px) ? i : best), 0);
   const point = at ?? s.length - 1;
   return (
-    <figure className="card section">
-      <figcaption className="actions" style={{ justifyContent: "space-between" }}><span className="actions"><Glyph id={a.platform} name={a.name} /><span>{a.name} <span className="muted">{a.handle}</span></span></span></figcaption>
-      <div><b style={{ fontSize: 26, fontWeight: 400, letterSpacing: "-.012em" }}>{compact(a.current)}</b> <span className="muted">{a.change === 0 ? "no change" : `${a.change > 0 ? "+" : "−"}${compact(Math.abs(a.change))}`} since {dayText(s[0].day)}</span></div>
+    <figure className="card">
+      <figcaption><span className="actions"><Glyph id={a.platform} name={a.name} /><span>{a.name} <span className="muted">{a.handle}</span></span></span></figcaption>
+      <div><b style={{ fontSize: 22, fontWeight: 600 }}>{compact(a.current)}</b> <span className="muted">{a.change === 0 ? "no change" : `${a.change > 0 ? "+" : "−"}${compact(Math.abs(a.change))}`} since {dayText(s[0].day)}</span></div>
       {s.length < 2 ? <p className="muted">The line starts once there are two days to compare.</p> : (
         <div className="chart" ref={box}>
           <svg height={H} viewBox={`0 0 ${width} ${H}`} role="img" tabIndex={0} aria-label={`${a.name} followers from ${low} to ${high}. Use the arrow keys to read each day.`}
             onPointerMove={(e) => setAt(nearest(e.clientX - e.currentTarget.getBoundingClientRect().left))} onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)}
             onKeyDown={(e) => { const d = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0; if (d) { e.preventDefault(); setAt(Math.min(s.length - 1, Math.max(0, point + d))); } }}>
-            <line x1="0" x2={width} y1={H - 10} y2={H - 10} stroke="var(--color-stone)" /><line x1="0" x2={width} y1={10} y2={10} stroke="var(--color-linen)" />
-            {at !== null && <line x1={x(at)} x2={x(at)} y1="0" y2={H - 10} stroke="var(--color-ash)" />}
-            <polyline points={s.map((p, i) => `${x(i)},${y(p.followers)}`).join(" ")} fill="none" stroke="var(--color-verdant)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-            <circle cx={x(point)} cy={y(s[point].followers)} r="4" fill="var(--color-verdant)" stroke="var(--color-bone)" strokeWidth="2" />
+            <line x1="0" x2={width} y1={H - 10} y2={H - 10} stroke="var(--border)" /><line x1="0" x2={width} y1={10} y2={10} stroke="var(--divider)" />
+            {at !== null && <line x1={x(at)} x2={x(at)} y1="0" y2={H - 10} stroke="var(--muted)" />}
+            <polyline points={s.map((p, i) => `${x(i)},${y(p.followers)}`).join(" ")} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+            <circle cx={x(point)} cy={y(s[point].followers)} r="4" fill="var(--accent)" stroke="var(--surface)" strokeWidth="2" />
           </svg>
           {at !== null && <div className="tip" role="status" style={{ left: Math.min(width - 56, Math.max(56, x(at))), top: -34 }}><strong style={{ fontWeight: 500 }}>{compact(s[at].followers)}</strong> {dayText(s[at].day)}</div>}
-          <div className="count muted" style={{ fontSize: 12 }}><span>{dayText(s[0].day)}</span><span>{compact(low)} to {compact(high)}</span><span>{dayText(s.at(-1)!.day)}</span></div>
+          <div className="between meta"><span>{dayText(s[0].day)}</span><span>{compact(low)} to {compact(high)}</span><span>{dayText(s.at(-1)!.day)}</span></div>
         </div>
       )}
     </figure>
