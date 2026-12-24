@@ -43,6 +43,12 @@ export function demoWrite(topic: string): { title: string; body: string } {
   return { title: topic.slice(0, 80), body: `${topic}\n\nHere is the point I want to make about it, and why it matters to the people I work with.\n\nWhat has your experience been?` };
 }
 
+/** Without AI, the longest lines stand in for the most interesting ones. */
+export function demoIdeas(notes: string): { title: string; angle: string; lines: string[] }[] {
+  const lines = notes.split("\n").map((l) => l.replace(/^[\s\-*•#]+/, "").trim()).filter((l) => l.length > 15);
+  return [...new Set(lines)].sort((a, b) => b.length - a.length).slice(0, 5).map((l) => ({ title: fit(l, 90, (t) => [...t].length), angle: "", lines: [l] }));
+}
+
 export function demoEdit(action: string, text: string): string[] {
   const s = sentences(text);
   switch (action) {

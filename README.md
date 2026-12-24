@@ -12,6 +12,7 @@ WePosted is an open-source social media manager. Write one post, or have AI writ
 |---|---|
 | **Smart crossposting** | One original becomes a native version per platform, with its own format, length, hook and call to action. Numbers, links, mentions or claims that aren't in your original are flagged |
 | **AI writing** | Generate, rewrite, improve, shorten, expand, hooks, captions, hashtags, in your brand voice |
+| **Ideas from your work** | Paste release notes, or link a changelog or public GitHub repository, and get up to 5 post ideas. Each shows the lines it came from; ideas whose lines aren't in the source are dropped |
 | **Scheduling** | A set time, a weekly queue, or now. One calendar for everything |
 | **Reliable publishing** | Interrupted posts continue where they stopped. If WePosted can't tell whether a post went out, it asks you instead of posting twice |
 | **Analytics** | Views, likes, comments, shares, followers, platform comparison, top posts, and best times once you have at least 20 measured posts |

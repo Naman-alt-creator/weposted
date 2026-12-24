@@ -6,7 +6,7 @@ import { formatOf, platform } from "@/platforms";
 import { checkVersion } from "@/platforms/check";
 import type { MediaInfo } from "@/platforms/types";
 import { aiMode, ask } from "./ask";
-import { demoAdapt, demoEdit, demoWrite } from "./demo";
+import { demoAdapt, demoEdit, demoIdeas, demoWrite } from "./demo";
 import { meaningIssues } from "./meaning";
 
 type Brand = typeof schema.brandVoices.$inferSelect;
@@ -43,6 +43,35 @@ export async function generate(b: Brand, o: { prompt: string; length: "short" | 
   return ask({
     workspaceId: b.workspaceId, task: "generate", role: "writer", shape: Draft, system: writerSystem(b),
     prompt: `Write one original post of about ${words} words from this. It will be adapted for each platform later, so make it complete and platform-neutral: a strong opening, a clear point, no hashtags.\nIf something essential is missing, write around it instead of making it up.\n<idea>\n${o.prompt}\n</idea>`,
+  });
+}
+
+const Ideas = z.object({
+  ideas: z.array(z.object({
+    title: z.string().describe("What the post would say, as one plain sentence under 90 characters."),
+    angle: z.string().describe("One sentence: why a reader who doesn't use the product would still care."),
+    lines: z.array(z.string()).max(4).describe("1-4 lines copied word for word from the notes. The idea rests on these."),
+  })).max(5),
+});
+export type Idea = { title: string; angle: string; lines: string[]; prompt: string };
+
+const plain = (t: string) => t.toLowerCase().replace(/[*_`#>~]/g, "").replace(/\s+/g, " ").trim();
+
+/** Find posts worth writing in what someone shipped or finished. An idea survives only if lines it quotes are really in the notes. */
+export async function ideas(b: Brand, notes: string): Promise<Idea[]> {
+  const found = aiMode() === "demo" ? demoIdeas(notes) : (await ask({
+    workspaceId: b.workspaceId, task: "ideas", role: "writer", shape: Ideas, system: writerSystem(b),
+    prompt: `These are notes on work this person or company shipped or finished. Find up to 5 posts worth writing from them.
+A good idea is about one thing: the problem behind a change, a decision and its trade-off, what someone can now do, or something learned. It interests people who have never seen the notes.
+Skip routine work such as dependency updates, typo fixes and refactoring, unless the notes say why it mattered. Make the ideas clearly different from each other. Fewer strong ideas are better than five weak ones, and none is a fine answer.
+Titles and angles must not claim anything the notes don't say.
+<notes>\n${notes}\n</notes>`,
+  })).ideas;
+  const source = plain(notes);
+  return found.flatMap(({ title, angle, lines }) => {
+    const real = lines.map((l) => l.replace(/\*\*/g, "").trim()).filter((l) => plain(l).length > 3 && source.includes(plain(l)));
+    if (!title.trim() || !real.length) return [];
+    return [{ title, angle, lines: real, prompt: [title, angle, `What the notes say:\n${real.map((l) => `- ${l}`).join("\n")}`].filter(Boolean).join("\n\n") }];
   });
 }
 

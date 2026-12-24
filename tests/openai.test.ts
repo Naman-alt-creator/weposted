@@ -22,7 +22,7 @@ vi.mock("openai", () => {
 });
 
 const { default: OpenAI } = await import("openai") as any;
-const { adapt, edit, generate } = await import("@/ai/writer");
+const { adapt, edit, generate, ideas } = await import("@/ai/writer");
 const { aiMode } = await import("@/ai/ask");
 const { getBrand } = await import("@/core/versions");
 const { person } = await import("./helpers");
@@ -50,6 +50,17 @@ describe("writing with OpenAI", () => {
     answers.push({ json: { format: "post", title: "", text: "9 steps to 3.", parts: [] } }, { json: { added_claims: [], changed_meaning: [] } });
     await adapt(brand, { platform: "x", original: { title: "", body: "We cut onboarding from 9 steps to 3." }, media: [] });
     expect(asked.map((a) => [a.model, a.reasoning.effort])).toEqual([["gpt-6.1-terra", "high"], ["gpt-6-luna", "low"]]);
+  });
+  it("drops ideas and lines that aren't in the notes", async () => {
+    const line = "Export works for workspaces with more than 10,000 posts";
+    answers.push({ json: { ideas: [
+      { title: "Big exports", angle: "They used to time out.", lines: [`**${line}**`, "Customers love it"] },
+      { title: "We raised money", angle: "", lines: ["We raised $5M"] },
+    ] } });
+    const found = await ideas(brand, `## v2\n- ${line}\n- Bump eslint`);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ title: "Big exports", lines: [line] });
+    expect(found[0].prompt).not.toContain("love");
   });
   const fails = (a: Prepared, message: RegExp) => { answers.push(a); return expect(edit(brand, { action: "improve", text: "Hi" })).rejects.toThrow(message); };
   it("never uses a declined or cut-off answer", async () => {

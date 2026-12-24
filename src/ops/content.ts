@@ -1,12 +1,13 @@
 import { and, desc, eq, gte, ilike, inArray, lt, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { adapt, eachLimited, edit, EDIT_ACTIONS, generate, type EditAction } from "@/ai/writer";
+import { adapt, eachLimited, edit, EDIT_ACTIONS, generate, ideas, type EditAction } from "@/ai/writer";
 import { defaultAccount } from "@/core/accounts";
 import { bestTimes, overview, topPosts } from "@/core/analytics";
 import { AppError } from "@/core/errors";
 import { loadMedia, maxUploadBytes, saveMedia } from "@/core/media";
 import { safeFetch } from "@/core/safe-fetch";
 import { scheduleVersion, unschedule, type When } from "@/core/schedule";
+import { isLink, readSource } from "@/core/source";
 import { storage } from "@/core/storage";
 import { fromZoned } from "@/core/time";
 import { assertReady, EDITABLE, emptyContent, formatForMedia, getBrand, getPost, getVersion, present, sourceHash, validateShape, type VersionRow } from "@/core/versions";
@@ -103,6 +104,14 @@ export const contentOps = [
     name: "ai.generate", summary: "Write an original post in the brand voice from an idea or notes. Saves nothing: pass the result to posts.create.", scope: "write", method: "POST", path: "/ai/generate",
     input: z.object({ prompt: z.string().trim().min(3).max(20_000), length: z.enum(["short", "medium", "long"]).default("medium") }),
     run: async (ctx, i) => generate(await getBrand(ctx.workspaceId), i),
+  }),
+  op({
+    name: "ai.ideas", summary: "Find up to 5 post ideas in what someone shipped or finished: release notes, a changelog, or a link to one. Each idea lists the lines it came from. To write one, pass its prompt to ai.generate. Saves nothing.", scope: "write", method: "POST", path: "/ai/ideas",
+    input: z.object({ source: z.string().trim().min(3).max(20_000).describe("The notes themselves, or only a link: a changelog page, a public GitHub repository, release or file, or a feed") }),
+    async run(ctx, i) {
+      const page = isLink(i.source) ? await readSource(i.source) : null;
+      return { link: page?.url ?? null, ideas: await ideas(await getBrand(ctx.workspaceId), page?.text ?? i.source) };
+    },
   }),
   op({
     name: "ai.edit", summary: "Suggest changes to a text: rewrite, improve, shorten, expand, hook, hooks, grammar, captions, hashtags, or tone and custom with an instruction. Saves nothing.", scope: "write", method: "POST", path: "/ai/edit",

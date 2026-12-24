@@ -4,6 +4,7 @@ import { api } from "../api";
 import { useAction } from "../feedback";
 import { Icon } from "../icons";
 import { Menu } from "../menu";
+import { Ideas } from "./ideas";
 
 type Action = "improve" | "shorten" | "expand" | "rewrite" | "tone" | "hook" | "grammar" | "hooks" | "captions" | "hashtags" | "custom";
 const FIRST: [Action, string][] = [["rewrite", "Rewrite"], ["shorten", "Shorten"], ["expand", "Expand"]];
@@ -18,6 +19,7 @@ const withOpening = (text: string, opening: string) => { const [, ...rest] = tex
 export function Assist({ text, platform, tones = TONES, end, onUse }: { text: string; platform?: string; tones?: string[]; end?: React.ReactNode; onUse: (text: string) => void }) {
   const [found, setFound] = useState<{ action: Action; list: string[] } | null>(null);
   const [asking, setAsking] = useState(false);
+  const [shipped, setShipped] = useState(false);
   const [request, setRequest] = useState("");
   const { busy, run } = useAction();
   const blank = !text.trim();
@@ -45,7 +47,10 @@ export function Assist({ text, platform, tones = TONES, end, onUse }: { text: st
     <>
       <div className="tools" role="group" aria-label="Writing help">
         {!blank && <span className="ai">Improve</span>}
-        {blank ? <button type="button" className="btn ghost small" aria-expanded={asking} onClick={() => setAsking(!asking)}>Draft from an idea</button> : <>
+        {blank ? <>
+          <button type="button" className="btn ghost small" aria-expanded={asking} onClick={() => { setAsking(!asking); setShipped(false); }}>Draft from an idea</button>
+          {!platform && <button type="button" className="btn ghost small" aria-expanded={shipped} onClick={() => { setShipped(!shipped); setAsking(false); }}>Find ideas in your work</button>}
+        </> : <>
           {FIRST.map(button)}
           <Menu className="btn ghost small" disabled={!!busy} label={<>{busy === "tone" ? "Working…" : "Tone"}<Icon name="down" size={14} /></>}>{tones.map((t) => <button key={t} type="button" className="opt" onClick={() => ask("tone", t)}>{t}</button>)}</Menu>
           {THEN.map(button)}
@@ -62,6 +67,7 @@ export function Assist({ text, platform, tones = TONES, end, onUse }: { text: st
           <button className="btn" disabled={!!busy || request.trim().length < 3}>{busy === "custom" ? "Writing…" : blank ? "Write it" : "Ask"}</button>
         </form>
       )}
+      {shipped && <Ideas hidden={!blank} onUse={onUse} />}
       {found && (
         <div className="suggest" aria-live="polite" style={{ margin: 12 }}>
           <ul style={{ display: "grid", gap: 12 }}>

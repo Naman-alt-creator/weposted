@@ -3,16 +3,13 @@ import { z } from "zod";
 import { learnVoice } from "@/ai/writer";
 import { sha256, token } from "@/core/crypto";
 import { AppError } from "@/core/errors";
-import { htmlToText, normalizeUrl, safeFetch } from "@/core/safe-fetch";
+import { htmlToText, safeFetch } from "@/core/safe-fetch";
+import { walled } from "@/core/source";
 import { isTimeZone, upcomingSlots } from "@/core/time";
 import { getBrand, present } from "@/core/versions";
 import { getDb, schema } from "@/db";
 import { platform } from "@/platforms";
 import { KEY_SCOPES, op } from "./define";
-
-// These show a sign-in page to anyone else, so reading one would describe the network instead of the person.
-const WALLED: Record<string, string> = { "linkedin.com": "LinkedIn", "x.com": "X", "twitter.com": "X", "instagram.com": "Instagram", "threads.net": "Threads", "threads.com": "Threads", "facebook.com": "Facebook", "tiktok.com": "TikTok" };
-const walled = (site: string) => { const host = normalizeUrl(site).hostname.toLowerCase(); return Object.entries(WALLED).find(([d]) => host === d || host.endsWith(`.${d}`))?.[1]; };
 
 const timezone = z.string().refine(isTimeZone, "Use a timezone name such as Europe/London.").describe("IANA timezone, e.g. Europe/London");
 const voiceFields = {
