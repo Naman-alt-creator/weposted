@@ -4,7 +4,7 @@ WePosted runs on Vercel's free plan. Nothing stays running between requests ther
 
 | | On your own server | On Vercel |
 |---|---|---|
-| Database | Built in, or Postgres | Postgres, for example Neon from Vercel's marketplace |
+| Database | Built in, or Postgres | Postgres, for example Supabase |
 | Files | On disk | A private Vercel Blob store. Files over 4 MB go straight to it |
 | Publishing | A worker that is always running | Vercel Queues wakes WePosted when the next post is due. A schedule also checks every 15 minutes, in case a message is lost |
 
@@ -13,7 +13,7 @@ Queues and Schedules are in beta. On the free plan the 15-minute check can start
 ## Set up the app
 
 1. Create a Vercel project from the repository root. `vercel.json` sets up the queue and the schedule.
-2. **Storage → Neon (Postgres):** create a database and connect it. It sets `DATABASE_URL`. Tables are created on the first request.
+2. **Storage → Supabase:** create a database in the region your functions run in (Washington, D.C. unless you changed it) and connect it to Production. It sets `POSTGRES_URL`, which WePosted reads. Any other Postgres works too: set `DATABASE_URL`. Tables are created on the first request, and locked so that Supabase's own web API can't read them.
 3. **Storage → Blob:** create a store with **Private** access and connect it.
 4. Add these to **Production** under **Environment Variables**:
 

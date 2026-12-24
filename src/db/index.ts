@@ -4,6 +4,7 @@ import postgres from "postgres";
 import { readdir, readFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import * as schema from "./schema";
+import { databaseUrl, isPooled } from "./url";
 
 export type DB = PostgresJsDatabase<typeof schema>;
 
@@ -12,14 +13,14 @@ const g = globalThis as unknown as { __wepostedDb?: Holder };
 const holder: Holder = (g.__wepostedDb ??= {});
 
 async function connect(): Promise<DB> {
-  const url = process.env.DATABASE_URL?.trim();
+  const url = databaseUrl();
   let db: DB;
   if (url) {
     // Many small servers share one database on Vercel, usually through a pooler that can't keep prepared statements.
-    const shared = process.env.VERCEL ? { max: Number(process.env.WEPOSTED_DB_POOL || 5), idle_timeout: 20, prepare: false } : { max: Number(process.env.WEPOSTED_DB_POOL || 10) };
+    const shared = process.env.VERCEL ? { max: Number(process.env.WEPOSTED_DB_POOL || 5), idle_timeout: 20, prepare: false } : { max: Number(process.env.WEPOSTED_DB_POOL || 10), prepare: !isPooled(url) };
     db = drizzlePg(postgres(url, { ...shared, onnotice: () => {} }), { schema });
   } else if (process.env.VERCEL) {
-    throw new Error("Set DATABASE_URL. The built-in database can't store anything on Vercel.");
+    throw new Error("Set DATABASE_URL (or connect Supabase, which sets POSTGRES_URL). The built-in database can't store anything on Vercel.");
   } else {
     // Embedded Postgres (WebAssembly). Single process only: run the worker inline.
     const inMemory = process.env.WEPOSTED_PGLITE_DIR === "memory://"; // used by the tests
