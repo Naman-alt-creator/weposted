@@ -139,11 +139,11 @@ export async function saveAccount(workspaceId: string, platformId: string, profi
   return row;
 }
 
-export async function addSandboxAccount(workspaceId: string, platformId: string) {
+export async function addSandboxAccount(workspaceId: string, platformId: string, name?: string) {
   if (!sandboxEnabled()) throw new AppError("unavailable", "Sandbox accounts are off. Set WEPOSTED_SANDBOX=true on a development server.");
   const p = platform(platformId);
   const id = token(4);
-  return saveAccount(workspaceId, p.id, { externalId: `sandbox-${id}`, handle: `sandbox-${id}`, name: `${p.name} sandbox` }, undefined, { sandbox: true });
+  return saveAccount(workspaceId, p.id, { externalId: `sandbox-${id}`, handle: name ?? `sandbox-${id}`, name: name ?? `${p.name} sandbox` }, undefined, { sandbox: true });
 }
 
 export async function defaultAccount(workspaceId: string, platformId: string): Promise<AccountRow | undefined> {

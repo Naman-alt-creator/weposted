@@ -113,7 +113,7 @@ function FollowerCard({ a }: { a: Account }) {
   return (
     <figure className="card">
       <figcaption><span className="actions"><Glyph id={a.platform} name={a.name} /><span>{a.name} <span className="muted">{a.handle}</span></span></span></figcaption>
-      <div><b style={{ fontSize: 22, fontWeight: 600 }}>{compact(a.current)}</b> <span className="muted">{a.change === 0 ? "no change" : `${a.change > 0 ? "+" : "−"}${compact(Math.abs(a.change))}`} since {dayText(s[0].day)}</span></div>
+      <div><b style={{ fontSize: "var(--t-title)", fontWeight: 600 }}>{compact(a.current)}</b> <span className="muted">{a.change === 0 ? "no change" : `${a.change > 0 ? "+" : "−"}${compact(Math.abs(a.change))}`} since {dayText(s[0].day)}</span></div>
       {s.length < 2 ? <p className="muted">The line starts once there are two days to compare.</p> : (
         <div className="chart" ref={box}>
           <svg height={H} viewBox={`0 0 ${width} ${H}`} role="img" tabIndex={0} aria-label={`${a.name} followers from ${low} to ${high}. Use the arrow keys to read each day.`}

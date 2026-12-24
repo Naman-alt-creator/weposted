@@ -12,7 +12,7 @@ export async function api<T = unknown>(method: "GET" | "POST" | "PATCH" | "PUT" 
   const data = await res.json().catch(() => null);
   if (res.ok) return data as T;
   if (res.status === 401) throw new ApiError("You've been signed out. Reload the page to sign in again.", "unauthorized");
-  throw new ApiError(data?.error?.message ?? "Something went wrong. Try again.", data?.error?.code ?? "internal");
+  throw new ApiError(data?.error?.message ?? "WePosted hit an unexpected error. Reload the page and try again.", data?.error?.code ?? "internal");
 }
 /** Upload a file. Large ones go straight to storage when the server's host limits request sizes. */
 export async function uploadFile<T>(file: File): Promise<T> {
@@ -28,4 +28,4 @@ export async function uploadFile<T>(file: File): Promise<T> {
   form.set("file", file);
   return api<T>("POST", "/media", form);
 }
-export const messageOf = (e: unknown) => (e instanceof ApiError ? e.message : (console.error(e), "Something went wrong. Try again."));
+export const messageOf = (e: unknown) => (e instanceof ApiError ? e.message : (console.error(e), "WePosted hit an unexpected error. Reload the page and try again."));

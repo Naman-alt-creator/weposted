@@ -18,6 +18,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ platform
   } catch (e) {
     const known = e instanceof AppError || e instanceof PlatformError;
     if (!known) console.error("[connect]", platform, e);
-    return back({ connect: "failed", message: known ? e.message.slice(0, 300) : "Something went wrong. Try again." });
+    return back({ connect: "failed", message: known ? e.message.slice(0, 300) : "The sign-in didn't finish. Start it again from Channels." });
   }
 }

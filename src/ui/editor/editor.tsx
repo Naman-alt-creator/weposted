@@ -147,14 +147,14 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
             {workspace.signatures.length ? <Menu className="chip add" label={<><Icon name="plus" size={14} />Signature</>}>{workspace.signatures.map((s) => <button key={s.name} type="button" className="opt" onClick={() => write(withSignature(body, s.text))}><span><b style={{ fontWeight: 500 }}>{s.name}</b><br /><span className="meta">{s.text}</span></span></button>)}</Menu>
               : <Link className="chip add" href="/settings/signatures"><Icon name="plus" size={14} />Signature</Link>}
             {workspace.pillars.length ? <Menu className={`chip${pillar ? " on" : " add"}`} label={<>{pillar ? `Pillar: ${pillar}` : "Pillar"}<Icon name="down" size={14} /></>}>{["", ...workspace.pillars].map((x) => <button key={x} type="button" className="opt" aria-current={x === pillar || undefined} onClick={() => { setPillar(x); change({ pillar: x }); }}>{x || "None"}</button>)}</Menu> : null}
-            {!directing && <button type="button" className="chip add" onClick={() => setDirecting(true)}><Icon name="plus" size={14} />Direction for the AI</button>}
+            {!directing && <button type="button" className="chip add" onClick={() => setDirecting(true)}><Icon name="plus" size={14} />Direction</button>}
             {signature && !body.includes(signature) && <button type="button" className="chip add" onClick={() => write(withSignature(body, signature))}><Icon name="plus" size={14} />{set.signature}</button>}
           </div>
           {commenting && replies.length > 0 && (
             <div className="field"><label htmlFor="comment">First comment</label><textarea id="comment" style={{ minHeight: 64 }} maxLength={2000} value={comment} placeholder="A link or a question" onChange={(e) => { setComment(e.target.value); change({ firstComment: e.target.value }); }} />
               <div className="between"><span className="help">Posted as a reply right after the post on {replies.map((p) => info(p)!.name).join(" and ")}. The other channels don&apos;t let apps comment.</span><button type="button" className="link quiet" onClick={() => { setCommenting(false); if (comment) { setComment(""); change({ firstComment: "" }); } }}>Remove</button></div></div>
           )}
-          {directing && <div className="field"><label htmlFor="direction">Direction for the AI</label><input id="direction" maxLength={2000} value={direction} placeholder="Keep the numbers, drop the jokes" onChange={(e) => setDirection(e.target.value)} /><span className="help">Used the next time a version is written.</span></div>}
+          {directing && <div className="field"><label htmlFor="direction">Direction</label><input id="direction" maxLength={2000} value={direction} placeholder="Keep the numbers, drop the jokes" onChange={(e) => setDirection(e.target.value)} /><span className="help">Used the next time a version is written.</span></div>}
         </section>
 
         <aside>

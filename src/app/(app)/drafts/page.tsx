@@ -48,7 +48,7 @@ export default async function DraftsPage({ searchParams }: { searchParams: Promi
               );
             })}
           </ul>
-        ) : <div className="empty"><b>{search ? "No posts match" : "No drafts"}</b><p>{search ? "Try another word." : "Everything you start writing is kept here."}</p><Link className="btn primary" href="/compose">Write a post</Link></div>}
+        ) : <div className="empty"><b>{search ? "No posts match" : "You have no unfinished posts"}</b><p>{search ? "Try another word." : "Everything you start writing is kept here."}</p><Link className="btn primary" href="/compose">Write a post</Link></div>}
         {(before || nextBefore) && <div className="actions">{before && <Link className="btn" href={href({ before: undefined })}>Back to newest</Link>}{nextBefore && <Link className="btn" href={href({ before: nextBefore })}>Older posts</Link>}</div>}
       </div>
     </>

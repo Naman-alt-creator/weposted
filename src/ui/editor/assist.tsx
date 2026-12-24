@@ -8,7 +8,7 @@ import { Menu } from "../menu";
 type Action = "improve" | "shorten" | "expand" | "rewrite" | "tone" | "hook" | "grammar" | "hooks" | "captions" | "hashtags" | "custom";
 const FIRST: [Action, string][] = [["rewrite", "Rewrite"], ["shorten", "Shorten"], ["expand", "Expand"]];
 const THEN: [Action, string][] = [["hook", "Sharpen hook"], ["grammar", "Fix grammar"]];
-const MORE: [Action, string][] = [["improve", "Improve it"], ["hooks", "Five openings"], ["captions", "Three captions"], ["hashtags", "Hashtags"]];
+const MORE: [Action, string][] = [["improve", "Make it clearer"], ["hooks", "Five openings"], ["captions", "Three captions"], ["hashtags", "Hashtags"]];
 export const TONES = ["Candid", "Warm", "Witty", "Formal", "Bold", "Educational"];
 
 /** The first line is the opening; the rest of the text stays. */
@@ -44,7 +44,7 @@ export function Assist({ text, platform, tones = TONES, end, onUse }: { text: st
   return (
     <>
       <div className="tools" role="group" aria-label="Writing help">
-        <span className="ai actions" style={{ gap: 6 }}><Icon name="spark" size={14} />AI</span>
+        {!blank && <span className="ai">Improve</span>}
         {blank ? <button type="button" className="btn ghost small" aria-expanded={asking} onClick={() => setAsking(!asking)}>Draft from an idea</button> : <>
           {FIRST.map(button)}
           <Menu className="btn ghost small" disabled={!!busy} label={<>{busy === "tone" ? "Working…" : "Tone"}<Icon name="down" size={14} /></>}>{tones.map((t) => <button key={t} type="button" className="opt" onClick={() => ask("tone", t)}>{t}</button>)}</Menu>

@@ -52,7 +52,7 @@ export async function runPublish(job: Job) {
     const kind = e instanceof PlatformError ? e.kind : e instanceof AppError ? "invalid" : "temporary";
     const known = e instanceof PlatformError || e instanceof AppError;
     if (!known) console.error(`[publish] ${v.id}`, e);
-    const message = known ? (e as Error).message : "Something went wrong while publishing.";
+    const message = known ? (e as Error).message : "WePosted hit an unexpected error while publishing this. Look at the channel first, then retry if the post isn't there.";
     if (e instanceof PlatformError && e.kind === "auth" && v.accountId) {
       const [a] = await db.select().from(schema.accounts).where(eq(schema.accounts.id, v.accountId));
       if (a) await markExpired(a);

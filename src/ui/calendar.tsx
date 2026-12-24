@@ -111,7 +111,7 @@ export function Calendar({ view, date, today, days, items, timezone, platform, p
         {/* On a phone seven columns don't fit, so the same posts are listed day by day. */}
         <div className="agenda">
           {agendaDays.map((d) => <section className="section" key={d}><h2>{dayName(d)}</h2><ul>{entries.filter((e) => e.day === d).map((e) => <li key={e.key}>{card({ ...e })}</li>)}</ul></section>)}
-          {!agendaDays.length && <div className="empty"><b>Nothing here yet</b><Link className="btn primary" href="/compose">Write a post</Link></div>}
+          {!agendaDays.length && <div className="empty"><b>Nothing scheduled in these days</b><p>Schedule a post and it shows up here.</p><Link className="btn primary" href="/compose">Write a post</Link></div>}
         </div>
         <p className="meta">Times are in {timezone.replaceAll("_", " ")}. Drag a scheduled post to another day, or open it to pick an exact time.</p>
       </div>

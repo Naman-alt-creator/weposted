@@ -11,7 +11,7 @@ export function errorResponse(e: unknown): Response {
   // Only reached outside publishing, for example while connecting an account.
   if (e instanceof PlatformError) return json({ error: { code: "platform", message: e.message } }, 502);
   console.error("[api]", e);
-  return json({ error: { code: "internal", message: "Something went wrong." } }, 500);
+  return json({ error: { code: "internal", message: "WePosted hit an unexpected error. Try again, and check the server's log if it keeps happening." } }, 500);
 }
 
 /** Match "/posts/{id}" against a path. Fixed segments win over placeholders. */

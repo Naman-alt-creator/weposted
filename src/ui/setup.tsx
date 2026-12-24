@@ -126,7 +126,7 @@ export function FirstPost({ accounts, platforms, workspace, brand }: { accounts:
         return <div className="section" key={v.id}><div className="between"><span className="actions"><Glyph id={p.id} name={p.name} size="s" /><b style={{ fontWeight: 500 }}>{p.name}</b></span><Link className="link" href={`/compose/${post.id}?version=${v.id}`}>Edit</Link></div>
           <Preview v={{ platform: p.id, platformName: p.name, body: f.body, content: v.content, files: v.media, account: v.account, folds: false, mediaFirst: f.media.min > 0, article: f.needsTitle && f.body === "single" }} under={<><span>{f.name}</span><span className="num">{words(v)}</span></>} /></div>;
       })}</div>
-      <p className="meta">Check the facts before it goes out. The AI only had your notes and your brand voice to work from.</p>
+      <p className="meta">Check the facts before it goes out. This was written from your notes and your brand voice, and nothing else.</p>
       <Foot><button type="button" className="btn" onClick={() => router.push(`/compose/${post.id}`)}>Save as draft</button>{accounts.length ? <button type="button" className="btn primary" onClick={() => setScheduling(true)}>Approve and schedule</button> : <Link className="btn primary" href="/channels">Connect a channel to publish it</Link>}</Foot>
       {scheduling && <Publish versions={post.versions} timezone={workspace.timezone} before={async () => {}} onClose={() => setScheduling(false)} onDone={async () => { router.push("/queue"); router.refresh(); }} />}
     </div>

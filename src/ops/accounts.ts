@@ -45,7 +45,7 @@ export const accountOps = [
   }),
   op({
     name: "accounts.sandbox", summary: "Add a pretend account that follows a platform's rules but publishes nothing. Development servers only.", scope: "account", method: "POST", path: "/accounts/sandbox",
-    input: z.object({ platform: z.string() }), run: async (ctx, i) => publicAccount(await addSandboxAccount(ctx.workspaceId, i.platform)),
+    input: z.object({ platform: z.string(), name: z.string().trim().min(1).max(60).optional().describe("The name to show on it") }), run: async (ctx, i) => publicAccount(await addSandboxAccount(ctx.workspaceId, i.platform, i.name)),
   }),
   op({
     name: "accounts.choices", summary: "List the live choices for a post setting on an account, such as its boards or categories.", scope: "read", method: "GET", path: "/accounts/{id}/choices/{setting}",

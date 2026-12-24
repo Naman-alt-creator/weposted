@@ -28,7 +28,7 @@ export function buildMcpServer(caller: Caller): McpServer {
         } catch (e) {
           const known = e instanceof AppError || e instanceof PlatformError;
           if (!known) console.error("[mcp]", o.name, e);
-          return { isError: true, content: [{ type: "text" as const, text: known ? e.message : "Something went wrong." }] };
+          return { isError: true, content: [{ type: "text" as const, text: known ? e.message : "WePosted hit an unexpected error. Check whether the change was made before trying again." }] };
         }
       },
     );

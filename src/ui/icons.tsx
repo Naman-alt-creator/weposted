@@ -8,7 +8,6 @@ const PATHS = {
   down: "M6 8l4 4 4-4",
   check: "M4.5 10.5l3.5 3.5 7.5-8",
   menu: "M4 6h12M4 10h12M4 14h12",
-  spark: "M10 3l1.7 5.3L17 10l-5.3 1.7L10 17l-1.7-5.3L3 10l5.3-1.7z",
 } as const;
 export type IconName = keyof typeof PATHS;
 

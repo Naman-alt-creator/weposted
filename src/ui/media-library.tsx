@@ -52,7 +52,7 @@ export function MediaLibrary({ files, summary, kind, folder, search, openId, tim
             <div className="shelf">{files.map((m) => (
               <button key={m.id} type="button" className="tile" aria-pressed={open === m.id} onClick={() => setOpen(open === m.id ? null : m.id)}>
                 <span className="shot">{m.kind === "image" ? <img src={m.url} alt={m.alt} loading="lazy" /> : m.kind === "video" ? <video src={m.url} muted preload="metadata" /> : "PDF"}</span>
-                <span><span className="clip" style={{ display: "block", fontSize: 13 }}>{m.name}</span><span className="meta">{m.kind === "video" ? "Video · " : ""}{facts(m)}</span></span>
+                <span><span className="clip" style={{ display: "block", fontSize: "var(--t-small)" }}>{m.name}</span><span className="meta">{m.kind === "video" ? "Video · " : ""}{facts(m)}</span></span>
               </button>
             ))}</div>
           ) : <div className="empty"><b>{search ? "No files match" : folder ? "This folder is empty" : "No files yet"}</b><p>{search ? "Try another word." : "Drop images, videos or PDFs here, or use Upload. They stay here to use again."}</p></div>}
@@ -78,10 +78,10 @@ function Details({ id, folders, timezone, onClose, onOpen }: { id: string; folde
       <div className="between" style={{ flexWrap: "nowrap" }}><h2 className="clip">{m.name}</h2><button type="button" className="btn icon ghost small" aria-label="Close" onClick={onClose}><Icon name="close" size={16} /></button></div>
       <div className="look">{m.kind === "image" ? <img src={m.url} alt={m.alt} /> : m.kind === "video" ? <video src={m.url} controls preload="metadata" /> : <a className="link" href={m.url} target="_blank">Open the PDF</a>}</div>
       <p className="meta">{[facts(m), size(m.bytes), `added ${date(m.createdAt, timezone)}`].filter(Boolean).join(" · ")}</p>
-      <div className="section" style={{ gap: 4, fontSize: 13 }}><h3>Fits</h3>
+      <div className="section" style={{ gap: 4, fontSize: "var(--t-small)" }}><h3>Fits</h3>
         {good.length > 0 && <p><span className="ok">✓</span> {good.map((f) => f.name).join(", ")}</p>}
         {m.fits.filter((f) => !f.fits).map((f) => <p key={f.platform}><span className="err">✕</span> {f.name}: <span className="muted">{f.reason}</span></p>)}</div>
-      <div className="section" style={{ gap: 4, fontSize: 13 }}><h3>Used in</h3>{m.usedIn.length ? m.usedIn.map((p) => <Link key={p.id} className="link clip" href={`/compose/${p.id}`}>{nameOf(p)}</Link>) : <p className="muted">No posts yet</p>}</div>
+      <div className="section" style={{ gap: 4, fontSize: "var(--t-small)" }}><h3>Used in</h3>{m.usedIn.length ? m.usedIn.map((p) => <Link key={p.id} className="link clip" href={`/compose/${p.id}`}>{nameOf(p)}</Link>) : <p className="muted">No posts yet</p>}</div>
       <div className="field"><label htmlFor="m-alt">Description</label><textarea id="m-alt" style={{ minHeight: 64 }} maxLength={1000} value={alt} onChange={(e) => setAlt(e.target.value)} onBlur={() => { if (alt !== m.alt) run("alt", async () => { await api("PATCH", `/media/${m.id}`, { alt }); setM({ ...m, alt }); toast("Saved."); }); }} /><span className="help">Read aloud to people who can&apos;t see it.</span></div>
       <div className="actions">
         <Link className="btn primary" href={`/compose?media=${m.id}`}>Use in post</Link>

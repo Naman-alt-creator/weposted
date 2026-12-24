@@ -23,7 +23,7 @@ if (devLoginEnabled) {
       id: "dev",
       name: "Dev user",
       credentials: {},
-      authorize: async () => ({ id: "dev", email: "dev@localhost", name: "Dev user" }),
+      authorize: async () => ({ id: "dev", email: "dev@localhost", name: process.env.AUTH_DEV_NAME || "Dev user" }),
     }),
   );
 }

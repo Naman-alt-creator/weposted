@@ -6,7 +6,7 @@ import { ConfirmButton, CopyButton, Dialog, useAction } from "./feedback";
 import { date } from "./format";
 import type { ApiKey } from "./types";
 
-const SCOPES = [["write", "Write", "Create and edit drafts, use the AI, upload files"], ["publish", "Publish", "Schedule and publish posts. Only for tools you trust to post for you"]] as const;
+const SCOPES = [["write", "Write", "Create and edit drafts, use writing help, upload files"], ["publish", "Publish", "Schedule and publish posts. Only for tools you trust to post for you"]] as const;
 
 export function Keys({ keys, timezone }: { keys: ApiKey[]; timezone: string }) {
   const [name, setName] = useState("");
