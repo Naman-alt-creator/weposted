@@ -9,7 +9,7 @@ export const REPO = "https://github.com/Naman-alt-creator/weposted";
 
 /** `changed` is the day the page really changed. Search engines stop believing a site that says everything changed today. tests/search.test.ts compares it with the page. */
 export const PAGES = {
-  "/": { name: "WePosted", title: "Your autonomous AI social media manager | WePosted", description: "From strategy to publishing, WePosted manages your social media for you. You approve every post before it goes out.", changed: "2026-12-25" },
+  "/": { name: "WePosted", title: "Your autonomous AI social media manager | WePosted", description: "From strategy to publishing, WePosted manages your social media for you. You approve every post before it goes out.", changed: "2026-12-26" },
   "/terms": { name: "Terms", title: "Terms of service | WePosted", description: "The terms for the WePosted we host: your account, your posts, payments and what isn't allowed. On your own server, only the AGPL-3.0 licence applies.", changed: "2026-12-25" },
   "/privacy": { name: "Privacy", title: "Privacy | WePosted", description: "What the WePosted we host keeps about you, who else handles it, how long we keep it and how to have it deleted.", changed: "2026-12-25" },
   "/refunds": { name: "Refunds", title: "Refunds and cancelling | WePosted", description: "Get a full refund within 7 days of your first WePosted payment. After that you can cancel any time and keep your plan until the paid month ends.", changed: "2026-12-25" },

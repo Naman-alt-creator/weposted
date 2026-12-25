@@ -1,7 +1,7 @@
 // What someone pastes about themselves: links, plain words, or both. Runs in the browser too, so it can answer while they type.
 
 // These show a sign-in page to anyone else, or ask apps not to read them. Reading one would describe the network instead of the person.
-const WALLED: Record<string, string> = { "linkedin.com": "LinkedIn", "x.com": "X", "twitter.com": "X", "instagram.com": "Instagram", "threads.net": "Threads", "threads.com": "Threads", "facebook.com": "Facebook", "tiktok.com": "TikTok" };
+export const WALLED: Record<string, string> = { "linkedin.com": "LinkedIn", "x.com": "X", "twitter.com": "X", "instagram.com": "Instagram", "threads.net": "Threads", "threads.com": "Threads", "facebook.com": "Facebook", "tiktok.com": "TikTok" };
 const hostOf = (link: string) => { try { return new URL(/^https?:/i.test(link) ? link : `https://${link}`).hostname.toLowerCase(); } catch { return ""; } };
 export const walled = (link: string) => { const host = hostOf(link.trim()); return Object.entries(WALLED).find(([d]) => host === d || host.endsWith(`.${d}`))?.[1]; };
 

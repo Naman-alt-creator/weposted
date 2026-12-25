@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PLATFORMS } from "@/platforms";
 import { publicPlan } from "@/core/billing";
+import { WALLED } from "@/core/links";
 import { PLANS } from "@/core/plans";
 import { includes } from "@/ui/plan-list";
 
@@ -48,6 +49,21 @@ describe("the landing page tells the truth", () => {
     expect(row).toContain(p.publishing === "assisted" ? "You paste it" : "WePosted posts it");
     const numbers = p.metrics.length ? p.metrics.join(", ") : "Not shared";
     expect(row.toLowerCase()).toContain(`>${numbers.toLowerCase()}</td>`);
+  });
+  it("has a setup prompt for every assistant it shows", () => {
+    const offered = [...landing.matchAll(/data-for="(\w+)"/g)].map((m) => m[1]);
+    const written = [...landing.match(/const prompts = \{\n([\s\S]*?)\n\};/)![1].matchAll(/^ {2}(\w+): /gm)].map((m) => m[1]);
+    expect(offered).toEqual(written);
+  });
+  it("shows every channel once at the top, by its real name, and counts them right", () => {
+    const [, count, list] = landing.match(/<div class="all" id="channels"><p>(\d+) channels[\s\S]*?<ul>(.*?)<\/ul>/)!;
+    const shown = [...list.matchAll(/platforms\/(\w+)\.svg"[^>]* alt="([^"]+)"/g)].map(([, id, name]) => `${id} ${name}`);
+    expect(Number(count)).toBe(PLATFORMS.length);
+    expect(shown.sort()).toEqual(PLATFORMS.map((p) => `${p.id} ${p.name}`).sort());
+  });
+  it("knows which networks keep profiles to themselves, like the app", () => {
+    expect(JSON.parse(landing.match(/const quiet = (\{.*?\});/)![1])).toEqual(WALLED);
+    for (const name of Object.values(WALLED)) expect(statSync(`public/platforms/${name.toLowerCase()}.svg`).size).toBeGreaterThan(0);
   });
   it.each(PLANS.map((p) => [p.id, p] as const))("has the real price and limits of %s", (id, p) => {
     const card = landing.match(new RegExp(`<li id="plan-${id}">.*`))![0];
