@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/core/site";
 import { Contact, Legal } from "@/ui/legal";
 
-export const metadata: Metadata = { title: "Refunds and cancelling" };
+export const metadata = pageMetadata("/refunds");
 export const dynamic = "force-dynamic";
 
 export default function Page() {

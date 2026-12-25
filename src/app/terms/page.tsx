@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/core/site";
 import { Contact, Legal } from "@/ui/legal";
 import { PLANS } from "@/core/plans";
 
-export const metadata: Metadata = { title: "Terms" };
+export const metadata = pageMetadata("/terms");
 export const dynamic = "force-dynamic"; // the support address is set on the server
 
 export default function Page() {

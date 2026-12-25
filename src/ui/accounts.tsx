@@ -85,8 +85,9 @@ function ChannelList({ accounts, platforms, sandbox, busy, start, startOwn, run,
           <section className="section" style={{ gap: 8 }} key={id}><h3>{label}</h3>
             <ul className="channels">{list.map((p) => {
               const mine = accounts.filter((a) => a.platform === p.id);
-              return <li key={p.id}><Glyph id={p.id} name={p.name} size="l" /><span className="grow"><span className="name">{p.name}</span><span className={mine.length ? "meta ok" : "meta"}>{mine.length ? "✓ Connected" : how(p)}</span></span>
-                {test(p)}{p.connect.ownApp && !p.connect.ownApp.needed && <button type="button" className="btn ghost small" disabled={!!busy} onClick={() => startOwn(p)}>Use your own app</button>}<button type="button" className="btn small" aria-label={`${mine.length ? "Add another" : "Connect"} ${p.name}`} disabled={!!busy} onClick={() => start(p)}>{busy === p.id ? "Opening…" : mine.length ? "Add" : "Connect"}</button></li>;
+              return <li key={p.id}><Glyph id={p.id} name={p.name} size="l" /><span className="grow"><span className="name">{p.name}</span><span className={mine.length ? "meta ok" : "meta"}>{mine.length ? "✓ Connected" : how(p)}</span>
+                {p.connect.ownApp && !p.connect.ownApp.needed && <button type="button" className="link quiet" disabled={!!busy} onClick={() => startOwn(p)}>Use your own app</button>}</span>
+                {test(p)}<button type="button" className="btn small" aria-label={`${mine.length ? "Add another" : "Connect"} ${p.name}`} disabled={!!busy} onClick={() => start(p)}>{busy === p.id ? "Opening…" : mine.length ? "Add" : "Connect"}</button></li>;
             })}</ul></section>
         );
       })}

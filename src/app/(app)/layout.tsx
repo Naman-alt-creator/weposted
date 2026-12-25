@@ -1,4 +1,5 @@
 import { signOut } from "@/auth";
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { accessOf, assertTeam, billingOn } from "@/core/plans";
@@ -6,6 +7,8 @@ import { load, viewer } from "@/server/page";
 import { Chat } from "@/ui/chat";
 import { Sidebar } from "@/ui/nav";
 import type { AgentRow, Brand, BrandRow, Counts, Notice, Workspace } from "@/ui/types";
+
+export const metadata: Metadata = { robots: { index: false } };
 
 /** `modal` is the window a post is written in. It opens over whatever page someone is on (see @modal). */
 export default async function AppLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {

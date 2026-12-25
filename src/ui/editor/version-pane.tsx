@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { api, ApiError, messageOf } from "../api";
 import { ConfirmButton, CopyButton, useAction, useToast } from "../feedback";
 import { needsPerson, plural, when } from "../format";
@@ -7,7 +7,7 @@ import type { Account, PlatformInfo, Version } from "../types";
 import { Assist } from "./assist";
 import { SAVE_TEXT, useAutosave } from "./autosave";
 import { MediaPicker, type File_ } from "./media";
-import { Preview } from "./preview";
+import { Composer } from "./composer";
 import { Said } from "../team";
 import { useBeforeClose } from "../window";
 import { SettingsForm } from "./settings-form";
@@ -25,7 +25,7 @@ function changes(v: Version, original: string, format: { name: string; body: str
   return `${said[0].toUpperCase()}${said.slice(1)}.${v.edited ? " Includes your own edits." : ""}`;
 }
 
-export function VersionPane({ v, original, platform, accounts, timezone, rewriting, again, flushRef, onSaved, onDeleted }: { v: Version; original: string; platform: PlatformInfo; accounts: Account[]; timezone: string; rewriting: boolean; /** The button that has the agent write it again. */ again?: React.ReactNode; flushRef: RefObject<() => Promise<void>>; onSaved: (v: Version) => void; onDeleted: () => void }) {
+export function VersionPane({ v, original, platform, accounts, timezone, rewriting, again, flushRef, onSaved, onDeleted, onSchedule }: { v: Version; /** Opens the dialog that picks when this version goes out. */ onSchedule: () => void; original: string; platform: PlatformInfo; accounts: Account[]; timezone: string; rewriting: boolean; /** The button that has the agent write it again. */ again?: React.ReactNode; flushRef: RefObject<() => Promise<void>>; onSaved: (v: Version) => void; onDeleted: () => void }) {
   const [content, setContent] = useState(v.content);
   const [formatId, setFormatId] = useState(v.format);
   const [files, setFiles] = useState<File_[]>(v.media);
@@ -35,6 +35,7 @@ export function VersionPane({ v, original, platform, accounts, timezone, rewriti
   const [held, setHeld] = useState<Patch>({});
   const [link, setLink] = useState("");
   const [editing, setEditing] = useState(false);
+  const form = useRef<HTMLDivElement>(null);
   const { busy, run } = useAction();
   const toast = useToast();
   const save = useAutosave<Patch>(async (patch) => onSaved(await api<Version>("PATCH", `/versions/${v.id}`, patch)));
@@ -68,6 +69,8 @@ export function VersionPane({ v, original, platform, accounts, timezone, rewriti
   const account = accounts.find((a) => a.id === accountId);
   const finished = [content.title, thread ? parts.join("\n\n") : content.text].filter(Boolean).join("\n\n");
 
+  // Clicking the words in the composer opens the editor with the cursor in the text.
+  const open = () => { if (window.getSelection()?.toString()) return; setEditing(true); requestAnimationFrame(() => { const t = form.current?.querySelector("textarea"); t?.focus(); t?.setSelectionRange(t.value.length, t.value.length); }); };
   const counts = v.lengths;
   const total = thread ? plural(parts.length, "post") : counts[0] ? `${counts[0].length.toLocaleString("en-US")} / ${counts[0].max.toLocaleString("en-US")}` : "";
   return (
@@ -87,12 +90,13 @@ export function VersionPane({ v, original, platform, accounts, timezone, rewriti
             <form className="inline" onSubmit={(e) => { e.preventDefault(); act("done", "published", link ? { url: link } : {}); }}><input aria-label="Link to the published post" type="url" pattern="https://.*" title="A link starting with https://" value={link} placeholder="Link to it (optional)" onChange={(e) => setLink(e.target.value)} /><button className="btn primary" disabled={!!busy}>I published it</button></form></div>
         )}
 
-        <Preview v={{ platform: v.platform, platformName: platform.name, body: format.body, content, files, comment: v.firstComment, account: v.account && account ? { ...v.account, ...account } : v.account, folds: max > 500, mediaFirst: format.media.min > 0, article: format.needsTitle && format.body === "single" }}
-          under={<><span>{v.scheduledAt && v.status === "scheduled" ? when(v.scheduledAt, timezone) : format.name}</span><span className="num">{total}</span></>} />
+        <Composer v={{ platform: v.platform, platformName: platform.name, format: format.id, settings, body: format.body, content, files, comment: v.firstComment, account: v.account && account ? { ...v.account, ...account } : v.account, titled: format.needsTitle || format.body === "outline" || format.media.min > 0 }}
+          length={thread ? undefined : counts[0]} onEdit={locked ? undefined : open} onPost={!locked && (v.status === "draft" || holds) ? onSchedule : undefined} />
+        <p className="between meta"><span>{platform.formats.length > 1 ? format.name : ""}</span><span className="num">{total}</span></p>
         <Said v={v} />
         {!locked && v.issues.length > 0 && <ul className="issues" aria-label="Checks">{v.issues.map((i, n) => <li key={n} className={i.level === "block" ? "err" : "warn"}>{i.level === "block" ? "Fix first: " : "Check: "}{i.message}</li>)}</ul>}
         {!editing && <p className="meta">{changes({ ...v, content }, original, format)}</p>}
-        {editing && <div className="card" style={{ padding: 16 }}>
+        {editing && <div className="card" ref={form} style={{ padding: 16 }}>
         {(platform.formats.length > 1 || accounts.length > 1) && (
           <div className="pair">
             {platform.formats.length > 1 && <div className="field"><label htmlFor="format">Format</label><select id="format" disabled={locked} value={formatId} onChange={(e) => pickFormat(e.target.value)}>{platform.formats.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></div>}

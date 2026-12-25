@@ -12,7 +12,7 @@ import { CheckStep, LinkStep, StartWeek } from "@/ui/setup";
 import { Trail } from "@/ui/trail";
 import type { Account, Platforms, Strategy } from "@/ui/types";
 
-export const metadata: Metadata = { title: "Set up" };
+export const metadata: Metadata = { title: "Set up", robots: { index: false } };
 
 const STEPS = {
   link: { n: 2, title: "Paste a link that says who you are", text: "Your website, a profile, a GitHub page, a blog. WePosted reads it and works out who you're for, how you sound and what to post about." },

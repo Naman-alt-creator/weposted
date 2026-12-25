@@ -3,9 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WePosted: your autonomous AI social media manager</title>
+<title>Your autonomous AI social media manager | WePosted</title>
 <meta name="description" content="From strategy to publishing, WePosted manages your social media for you. You approve every post before it goes out.">
 <!-- The public front page. next.config.ts shows it at "/" to people who aren't signed in. -->
+<link rel="canonical" href="https://weposted.app/">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="WePosted">
+<meta property="og:url" content="https://weposted.app/">
+<meta property="og:title" content="Your autonomous AI social media manager | WePosted">
+<meta property="og:description" content="From strategy to publishing, WePosted manages your social media for you. You approve every post before it goes out.">
+<meta property="og:image" content="https://weposted.app/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="WePosted: a post written for LinkedIn, next to the words Your autonomous AI social media manager.">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://weposted.app/#organization","name":"WePosted","url":"https://weposted.app/","logo":"https://weposted.app/logo.png","sameAs":["https://github.com/Naman-alt-creator/weposted"]},{"@type":"WebSite","@id":"https://weposted.app/#website","url":"https://weposted.app/","name":"WePosted","inLanguage":"en","publisher":{"@id":"https://weposted.app/#organization"}},{"@type":"WebPage","@id":"https://weposted.app/#webpage","url":"https://weposted.app/","name":"Your autonomous AI social media manager | WePosted","description":"From strategy to publishing, WePosted manages your social media for you. You approve every post before it goes out.","isPartOf":{"@id":"https://weposted.app/#website"},"about":{"@id":"https://weposted.app/#service"}},{"@type":"Service","@id":"https://weposted.app/#service","name":"WePosted","serviceType":"Social media management","description":"From strategy to publishing, WePosted manages your social media for you. You approve every post before it goes out.","provider":{"@id":"https://weposted.app/#organization"},"offers":[{"@type":"Offer","name":"Self-hosted","price":"0","priceCurrency":"USD","url":"https://weposted.app/#pricing"},{"@type":"Offer","name":"Starter","price":"39","priceCurrency":"USD","url":"https://weposted.app/#pricing"},{"@type":"Offer","name":"Pro","price":"79","priceCurrency":"USD","url":"https://weposted.app/#pricing"},{"@type":"Offer","name":"Agency","price":"149","priceCurrency":"USD","url":"https://weposted.app/#pricing"}]}]}</script>
 <meta name="theme-color" content="#F7F6F3">
 <script src="/theme.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -168,7 +183,7 @@ thead{display:none}tr{display:grid;gap:8px;padding:20px 0;border-top:1px solid v
   </form>
   <p class="note" id="link-note">Any public link works: your site, a GitHub page, a blog. WePosted reads it to learn what you do and how you sound. Nothing gets posted.</p>
  </div>
- <figure class="player" id="demo" data-steps='[{"label":"One post, and the LinkedIn version beside it"},{"label":"The X version, as a thread","at":[59.5,19.5]},{"label":"The Threads version","at":[64.4,19.5]},{"label":"The Bluesky version","at":[70.8,19.5]},{"label":"The Mastodon version","at":[77.5,19.5]},{"label":"Check what goes out","at":[84.8,84]},{"label":"Pick a time","at":[47.5,61.5]},{"label":"All five scheduled","at":[61,77.8]},{"label":"On the calendar","at":[9.9,56.9]}]'>
+ <figure class="player" id="demo" data-steps='[{"label":"One post, and the LinkedIn version beside it"},{"label":"The X version, as a thread","at":[59.5,19.5]},{"label":"The Threads version","at":[64.4,19.5]},{"label":"The Bluesky version","at":[70.8,19.5]},{"label":"The Mastodon version","at":[77.5,19.5]},{"label":"Check what goes out","at":[84.8,96.7]},{"label":"Pick a time","at":[47.5,61.5]},{"label":"All five scheduled","at":[61,77.8]},{"label":"On the calendar","at":[9.9,56.9]}]'>
   <div class="screen"><picture><source media="(max-width:700px)" srcset="/demo/phone-0.webp" width="390" height="640"><img src="/demo/step-0.webp" width="1360" height="850" alt="The post window in WePosted: our launch post on the left, and its LinkedIn version on the right"></picture></div>
   <figcaption><button type="button" class="arrow" id="play" aria-label="Play the demo" hidden></button><button type="button" class="arrow" id="back" aria-label="Previous step" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><button type="button" class="arrow" id="on" aria-label="Next step" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button><span id="step">One post, and the LinkedIn version beside it</span><small>The real app, with our launch post and test accounts</small></figcaption>
  </figure>
@@ -402,7 +417,11 @@ new MutationObserver(() => { if (steps) { load(); tick(); } }).observe(document.
 // Page speed, measured by Vercel. Only the bare address is sent. On any other server the file isn't there and nothing happens.
 window.si = (...a) => (window.siq = window.siq || []).push(a);
 si("beforeSend", (e) => ({ ...e, url: e.url.split(/[?#]/)[0] }));
+// Visits, counted by Vercel without cookies.
+window.va = (...a) => (window.vaq = window.vaq || []).push(a);
+va("beforeSend", (e) => ({ ...e, url: e.url.split(/[?#]/)[0] }));
 </script>
 <script defer src="/_vercel/speed-insights/script.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

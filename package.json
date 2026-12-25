@@ -16,6 +16,7 @@
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate-cli.ts",
     "billing:setup": "tsx --env-file-if-exists=.env scripts/billing-setup.ts",
     "margins": "tsx --env-file-if-exists=.env scripts/margins.ts",
+    "indexnow": "tsx scripts/indexnow.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "cli": "node cli/weposted.mjs"
@@ -24,6 +25,7 @@
     "@anthropic-ai/sdk": "^1.22.0",
     "@electric-sql/pglite": "^0.6.3",
     "@modelcontextprotocol/server": "^2.6.0",
+    "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^3.0.1",
     "@vercel/queue": "^0.12.1",
     "@vercel/speed-insights": "^2.1.1",

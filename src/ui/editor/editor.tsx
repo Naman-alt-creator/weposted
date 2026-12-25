@@ -14,7 +14,7 @@ import type { Account, Media, PlatformInfo, Post, PostingSet, Version, Workspace
 import { Assist } from "./assist";
 import { SAVE_TEXT, useAutosave } from "./autosave";
 import { MediaPicker } from "./media";
-import { Preview } from "./preview";
+import { Composer } from "./composer";
 import { Publish } from "./publish";
 import { VersionPane } from "./version-pane";
 
@@ -44,7 +44,7 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
   const [writing, setWriting] = useState<string[]>([]);
   const [kept, setKept] = useState<Adapted["skipped"]>([]);
   const [rounds, setRounds] = useState<Record<string, number>>({}); // redraws a version whose text was replaced
-  const [scheduling, setScheduling] = useState(false);
+  const [scheduling, setScheduling] = useState<boolean | string>(false); // true for every version, or the ID of one
   const { busy, run } = useAction();
   const toast = useToast();
   const router = useRouter();
@@ -170,12 +170,12 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
           {version && info(version.platform) ? (
             <>
               {version.outdated && version.status === "draft" && <p className="meta warn">Your post changed after this was written.</p>}
-              <VersionPane key={`${version.id}-${rounds[version.id] ?? 0}-${version.status}`} original={body} rewriting={writing.includes(version.platform)} again={rewrite} flushRef={flushPane} v={version} platform={info(version.platform)!} accounts={accounts.filter((a) => a.platform === version.platform)} timezone={workspace.timezone} onSaved={(v) => put([v])} onDeleted={() => { setVersions((l) => l.filter((v) => v.id !== version.id)); if (versions.filter((v) => v.platform === version.platform).length === 1) setTargets((t) => t.filter((x) => x !== version.platform)); }} />
+              <VersionPane key={`${version.id}-${rounds[version.id] ?? 0}-${version.status}`} original={body} rewriting={writing.includes(version.platform)} again={rewrite} flushRef={flushPane} onSchedule={() => setScheduling(version.id)} v={version} platform={info(version.platform)!} accounts={accounts.filter((a) => a.platform === version.platform)} timezone={workspace.timezone} onSaved={(v) => put([v])} onDeleted={() => { setVersions((l) => l.filter((v) => v.id !== version.id)); if (versions.filter((v) => v.platform === version.platform).length === 1) setTargets((t) => t.filter((x) => x !== version.platform)); }} />
               {spare && <p className="meta">Also posting as {spare.handle}? <button className="link" disabled={!!busy} onClick={() => addVersion(version.platform, spare.id)}>Add a version for that account</button></p>}
             </>
           ) : current && (
             <>
-              <Preview v={{ platform: current.platform, platformName: info(current.platform)!.name, body: "single", content: { title: "", text: body, parts: [] }, files, account: accounts.find((a) => a.platform === current.platform) ?? null, folds: false, mediaFirst: false, article: false }} />
+              <Composer v={{ platform: current.platform, platformName: info(current.platform)!.name, format: info(current.platform)!.formats[0].id, body: "single", content: { title, text: body, parts: [] }, files, account: accounts.find((a) => a.platform === current.platform) ?? null, titled: false }} />
               {writing.includes(current.platform) ? <p role="status">The {info(current.platform)?.name} agent is writing…</p>
                 : <div className="between"><span className="meta">This is your own text.</span><button type="button" className="btn small" disabled={!!busy || !body.trim()} onClick={() => adapt([current.platform])}>Have the {info(current.platform)?.name} agent write it</button></div>}
             </>
@@ -190,7 +190,7 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
           : !adapted ? <button type="button" className="btn primary" disabled={!!busy || !body.trim() || !chosen.length} onClick={() => adapt(chosen)}>{writing.length ? `Writing ${plural(writing.length, "version")}…` : chosen.length > 1 ? `Write for ${chosen.length} channels` : `Write for ${agents[0] ?? "your channel"}`}</button>
             : (waiting.length > 0 || missing.length > 0) && <button type="button" className={`btn${timed ? "" : " primary"}`} disabled={!!busy || !body.trim()} onClick={schedule}>{writing.length ? `Writing ${plural(writing.length, "version")}…` : timed ? "Change the time" : "Schedule"}</button>}
       </footer>
-      {scheduling && waiting.length > 0 && <Publish versions={tabs.flatMap((t) => (t.v ? [t.v] : []))} timezone={workspace.timezone} on={on} timing={set?.timing} before={() => flushPane.current()} onClose={() => setScheduling(false)} onDone={async (all) => { await refresh(); if (all) close(); else router.refresh(); }} />}
+      {scheduling && waiting.length > 0 && <Publish versions={tabs.flatMap((t) => (t.v && (scheduling === true || scheduling === t.v.id) ? [t.v] : []))} timezone={workspace.timezone} on={on} timing={set?.timing} before={() => flushPane.current()} onClose={() => setScheduling(false)} onDone={async (all) => { await refresh(); if (all && scheduling === true) close(); else router.refresh(); }} />}
     </>
   );
 }

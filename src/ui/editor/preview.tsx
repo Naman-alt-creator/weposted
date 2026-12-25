@@ -3,17 +3,17 @@ import { Fragment, useState, type ReactNode } from "react";
 import type { Version } from "../types";
 import type { File_ } from "./media";
 
-type Shown = { platform: string; platformName: string; body: "single" | "thread" | "outline"; content: Version["content"]; files: File_[]; account: Version["account"]; article: boolean; folds: boolean; mediaFirst: boolean; comment?: string };
+export type Shown = { platform: string; platformName: string; body: "single" | "thread" | "outline"; content: Version["content"]; files: File_[]; account: Version["account"]; article: boolean; folds: boolean; mediaFirst: boolean; comment?: string };
 
 /** Links, mentions and hashtags stand out the way they do on the platforms. Only our own elements are made, never HTML from the text. */
 const rich = (text: string): ReactNode[] => text.split(/(https?:\/\/\S+|[@#][\p{L}\p{N}_.]*[\p{L}\p{N}_])/gu).map((t, i) => (i % 2 ? <span key={i} style={{ textDecoration: "underline", textDecorationColor: "var(--border)", textUnderlineOffset: 3 }}>{t}</span> : t));
 
-function Shots({ files }: { files: File_[] }) {
+export function Shots({ files }: { files: File_[] }) {
   if (!files.length) return null;
   return <div className={`shots${files.length > 1 ? " many" : ""}`}>{files.map((m) => (m.kind === "image" ? <img key={m.id} src={m.url} alt={m.alt} loading="lazy" /> : m.kind === "video" ? <video key={m.id} src={m.url} controls preload="metadata" /> : <p key={m.id} className="file">PDF carousel</p>))}</div>;
 }
 
-function Face({ account, name }: { account: Shown["account"]; name: string }) {
+export function Face({ account, name }: { account: Shown["account"]; name: string }) {
   const [broken, setBroken] = useState(false);
   return account?.avatar && !broken ? <img className="face" src={account.avatar} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} /> : <span className="face" aria-hidden>{name.slice(0, 1).toUpperCase()}</span>;
 }
@@ -31,7 +31,7 @@ const inline = (text: string): ReactNode[] => text.split(/(\*\*[^*]+\*\*|\*[^*]+
   return link ? <a key={i} className="link" href={link[2]} target="_blank" rel="noreferrer">{link[1]}</a> : t.startsWith("**") ? <strong key={i}>{t.slice(2, -2)}</strong> : <em key={i}>{t.slice(1, -1)}</em>;
 });
 /** Enough Markdown to judge an article: headings, lists, quotes, bold, italic and links. */
-function Markdown({ text }: { text: string }) {
+export function Markdown({ text }: { text: string }) {
   return <>{text.split(/\n{2,}/).map((block, i) => {
     const lines = block.trim().split("\n");
     if (/^#{1,6}\s/.test(block)) return <Fragment key={i}><h4>{inline(lines[0].replace(/^#+\s*/, ""))}</h4>{lines.length > 1 && <p>{inline(lines.slice(1).join("\n"))}</p>}</Fragment>;

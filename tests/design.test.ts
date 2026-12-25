@@ -61,8 +61,13 @@ describe("the landing page tells the truth", () => {
     const page = plain(text);
     for (const v of [POST.body, ...Object.values(VERSIONS as Record<string, { text: string; parts?: string[] }>).flatMap((x) => x.parts ?? [x.text])]) expect(page).toContain(plain(v));
   });
-  it("sends Speed Insights the bare address only", () => {
-    for (const s of [landing, read("src/ui/speed.tsx")]) expect(s).toContain("url: e.url.split(/[?#]/)[0]");
+  it("sends Vercel the bare address only, and counts visits only on public pages", async () => {
+    for (const s of ["si", "va"]) expect(landing).toContain(`${s}("beforeSend", (e) => ({ ...e, url: e.url.split(/[?#]/)[0] }));`);
+    const { bare, COUNTED, counted } = await import("@/ui/speed"), { PAGES } = await import("@/core/site"), at = (p: string) => `https://weposted.app${p}`;
+    expect([at("/home?idea=secret#x"), at("/approve/code123"), at("/join/code123?a")].map(bare)).toEqual([at("/home"), at("/approve"), at("/join")]);
+    expect(COUNTED).toEqual(expect.arrayContaining(Object.keys(PAGES)));
+    expect(counted({ url: at("/terms?x=1") })).toEqual({ url: at("/terms") });
+    for (const p of ["/home", "/approve/code123", "/compose/1"]) expect(counted({ url: at(p) })).toBeNull();
   });
   it("only links to places that exist on the page", () => {
     for (const [, id] of landing.matchAll(/href="#([^"]+)"/g)) expect(landing, id).toContain(`id="${id}"`);
@@ -118,7 +123,8 @@ describe("the two themes", () => {
   });
 
   it("only uses names that exist", () => {
-    for (const sheet of [css, style]) for (const [, name] of sheet.matchAll(/var\(--([a-z0-9-]+)\)/g)) if (!["font-inter", "i"].includes(name)) expect(sheet, name).toContain(`--${name}:`);
+    const looks = read("src/ui/editor/looks.ts"); // the composers get each network's colours from here
+    for (const sheet of [css, style]) for (const [, name] of sheet.matchAll(/var\(--([a-z0-9-]+)\)/g)) if (name.startsWith("c-")) expect(looks, name).toContain(`"--${name}":`); else if (!["font-inter", "i"].includes(name)) expect(sheet, name).toContain(`--${name}:`);
     for (const f of files("src").filter((f) => f.endsWith(".tsx"))) for (const [, name] of read(f).matchAll(/var\(--([a-z0-9-]+)\)/g)) expect(css, `${name} in ${f}`).toContain(`--${name}:`);
   });
 

@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/core/site";
 import { Contact, Legal } from "@/ui/legal";
 
-export const metadata: Metadata = { title: "Privacy" };
+export const metadata = pageMetadata("/privacy");
 export const dynamic = "force-dynamic";
 
 export default function Page() {
@@ -20,7 +20,7 @@ export default function Page() {
         <li><b>OpenAI or Anthropic</b> get your posts, their results, your strategy, what you ask in the chat and the public pages we read, so they can write and answer for you.</li>
         <li><b>The networks you connect</b> get the posts you approve.</li>
         <li><b>Dodo Payments</b> handles payments, tax and invoices.</li>
-        <li><b>Vercel</b> runs the app and stores files, and measures how fast pages load. <b>Supabase</b> stores the database. Both may do so outside your country.</li>
+        <li><b>Vercel</b> runs the app and stores files, measures how fast pages load and counts visits to our public pages, without cookies. <b>Supabase</b> stores the database. Both may do so outside your country.</li>
         <li><b>Google</b> signs you in and serves the font on our front page.</li>
       </ul></section>
       <section><h2>Information from Google</h2><p>If you connect YouTube or a Google Business Profile, we use that access only to publish what you approve and show its results. Our use of information from Google APIs follows the <a className="link" href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use rules. You can remove access in your <a className="link" href="https://myaccount.google.com/permissions">Google account</a>. YouTube&apos;s <a className="link" href="https://www.youtube.com/t/terms">terms</a> and Google&apos;s <a className="link" href="https://policies.google.com/privacy">privacy policy</a> apply there too.</p></section>

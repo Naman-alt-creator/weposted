@@ -7,7 +7,7 @@ import { Mark } from "@/ui/icons";
 import { KeepIdea } from "@/ui/keep-idea";
 import { Trail } from "@/ui/trail";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Sign in", robots: { index: false } };
 
 export default async function SignIn({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   if (await currentUser()) redirect("/home");

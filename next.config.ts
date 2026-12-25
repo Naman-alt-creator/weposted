@@ -5,11 +5,18 @@ const config: NextConfig = {
   outputFileTracingIncludes: { "/**": ["./migrations/*.sql"] }, // read from disk at startup
   // "/" is always the public page (public/landing.html). The app starts at /home.
   rewrites: async () => ({ beforeFiles: [{ source: "/", destination: "/landing.html" }], afterFiles: [], fallback: [] }),
-  // Addresses from before the redesign, which people may have bookmarked.
   redirects: async () => [
-    ["/create", "/compose"], ["/create/:id", "/compose/:id"], ["/settings/voice", "/settings/brand-voice"],
-    ["/settings/preferences", "/settings/workspace"], ["/settings/keys", "/settings/developer"],
-  ].map(([source, destination]) => ({ source, destination, permanent: false })),
+    // The public pages have one address, on weposted.app. The app itself still opens at the first one, for people signed in there.
+    ...["/", "/terms", "/privacy", "/refunds"].map((page) => ({ source: page, has: [{ type: "host" as const, value: "weposted.vercel.app" }], destination: `https://weposted.app${page}`, permanent: true })),
+    { source: "/landing.html", destination: "/", permanent: true },
+    // Addresses from before the redesign, which people may have bookmarked.
+    ...[
+      ["/create", "/compose"], ["/create/:id", "/compose/:id"], ["/settings/voice", "/settings/brand-voice"],
+      ["/settings/preferences", "/settings/workspace"], ["/settings/keys", "/settings/developer"],
+    ].map(([source, destination]) => ({ source, destination, permanent: false })),
+  ],
+  // Always put a page's title and its one true address in the first piece of HTML. Next.js can send slow ones later, and not every robot waits for them.
+  htmlLimitedBots: /.*/,
   // PGlite ships WebAssembly and must be loaded by Node, not bundled.
   serverExternalPackages: ["@electric-sql/pglite"],
 };

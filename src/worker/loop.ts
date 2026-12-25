@@ -6,6 +6,7 @@ import { claimJob, enqueue, finishJob, heartbeat, type Job } from "@/core/jobs";
 import { runLearn, sweepEdits } from "@/core/learn";
 import { runPublish } from "@/core/publish";
 import { releaseDue } from "@/core/schedule";
+import { announceChanges } from "@/core/site";
 import { tellSummaries } from "@/core/summary";
 import { planAhead, runPlanWeek, runWritePost } from "@/core/week";
 
@@ -42,6 +43,7 @@ export async function hourly() {
   await sweepEdits();
   await planAhead();
   await tellSummaries();
+  await announceChanges();
 }
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
