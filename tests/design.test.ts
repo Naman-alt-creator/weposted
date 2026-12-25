@@ -24,6 +24,12 @@ describe("text sizes", () => {
   });
 });
 
+it("closes the post window on every other page", () => {
+  const APP = path.join("src", "app", "(app)"), MODAL = path.join(APP, "@modal");
+  const pages = (dir: string) => files(dir).filter((f) => path.basename(f) === "page.tsx").map((f) => path.relative(dir, f)).filter((f) => !/^(@modal|compose|\(\.\)compose)/.test(f)).sort();
+  expect(pages(MODAL), "add src/app/(app)/@modal/<page>/page.tsx, like the ones there").toEqual(pages(APP));
+});
+
 describe("the landing page tells the truth", () => {
   it("has no made-up company and no AI badges", () => {
     for (const file of [...files("src"), "public/landing.html"]) expect(read(file), file).not.toMatch(/northwind|✦|✨/i);

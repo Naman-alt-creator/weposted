@@ -14,6 +14,10 @@ export const producthunt: Platform = {
   ],
   titleRequired: ["discussion", "launch"],
   mediaRules: { imageMimes: ["image/jpeg", "image/png", "image/gif", "image/webp"], videoMimes: [], maxImageBytes: 10_000_000, maxVideoBytes: 0 },
+  advice: [
+    { text: "The tagline says exactly what the product does in 60 characters, without hype.", from: "https://help.producthunt.com/en/articles/17834537-4-build-your-product-page" },
+    { text: "The maker's comment covers why you built it, what it does and what is different about it.", from: "https://help.producthunt.com/en/articles/17834537-4-build-your-product-page" },
+  ],
   brief: `Product Hunt, read by makers and people who try new products.
 Format "discussion", the usual one: a forum thread of 60-150 words around one question or lesson from building. The title is the question.
 Format "launch", only when the original announces a new product or a major version: the title is the tagline, under 60 characters, saying what the product does without adjectives. The text is the maker's first comment: who you are, why you built it, what it does today, what is missing, and what feedback you want. Never ask for upvotes: it is against the rules.`,

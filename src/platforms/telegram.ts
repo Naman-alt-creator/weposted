@@ -49,6 +49,10 @@ export const telegram: Platform = {
   mediaRules: {
     imageMimes: ["image/jpeg", "image/png", "image/webp", "image/gif"], videoMimes: ["video/mp4"], maxImageBytes: 30_000_000, maxVideoBytes: 50_000_000, gifAlone: true,
   },
+  advice: [
+    { text: "Everyone who follows the channel gets a notification, so send only what is worth one." },
+    { text: "The first line shows in that notification. Put the news there." },
+  ],
   brief: `A message in the person's Telegram channel, read on a phone. Hard limit 4,096 characters, best under 150 words, or under 1,000 characters with a picture so it fits in the caption.
 The first line says the news. Short paragraphs with blank lines between them, and the link on its own line at the end. Plain text only: Markdown is not converted. At most 2 hashtags, or none.`,
   metrics: [], // bots can't see views

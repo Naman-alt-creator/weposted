@@ -5,43 +5,53 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { Dialog, useAction } from "./feedback";
 import { date } from "./format";
-import { Glyph, Icon } from "./icons";
+import { Glyph, Icon, type IconName } from "./icons";
 import { Menu } from "./menu";
-import type { Account, BrandRow, Counts, Notice } from "./types";
+import type { AgentRow, BrandRow, Counts, Notice } from "./types";
 
-type Props = { brands: BrandRow[]; workspace: string; timezone: string; user: string; counts: Counts; accounts: (Pick<Account, "id" | "platform" | "handle" | "status"> & { platformName: string })[]; unread: number; notices: Notice[]; signOut: () => Promise<void> };
+type Props = { brands: BrandRow[]; workspace: string; website: string | null; timezone: string; user: string; plan: string; counts: Counts; agents: AgentRow[]; unread: number; notices: Notice[]; signOut: () => Promise<void> };
+const CONTEXT = [["/strategy", "Strategy"], ["/settings/brand-voice", "Brand voice"], ["/settings/pillars", "Content pillars"], ["/settings/signatures", "Signatures"]] as const;
+const LIBRARY = [["/drafts", "Drafts"], ["/media", "Media"], ["/templates", "Templates"]] as const;
 
-export function Sidebar({ brands, workspace, timezone, user, counts, accounts, unread, notices, signOut }: Props) {
+export function Sidebar({ brands, workspace, website, timezone, user, plan, counts, agents, unread, notices, signOut }: Props) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
-  const item = (href: string, label: string, count?: number) => (
-    <Link className="item" href={href} aria-current={path === href || path.startsWith(`${href}/`) ? "page" : undefined}>{label}{count ? <span className="meta num">{count}</span> : null}</Link>
+  const here = (href: string) => (path === href || (href !== "/" && path.startsWith(`${href}/`)) ? "page" as const : undefined);
+  const item = (href: string, label: string, icon: IconName | null, count?: number) => (
+    <Link key={href} className="item" href={href} aria-current={here(href)}>{icon && <Icon name={icon} size={16} />}<span className="grow">{label}</span>{count ? <span className="meta num">{count}</span> : null}</Link>
+  );
+  const group = (label: string, icon: IconName, links: readonly (readonly [string, string])[], unfolded: boolean) => (
+    <details open={unfolded || links.some(([href]) => here(href))}><summary className="item"><Icon name={icon} size={16} /><span className="grow">{label}</span><Icon name="down" size={14} /></summary>
+      <div className="sub">{links.map(([href, name]) => item(href, name, null, href === "/drafts" ? counts.drafts : undefined))}</div></details>
   );
   return (
     <aside className={`side${open ? " open" : ""}`}>
       <div className="side-in">
         <div className="first">
-          <Brands brands={brands} name={workspace} />
+          <div className="brand-card">
+            <Brands brands={brands} name={workspace} website={website} />
+            <nav className="seg" aria-label="Overview"><Link href="/" aria-current={here("/")}>Home</Link><Link href="/analytics" aria-current={here("/analytics")}>Analytics</Link></nav>
+          </div>
           <button type="button" className="btn icon menu-btn" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"} /></button>
         </div>
-        {/* A new post always starts on an empty page, also when one was just begun at this address. */}
-        <Link className="btn primary" href="/compose" onClick={(e) => { if (path.startsWith("/compose") && !e.metaKey && !e.ctrlKey) { e.preventDefault(); location.assign("/compose"); } }}><Icon name="plus" size={16} />New post</Link>
+        <Link className="btn primary" href="/compose"><Icon name="plus" size={16} />New post</Link>
         <div className="rest">
           <nav aria-label="Main">
-            {item("/compose", "Compose")}{item("/strategy", "Strategy")}{item("/week", "Week")}{item("/calendar", "Calendar")}{item("/queue", "Queue", counts.scheduled)}{item("/drafts", "Drafts", counts.drafts)}{item("/media", "Media")}{item("/templates", "Templates")}{item("/analytics", "Analytics")}
+            {item("/", "To do", "todo", counts.todo)}
+            {group("Context", "folder", CONTEXT, true)}
+            {group("Library", "library", LIBRARY, false)}
+            {item("/week", "This week", "week")}{item("/calendar", "Calendar", "calendar")}{item("/queue", "Queue", "clock", counts.scheduled)}
           </nav>
-          <div>
+          <nav aria-label="Channels">
             <Link href="/channels" className="label"><span>Channels</span><span>Manage</span></Link>
-            <div className="set">
-              {accounts.map((a) => <Link key={a.id} className="item" href="/channels" title={a.platformName}><Glyph id={a.platform} name={a.platformName} size="s" /><span className="clip grow">{a.handle}</span>{a.status === "expired" && <span className="err">Reconnect</span>}</Link>)}
-              {!accounts.length && <Link className="item muted" href="/channels">Connect your first channel</Link>}
-            </div>
-          </div>
+            {agents.map((a) => <Link key={a.platform} className="item" href={`/agents/${a.platform}`} aria-current={here(`/agents/${a.platform}`)} title={a.accounts.map((x) => x.handle).join(", ")}><Glyph id={a.platform} name={a.platformName} size="s" /><span className="clip grow">{a.name}</span>{a.accounts.some((x) => x.status === "expired") && <span className="err meta">Reconnect</span>}</Link>)}
+            <Link className="item muted" href="/channels"><Icon name="plus" size={16} /><span>{agents.length ? "Add a channel" : "Connect your first channel"}</span></Link>
+          </nav>
           <div className="set end">
             <Notifications unread={unread} notices={notices} timezone={timezone} />
-            {item("/settings", "Settings")}
-            <Menu className="item" up label={<><span className="tile-mark face" aria-hidden>{user.slice(0, 1).toUpperCase()}</span><span className="clip">{user}</span></>}>
+            <Menu className="item user" up name={`${user}. Account`} label={<><span className="tile-mark face" aria-hidden>{user.slice(0, 1).toUpperCase()}</span><span className="grow two-lines"><span className="clip">{user}</span>{plan && <span className="meta clip">{plan}</span>}</span><Icon name="updown" size={14} /></>}>
+              <Link className="opt" href="/settings">Settings</Link>
               <form action={signOut}><button className="opt">Sign out</button></form>
             </Menu>
           </div>
@@ -52,15 +62,16 @@ export function Sidebar({ brands, workspace, timezone, user, counts, accounts, u
 }
 
 /** The brand that is open, and the way to another one. */
-function Brands({ brands, name }: { brands: BrandRow[]; name: string }) {
+function Brands({ brands, name, website }: { brands: BrandRow[]; name: string; website: string | null }) {
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState("");
   const { busy, run } = useAction();
+  const site = website?.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/+$/, "");
   // Everything on screen belongs to the brand, so switching starts from a fresh page.
   const go = (to: string) => { window.location.assign(to); return new Promise(() => {}); };
   return (
     <>
-      <Menu className="item who" name={`${name}. Switch brand`} label={<><span className="tile-mark" aria-hidden>{name.slice(0, 1).toUpperCase()}</span><span className="clip grow">{name}</span><Icon name="down" size={14} /></>}>
+      <Menu className="item who" name={`${name}. Switch brand`} label={<><span className="tile-mark" aria-hidden>{name.slice(0, 1).toUpperCase()}</span><span className="grow two-lines"><span className="clip">{name}</span>{site && <span className="meta clip">{site}</span>}</span><Icon name="updown" size={14} /></>}>
         {brands.map((b) => (
           <button key={b.id} type="button" className="opt" aria-current={b.open || undefined} disabled={!!busy || !b.canOpen} onClick={() => { if (!b.open) run(b.id, async () => { await api("POST", `/brands/${b.id}/open`); await go("/"); }); }}>
             <span className="tile-mark face" aria-hidden>{b.name.slice(0, 1).toUpperCase()}</span><span className="clip grow">{b.name}</span>{!b.canOpen ? <span className="meta">No access</span> : !b.covered && <span className="meta">No plan</span>}
@@ -85,7 +96,7 @@ function Notifications({ unread, notices, timezone }: { unread: number; notices:
   const { busy, run } = useAction();
   const read = (ids?: string[]) => run("read", async () => { await api("POST", "/notifications/read", { ids }); router.refresh(); });
   return (
-    <Menu className="item" up name={unread ? `Notifications, ${unread} unread` : "Notifications"} label={<><span className="grow">Notifications</span>{unread > 0 && <span className="err num">{unread}</span>}</>}>
+    <Menu className="item" up name={unread ? `Notifications, ${unread} unread` : "Notifications"} label={<><Icon name="bell" size={16} /><span className="grow">Notifications</span>{unread > 0 && <span className="err num">{unread}</span>}</>}>
       <div className="pad" style={{ width: 320, maxWidth: "calc(100vw - 48px)" }}>
         <div className="between"><h2>Notifications</h2>{unread > 0 && <button className="link" disabled={!!busy} onClick={() => read()}>Mark all as read</button>}</div>
         {notices.length ? (

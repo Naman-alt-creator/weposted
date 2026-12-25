@@ -62,6 +62,11 @@ export const tiktok: Platform = {
   ],
   mediaRules: { imageMimes: ["image/jpeg", "image/png", "image/webp"], videoMimes: ["video/mp4", "video/quicktime"], maxImageBytes: 20_000_000, maxVideoBytes: 1_000_000_000, videoMs: [3000, 10 * 60_000] },
   needsPublicMedia: true,
+  advice: [
+    { text: "How long people watch weighs most, so show the problem or the result in the first seconds.", from: "https://support.tiktok.com/en/using-tiktok/exploring-videos/how-tiktok-recommends-content" },
+    { text: "Captions, sounds and hashtags tell TikTok what a video is about. Use the words people would search for.", from: "https://newsroom.tiktok.com/en-us/how-tiktok-recommends-videos-for-you" },
+    { text: "The number of followers isn't a direct factor. Write for someone who has never heard of you.", from: "https://newsroom.tiktok.com/en-us/how-tiktok-recommends-videos-for-you" },
+  ],
   brief: `TikTok. text is the caption: 1-3 short sentences in a spoken, unpolished voice with words people would search for, then 2-4 specific hashtags.
 Format "video": parts hold the scenes of a 20-45 second script, one each: what is on screen and what is said. The first makes someone stop scrolling within 2 seconds by showing the problem or the result.
 Format "photos": parts hold the few words on each picture, 4-8 of them, under 15 words each.`,

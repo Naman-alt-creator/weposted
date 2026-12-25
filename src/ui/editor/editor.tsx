@@ -5,11 +5,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, messageOf } from "../api";
 import { useAction, useToast } from "../feedback";
 import { nameOf, needsPerson, plural } from "../format";
-import { Head } from "../head";
 import { Glyph, Icon } from "../icons";
 import { takeIdea } from "../idea";
 import { Menu } from "../menu";
 import { PostMenu } from "../post-menu";
+import { useBeforeClose, useWindow, WindowHead } from "../window";
 import type { Account, Media, PlatformInfo, Post, PostingSet, Version, Workspace } from "../types";
 import { Assist } from "./assist";
 import { SAVE_TEXT, useAutosave } from "./autosave";
@@ -23,7 +23,6 @@ type Saved = { title: string; body: string; mediaIds: string[]; pillar: string; 
 const withSignature = (body: string, text: string) => `${body.trimEnd()}${body.trim() ? "\n\n" : ""}${text}`;
 
 export function Editor({ post, accounts, platforms, workspace, tones, open, on, set, media = [] }: { post: Post | null; accounts: Account[]; platforms: PlatformInfo[]; workspace: Workspace; tones: string[]; open?: string; on?: string; set?: PostingSet; media?: Media[] }) {
-  const signature = set && workspace.signatures.find((s) => s.name === set.signature)?.text;
   const [title, setTitle] = useState(post?.title ?? "");
   const [body, setBody] = useState(post?.body ?? "");
   const [files, setFiles] = useState(post?.media ?? media);
@@ -41,6 +40,7 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
   const [tab, setTab] = useState(open && versions.some((v) => v.id === open) ? open : versions[0]?.id);
   const [direction, setDirection] = useState("");
   const [directing, setDirecting] = useState(false);
+  const { close } = useWindow();
   const [writing, setWriting] = useState<string[]>([]);
   const [kept, setKept] = useState<Adapted["skipped"]>([]);
   const [rounds, setRounds] = useState<Record<string, number>>({}); // redraws a version whose text was replaced
@@ -68,6 +68,7 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
     setVersions((old) => old.map((v) => { const n = p.versions.find((x) => x.id === v.id); return n ? { ...v, outdated: n.outdated, firstComment: n.firstComment, issues: n.issues, ready: n.ready } : v; }));
   });
   const { change, flush } = save;
+  useBeforeClose(async () => { await Promise.all([flush(), flushPane.current()]); });
   const write = (text: string) => { setBody(text); change({ body: text }); };
 
   useEffect(() => {
@@ -97,8 +98,11 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
   const version = current?.v;
   const spare = version && accounts.find((a) => a.platform === version.platform && !versions.some((v) => v.account?.id === a.id));
   const replies = chosen.filter((p) => info(p)?.firstComment);
-  const needsTitle = chosen.some((p) => info(p)?.formats.some((f) => f.needsTitle)) || Boolean(title);
+  const [titled, setTitled] = useState(Boolean(title));
+  const canTitle = chosen.some((p) => info(p)?.formats.some((f) => f.needsTitle));
+  const needsTitle = titled || chosen.some((p) => info(p)?.formats.every((f) => f.needsTitle));
   const waiting = versions.filter((v) => v.status === "draft" || v.status === "scheduled");
+  const timed = !missing.length && waiting.every((v) => v.status === "scheduled");
 
   const adapt = (ids: string[], overwrite = false) => run("adapt", async () => {
     await Promise.all([flush(), flushPane.current()]);
@@ -120,66 +124,73 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
   const schedule = async () => { if (missing.length) await adapt(missing); setScheduling(true); };
 
   const name = nameOf({ title, body });
-  const again = version && (version.outdated || direction.trim() || !version.edited);
+  const adapted = versions.length > 0; // the second step: read what each agent wrote
+  const agents = chosen.map((p) => info(p)?.name ?? p);
+  const saved = !made ? (save.state === "saved" ? (set ? `Using ${set.name}` : null) : "Saving…")
+    : save.state === "failed" ? <button className="link err" onClick={() => flush().catch((e) => toast(messageOf(e), true))}>Not saved. Try again</button>
+      : <span role="status">{save.state !== "saved" ? "Saving…" : versions.some((v) => v.status !== "draft") ? "Saved" : "Saved in Drafts"}</span>;
+  const add = (
+    <Menu className="btn ghost small" label={<><Icon name="plus" size={14} />Add</>}>
+      <div className="group">
+        {canTitle && !needsTitle && <button type="button" className="opt" onClick={() => setTitled(true)}>Title</button>}
+        {replies.length > 0 && <button type="button" className="opt" onClick={() => setCommenting(true)}>First comment</button>}
+        <button type="button" className="opt" onClick={() => setDirecting(true)}>Directions for the agents</button>
+      </div>
+      <div className="group"><p className="lead">Signature</p>
+        {workspace.signatures.map((s) => <button key={s.name} type="button" className="opt" onClick={() => write(withSignature(body, s.text))}><span><b className="title">{s.name}</b>{set?.signature === s.name && <span className="meta"> from {set.name}</span>}<br /><span className="meta">{s.text}</span></span></button>)}
+        {!workspace.signatures.length && <Link className="opt" href="/settings/signatures">Set one up</Link>}</div>
+      {workspace.pillars.length > 0 && <div className="group"><p className="lead">Content pillar</p>{["", ...workspace.pillars].map((x) => <button key={x} type="button" className="opt" aria-current={x === pillar || undefined} onClick={() => { setPillar(x); change({ pillar: x }); }}>{x || "None"}</button>)}</div>}
+    </Menu>
+  );
+  const rewrite = version?.status === "draft" && <button type="button" className={`btn small${version.outdated ? "" : " ghost"}`} disabled={!!busy || !body.trim()} onClick={() => adapt([version.platform], version.edited)}>{writing.includes(version.platform) ? "Writing…" : version.edited ? "Write again, replacing my edits" : "Write again"}</button>;
   return (
     <>
-      <Head title={made ? name : "New post"} meta={!made ? (save.state === "saved" ? (set ? `Using ${set.name}` : null) : "Draft · saving…") : save.state === "failed" ? <button className="link err" onClick={() => flush().catch((e) => toast(messageOf(e), true))}>Not saved. Try again</button> : <span role="status">{versions.some((v) => v.status !== "draft") ? "Changes " : "Draft · "}{SAVE_TEXT[save.state]}</span>}>
-        {made && id.current && <PostMenu id={id.current} title={name} after="/drafts" />}
-        <button type="button" className="btn" disabled={!!busy} onClick={() => run("leave", async () => { await Promise.all([flush(), flushPane.current()]); router.push("/drafts"); router.refresh(); })}>Save draft</button>
-        <button type="button" className="btn primary" disabled={!!busy || !body.trim() || !chosen.length || (!missing.length && !waiting.length)} onClick={schedule}>{writing.length ? `Writing ${plural(writing.length, "version")}…` : "Schedule"}</button>
-      </Head>
-      <div className="compose">
+      <WindowHead title={adapted ? name : "New post"} meta={saved}>{made && id.current && <PostMenu id={id.current} title={name} after="/drafts" />}</WindowHead>
+      <div className={`compose${adapted ? " two" : ""}`}>
         <section>
+          {adapted && <h2>Your post</h2>}
           <div className="sheet">
-            {needsTitle && <input className="bare" aria-label="Title" placeholder="Title, for channels that use one" maxLength={300} value={title} onChange={(e) => { setTitle(e.target.value); change({ title: e.target.value }); }} />}
-            <textarea aria-label="Your post" autoFocus={!post} placeholder="Say what you mean here first. WePosted reshapes it for each channel." value={body} maxLength={100000} onChange={(e) => write(e.target.value)} />
-            <Assist text={body} tones={tones.length ? tones : undefined} onUse={write} end={`${[...body].length.toLocaleString("en-US")} characters`} />
+            {needsTitle && <input className="bare" aria-label="Title" placeholder="Title, for channels that show one" maxLength={300} value={title} onChange={(e) => { setTitle(e.target.value); change({ title: e.target.value }); }} />}
+            <textarea aria-label="Your post" autoFocus={!post} placeholder="What do you want to say?" value={body} maxLength={100000} onChange={(e) => write(e.target.value)} />
+            <MediaPicker files={files} onChange={(f) => { setFiles(f as Media[]); if (f.map((x) => x.id).join() !== files.map((x) => x.id).join()) change({ mediaIds: f.map((x) => x.id) }); }}
+              bar={(media) => <Assist text={body} tones={tones.length ? tones : undefined} onUse={write} start={<>{media}{add}</>} end={body.trim() && `${[...body].length.toLocaleString("en-US")} characters`} />} />
           </div>
-          <div className="chips" style={{ alignItems: "flex-start" }}>
-            <MediaPicker files={files} chip onChange={(f) => { setFiles(f as Media[]); if (f.map((x) => x.id).join() !== files.map((x) => x.id).join()) change({ mediaIds: f.map((x) => x.id) }); }} />
-            {replies.length > 0 && !commenting && <button type="button" className="chip add" onClick={() => setCommenting(true)}><Icon name="plus" size={14} />First comment</button>}
-            {workspace.signatures.length ? <Menu className="chip add" label={<><Icon name="plus" size={14} />Signature</>}>{workspace.signatures.map((s) => <button key={s.name} type="button" className="opt" onClick={() => write(withSignature(body, s.text))}><span><b style={{ fontWeight: 500 }}>{s.name}</b><br /><span className="meta">{s.text}</span></span></button>)}</Menu>
-              : <Link className="chip add" href="/settings/signatures"><Icon name="plus" size={14} />Signature</Link>}
-            {workspace.pillars.length ? <Menu className={`chip${pillar ? " on" : " add"}`} label={<>{pillar ? `Pillar: ${pillar}` : "Pillar"}<Icon name="down" size={14} /></>}>{["", ...workspace.pillars].map((x) => <button key={x} type="button" className="opt" aria-current={x === pillar || undefined} onClick={() => { setPillar(x); change({ pillar: x }); }}>{x || "None"}</button>)}</Menu> : null}
-            {!directing && <button type="button" className="chip add" onClick={() => setDirecting(true)}><Icon name="plus" size={14} />Direction</button>}
-            {signature && !body.includes(signature) && <button type="button" className="chip add" onClick={() => write(withSignature(body, signature))}><Icon name="plus" size={14} />{set.signature}</button>}
-          </div>
+          {pillar && <div><span className="tag">{pillar}<button type="button" aria-label={`Remove the pillar ${pillar}`} onClick={() => { setPillar(""); change({ pillar: "" }); }}><Icon name="close" size={14} /></button></span></div>}
           {commenting && replies.length > 0 && (
             <div className="field"><label htmlFor="comment">First comment</label><textarea id="comment" style={{ minHeight: 64 }} maxLength={2000} value={comment} placeholder="A link or a question" onChange={(e) => { setComment(e.target.value); change({ firstComment: e.target.value }); }} />
-              <div className="between"><span className="help">Posted as a reply right after the post on {replies.map((p) => info(p)!.name).join(" and ")}. The other channels don&apos;t let apps comment.</span><button type="button" className="link quiet" onClick={() => { setCommenting(false); if (comment) { setComment(""); change({ firstComment: "" }); } }}>Remove</button></div></div>
+              <div className="between"><span className="help">Posted as a reply on {replies.map((p) => info(p)!.name).join(" and ")}. Other channels don&apos;t let apps comment.</span><button type="button" className="link quiet" onClick={() => { setCommenting(false); if (comment) { setComment(""); change({ firstComment: "" }); } }}>Remove</button></div></div>
           )}
-          {directing && <div className="field"><label htmlFor="direction">Direction</label><input id="direction" maxLength={2000} value={direction} placeholder="Keep the numbers, drop the jokes" onChange={(e) => setDirection(e.target.value)} /><span className="help">Used the next time a version is written.</span></div>}
+          {directing && <div className="field"><label htmlFor="direction">Directions for the agents</label><input id="direction" maxLength={2000} value={direction} placeholder="Keep the numbers, drop the jokes" onChange={(e) => setDirection(e.target.value)} />{adapted && <span className="help">Used the next time one writes.</span>}</div>}
         </section>
 
-        <aside>
-          <div className="between">
-            <span className="meta">{tabs.length ? "Preview, adapted per channel" : "Preview"}</span>
-            {version && again && ["draft"].includes(version.status) && <button type="button" className="btn small" disabled={!!busy || !body.trim()} onClick={() => adapt([version.platform], version.edited)}>{writing.includes(version.platform) ? "Writing…" : version.edited ? "Replace my edits" : "Regenerate"}</button>}
+        {adapted && <aside>
+          <div className="tabs" role="tablist" aria-label="Channels">
+            {tabs.map((t) => <button key={t.key} type="button" role="tab" aria-selected={t === current} onClick={() => setTab(t.key)}><Glyph id={t.platform} name={info(t.platform)?.name ?? t.platform} bare />{info(t.platform)?.name}{t.v && tabs.filter((x) => x.platform === t.platform).length > 1 ? ` ${t.v.account?.handle ?? ""}` : ""}{t.v && t.v.status !== "published" && t.v.status !== "publishing" && (needsPerson(t.v.status) || !t.v.ready) && <span className="err" title="Needs a fix">●<span className="sr">needs a fix</span></span>}</button>)}
           </div>
-          {tabs.length ? (
-            <div className="tabs" role="tablist" aria-label="Channels">
-              {tabs.map((t) => <button key={t.key} type="button" role="tab" aria-selected={t === current} onClick={() => setTab(t.key)}><Glyph id={t.platform} name={info(t.platform)?.name ?? t.platform} bare />{info(t.platform)?.name}{t.v && tabs.filter((x) => x.platform === t.platform).length > 1 ? ` ${t.v.account?.handle ?? ""}` : ""}{t.v && t.v.status !== "published" && t.v.status !== "publishing" && (needsPerson(t.v.status) || !t.v.ready) && <span className="err" title="Needs a fix">●<span className="sr">needs a fix</span></span>}</button>)}
-            </div>
-          ) : connected.length ? <div className="empty"><p>This post isn&apos;t going anywhere yet.</p></div>
-            : <div className="empty"><b>No channels yet</b><p>Your post goes to every channel you connect. Keep writing; it&apos;s saved as a draft.</p><p><Link className="btn" href="/channels">Connect a channel</Link></p></div>}
-          {left.length > 0 && <p className="meta">Add to this post: {left.map((p, i) => <span key={p.id}>{i > 0 && ", "}<button type="button" className="link" aria-label={`Add ${p.name}`} onClick={() => { setTargets((t) => [...t, p.id]); setTab(p.id); }}>{p.name}</button></span>)}</p>}
           {version && info(version.platform) ? (
             <>
-              {version.outdated && version.status === "draft" && <div className="banner warned"><span>Your post changed after this was written.</span></div>}
-              <VersionPane key={`${version.id}-${rounds[version.id] ?? 0}-${version.status}`} original={body} rewriting={writing.includes(version.platform)} flushRef={flushPane} v={version} platform={info(version.platform)!} accounts={accounts.filter((a) => a.platform === version.platform)} timezone={workspace.timezone} onSaved={(v) => put([v])} onDeleted={() => { setVersions((l) => l.filter((v) => v.id !== version.id)); if (versions.filter((v) => v.platform === version.platform).length === 1) setTargets((t) => t.filter((x) => x !== version.platform)); }} />
+              {version.outdated && version.status === "draft" && <p className="meta warn">Your post changed after this was written.</p>}
+              <VersionPane key={`${version.id}-${rounds[version.id] ?? 0}-${version.status}`} original={body} rewriting={writing.includes(version.platform)} again={rewrite} flushRef={flushPane} v={version} platform={info(version.platform)!} accounts={accounts.filter((a) => a.platform === version.platform)} timezone={workspace.timezone} onSaved={(v) => put([v])} onDeleted={() => { setVersions((l) => l.filter((v) => v.id !== version.id)); if (versions.filter((v) => v.platform === version.platform).length === 1) setTargets((t) => t.filter((x) => x !== version.platform)); }} />
               {spare && <p className="meta">Also posting as {spare.handle}? <button className="link" disabled={!!busy} onClick={() => addVersion(version.platform, spare.id)}>Add a version for that account</button></p>}
             </>
           ) : current && (
             <>
               <Preview v={{ platform: current.platform, platformName: info(current.platform)!.name, body: "single", content: { title: "", text: body, parts: [] }, files, account: accounts.find((a) => a.platform === current.platform) ?? null, folds: false, mediaFirst: false, article: false }} />
-              <div className="note"><span><b>Not adapted yet.</b> This is your original text. WePosted can rewrite it to fit {missing.length > 1 ? `your ${missing.length} channels` : info(current.platform)?.name}.</span>
-                <div><button type="button" className="btn primary" disabled={!!busy || !body.trim()} onClick={() => adapt(missing)}>{writing.length ? `Writing ${plural(writing.length, "version")}…` : missing.length > 1 ? `Adapt for ${missing.length} channels` : `Adapt for ${info(current.platform)?.name}`}</button></div></div>
+              {writing.includes(current.platform) ? <p role="status">The {info(current.platform)?.name} agent is writing…</p>
+                : <div className="between"><span className="meta">This is your own text.</span><button type="button" className="btn small" disabled={!!busy || !body.trim()} onClick={() => adapt([current.platform])}>Have the {info(current.platform)?.name} agent write it</button></div>}
             </>
           )}
+          {left.length > 0 && <p className="meta">Add to this post: {left.map((p, i) => <span key={p.id}>{i > 0 && ", "}<button type="button" className="link" aria-label={`Add ${p.name}`} onClick={() => { setTargets((t) => [...t, p.id]); setTab(p.id); }}>{p.name}</button></span>)}</p>}
           {kept.filter((k) => !/overwrite/.test(k.reason)).map((k) => <p key={k.platform} className="meta">{info(k.platform)?.name}: {k.reason}</p>)}
-        </aside>
+        </aside>}
       </div>
-      {scheduling && waiting.length > 0 && <Publish versions={tabs.flatMap((t) => (t.v ? [t.v] : []))} timezone={workspace.timezone} on={on} timing={set?.timing} before={() => flushPane.current()} onClose={() => setScheduling(false)} onDone={async () => { await refresh(); router.refresh(); }} />}
+      <footer className="window-foot">
+        <span className="who meta">{adapted ? (!waiting.length ? "" : timed ? "Each version goes out at its time." : "Nothing goes out until you schedule it.") : chosen.length ? <><span className="glyphs">{chosen.slice(0, 8).map((p) => <Glyph key={p} id={p} name={info(p)?.name ?? p} size="s" />)}</span>{writing.length ? <span role="status">Writing…</span> : chosen.length === 1 ? `The ${agents[0]} agent writes its version` : `${agents.length} agents each write their own version`}</> : connected.length ? "" : "Your post goes to every channel you connect."}</span>
+        {!connected.length && !adapted ? <Link className="btn primary" href="/channels">Connect a channel</Link>
+          : !adapted ? <button type="button" className="btn primary" disabled={!!busy || !body.trim() || !chosen.length} onClick={() => adapt(chosen)}>{writing.length ? `Writing ${plural(writing.length, "version")}…` : chosen.length > 1 ? `Write for ${chosen.length} channels` : `Write for ${agents[0] ?? "your channel"}`}</button>
+            : (waiting.length > 0 || missing.length > 0) && <button type="button" className={`btn${timed ? "" : " primary"}`} disabled={!!busy || !body.trim()} onClick={schedule}>{writing.length ? `Writing ${plural(writing.length, "version")}…` : timed ? "Change the time" : "Schedule"}</button>}
+      </footer>
+      {scheduling && waiting.length > 0 && <Publish versions={tabs.flatMap((t) => (t.v ? [t.v] : []))} timezone={workspace.timezone} on={on} timing={set?.timing} before={() => flushPane.current()} onClose={() => setScheduling(false)} onDone={async (all) => { await refresh(); if (all) close(); else router.refresh(); }} />}
     </>
   );
 }

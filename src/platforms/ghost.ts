@@ -40,6 +40,10 @@ export const ghost: Platform = {
   formats: [{ id: "article", name: "Post", body: "single", media: { min: 0, max: 20, kinds: ["image"] } }],
   titleRequired: ["article"],
   mediaRules: ARTICLE_MEDIA,
+  advice: [
+    { text: "It goes to people who chose to hear from you, so there is no feed to beat. Being worth their time is what counts." },
+    { text: "The title is often the email subject too, so it has to make sense in an inbox." },
+  ],
   brief: `A post on the person's own Ghost site, for readers who chose to follow them. ${ARTICLE_BRIEF}
 Personal and considered, closer to a letter than to documentation. If tags help, end with one line of up to 5 hashtags. They become the post's tags.`,
   metrics: [],

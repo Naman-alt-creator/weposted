@@ -21,6 +21,10 @@ export const discord: Platform = {
   measure: countChars,
   formats: [{ id: "post", name: "Message", body: "single", media: { min: 0, max: 10, kinds: ["image", "video"] } }],
   mediaRules: { imageMimes: ["image/jpeg", "image/png", "image/webp", "image/gif"], videoMimes: ["video/mp4", "video/quicktime"], maxImageBytes: 30_000_000, maxVideoBytes: 20_000_000 },
+  advice: [
+    { text: "The server moves fast, so the message has to make sense to someone who sees only that one." },
+    { text: "A question starts more talk than an announcement." },
+  ],
   brief: `A message in the person's own Discord server, read by people who already know the product. Hard limit 2,000 characters, best under 120 words.
 Skip the introduction and say what is new or what you want to know. Casual and direct. **Bold** and short lists work, headings and tables don't. No hashtags, and never @everyone or @here.`,
   metrics: [],

@@ -25,6 +25,10 @@ export const slack: Platform = {
   formats: [{ id: "post", name: "Message", body: "single", media: { min: 0, max: 10, kinds: ["image"] } }],
   mediaRules: { imageMimes: ["image/jpeg", "image/png", "image/gif"], videoMimes: [], maxImageBytes: 30_000_000, maxVideoBytes: 0 },
   needsPublicMedia: true,
+  advice: [
+    { text: "People read it between other work. The first sentence has to be enough." },
+    { text: "Ask for replies in a thread, so the channel stays readable." },
+  ],
   brief: `A message in a Slack channel, among people who know the product or the team. Hard limit 3,000 characters, best under 100 words.
 Say what happened and what it means for them in the first sentence. *Single asterisks* make bold, and Markdown headings, tables and [links](…) don't work: write addresses out in full. No hashtags, and never @channel or @here.`,
   metrics: [],

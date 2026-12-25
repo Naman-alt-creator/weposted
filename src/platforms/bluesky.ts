@@ -95,6 +95,10 @@ export const bluesky: Platform = {
     imageMimes: ["image/jpeg", "image/png", "image/webp"], videoMimes: ["video/mp4"],
     maxImageBytes: 30_000_000, maxVideoBytes: 50_000_000, videoMs: [1, 10 * 60_000], videoAlone: true,
   },
+  advice: [
+    { text: "People choose their own feeds, and many of those pick posts by keyword. Name the subject in plain words in the text.", from: "https://bsky.social/about/blog/7-27-2023-custom-feeds" },
+    { text: "Describe every picture. Many readers there expect it." },
+  ],
   brief: `Bluesky post. Hard limit 300 characters per post, and links count in full. Plain, friendly and specific, like talking to people who build things: say what happened and why it matters. No hype, no growth-hack hooks, no engagement bait.
 At most one or two hashtags, and only ones people follow. Format "post": put everything in text. Format "thread": 2-6 posts in parts, the first one standing alone. Don't number the posts.
 Prefer a single post when the idea fits.`,

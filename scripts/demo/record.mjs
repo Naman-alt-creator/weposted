@@ -58,12 +58,12 @@ try {
   await c.size(390, 640, 2);
   await sleep(500);
   const names = ["LinkedIn", "X", "Threads", "Bluesky", "Mastodon"];
-  await c.run(`document.querySelector(".sheet").scrollIntoView({ block: "start" }); scrollBy(0, -16);`);
+  await c.run(`document.querySelector(".window").scrollTo(0, 0);`);
   await webp("phone-0.webp", await c.shot());
   for (const [i, name] of names.entries()) {
     await c.run(`${tab(name)}.click();`);
     await sleep(500);
-    await c.run(`document.querySelector("[role=tablist]").scrollIntoView({ block: "start" }); scrollBy(0, -40);`);
+    await c.run(`const w = document.querySelector(".window"); w.scrollBy(0, document.querySelector("[role=tablist]").getBoundingClientRect().top - document.querySelector(".window-head").offsetHeight - 16);`);
     await sleep(150);
     await webp(`phone-${i + 1}.webp`, await c.shot());
   }
@@ -79,6 +79,7 @@ try {
   await step("Check what goes out", await click(press(`(t, b) => t === "Schedule" && !b.closest("dialog")`)));
   await step("Pick a time", await click(press(`(t) => t === "Pick a time"`)));
   await step("All five scheduled", await click(press(`(t, b) => /^Schedule 5/.test(t) && b.closest("dialog")`)));
+  await c.run(`document.querySelector(".toast button")?.click();`);
   const at = await click(press(`(t, b) => t === "Calendar" && b.closest("aside")`));
   await c.until(`location.pathname === "/calendar" && document.querySelector(".entry")`);
   await c.run(TIDY);

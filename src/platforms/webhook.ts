@@ -36,6 +36,10 @@ export const webhook: Platform = {
     maxImageBytes: 100_000_000, maxVideoBytes: 1_000_000_000,
   },
   needsPublicMedia: true,
+  advice: [
+    { text: "Your automation decides where this goes, so it has to make sense anywhere." },
+    { text: "Keep links as full addresses, because formatting may not survive." },
+  ],
   brief: `A plain version for the person's own automation, which may send it anywhere. Hard limit 5,000 characters. Stay close to the original: same points, same order, tidied up. Plain text that reads well on its own, with no hashtags, no @mentions and nothing that belongs to one network.`,
   metrics: [],
   tracksFollowers: false,

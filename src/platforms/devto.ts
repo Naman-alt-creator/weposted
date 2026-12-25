@@ -21,6 +21,10 @@ export const devto: Platform = {
   titleRequired: ["article"],
   mediaRules: ARTICLE_MEDIA,
   needsPublicMedia: true,
+  advice: [
+    { text: "Readers follow tags, so the four you choose decide who sees the article." },
+    { text: "Code that runs and an honest account of what broke earn more than a polished announcement." },
+  ],
   brief: `Dev.to, read by software developers. ${ARTICLE_BRIEF}
 Write as one developer to another: what you tried, what broke, what you would do differently. Readers there dislike product pitches, so mention the product once, where it is relevant.
 End with one line of up to 4 lowercase hashtags without punctuation, such as #webdev #opensource. They become the article's tags.`,

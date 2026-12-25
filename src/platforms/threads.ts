@@ -22,6 +22,11 @@ export const threads: Platform = {
     maxImageBytes: 30_000_000, maxVideoBytes: 1_000_000_000, videoMs: [1, 5 * 60_000], aspect: [0.1, 10],
   },
   needsPublicMedia: true,
+  advice: [
+    { text: "Share your own opinion or experience. Meta names it first among the things that help a post find its audience.", from: "https://about.fb.com/news/2026/12/how-to-make-your-posts-go-further-on-threads/" },
+    { text: "Be specific. A post that a small, interested group answers early can be shown more widely.", from: "https://about.fb.com/news/2026/12/how-to-make-your-posts-go-further-on-threads/" },
+    { text: "Use one topic tag that fits, and write about a subject while people are talking about it.", from: "https://about.fb.com/news/2026/12/how-to-make-your-posts-go-further-on-threads/" },
+  ],
   brief: `Threads post. Hard limit 500 characters. Conversational and unpolished, like talking to people you know: an observation, a small story or an honest question that invites replies.
 No corporate tone, no hashtag lists (one topic tag at most). Format "post": everything in text, usually under 300 characters.
 Format "thread": 2-5 posts in parts, only when the idea really needs it.`,

@@ -22,6 +22,10 @@ export const tumblr: Platform = {
   measure: countChars,
   formats: [{ id: "post", name: "Post", body: "single", media: { min: 0, max: 10, kinds: ["image", "video"] } }],
   mediaRules: { imageMimes: ["image/jpeg", "image/png", "image/gif", "image/webp"], videoMimes: ["video/mp4", "video/quicktime"], maxImageBytes: 20_000_000, maxVideoBytes: 100_000_000, videoAlone: true },
+  advice: [
+    { text: "Tags are how posts are found, and readers enjoy a tag with some personality." },
+    { text: "Posts travel when people reblog them with a comment, so leave something to add to." },
+  ],
   brief: `A Tumblr post, read by people who enjoy personality and dislike brands that try too hard. 30-150 words, first person, dry or curious rather than cheerful. Plain text, no Markdown.
 End with one line of 3-8 hashtags, which can be longer than one word written together. They become the post's tags and leave the text.`,
   metrics: ["likes", "comments", "shares"],

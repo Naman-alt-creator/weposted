@@ -16,6 +16,10 @@ export const googlebusiness: Platform = {
   formats: [{ id: "update", name: "Update", body: "single", media: { min: 0, max: 1, kinds: ["image"] } }],
   mediaRules: { imageMimes: ["image/jpeg", "image/png"], videoMimes: [], maxImageBytes: 5_000_000, maxVideoBytes: 0 },
   needsPublicMedia: true,
+  advice: [
+    { text: "Google may remove posts with phone numbers, email addresses or social media names in them.", from: "https://support.google.com/business/answer/7213077" },
+    { text: "A button should lead to a page where people can finish the job, such as booking or ordering.", from: "https://support.google.com/business/answer/7342169" },
+  ],
   brief: `An update on the business's Google listing, read by people deciding whether to visit or call. Hard limit 1,500 characters, best at 40-80 words, with the news in the first 80 characters.
 Say what is new, for whom, and what to do next. A link becomes a "Learn more" button. No phone numbers, because Google rejects them. No hashtags.`,
   metrics: [],

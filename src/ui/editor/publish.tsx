@@ -10,7 +10,7 @@ type Timing = PostingSet["timing"];
 type Mode = "queue" | "at" | "now";
 
 /** Pick which versions go out, and when. Nothing leaves WePosted without passing through here. */
-export function Publish({ versions, timezone, on, timing, before, onDone, onClose }: { versions: Version[]; timezone: string; on?: string; timing?: Timing; before: () => Promise<void>; onDone: () => Promise<void>; onClose: () => void }) {
+export function Publish({ versions, timezone, on, timing, before, onDone, onClose }: { versions: Version[]; timezone: string; on?: string; timing?: Timing; before: () => Promise<void>; onDone: (all: boolean) => Promise<void>; onClose: () => void }) {
   const open = versions.filter((v) => v.status === "draft" || v.status === "scheduled");
   // Drafts start ticked. Versions that already have a time only change when they are ticked on purpose.
   const [picks, setPicks] = useState<Record<string, boolean>>({});
@@ -36,7 +36,7 @@ export function Publish({ versions, timezone, on, timing, before, onDone, onClos
     const r = await api<{ scheduled: Version[]; failed: { platform: string; reason: string }[] }>("POST", `/posts/${open[0].postId}/schedule`, { versionIds: chosen.map((v) => v.id), mode, ...(mode === "at" ? { at } : {}) });
     r.failed.forEach((f) => toast(f.reason, true));
     if (r.scheduled.length) toast(mode === "now" ? "Publishing now." : `Scheduled ${plural(r.scheduled.length, "post")}.`);
-    await onDone();
+    await onDone(mode !== "now" && !r.failed.length && chosen.length === open.length); // everything has a time
     onClose();
   });
   const label = mode === "now" ? `Publish ${plural(chosen.length, "post")} now` : `Schedule ${plural(chosen.length, "post")}`;

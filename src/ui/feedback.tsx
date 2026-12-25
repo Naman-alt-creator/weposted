@@ -45,7 +45,7 @@ export function Dialog({ title, onClose, large, children }: { title: string; onC
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); }, []);
   return (
-    <dialog ref={ref} className={large ? "large" : undefined} aria-label={title} onClose={() => { setTimeout(onClose, 150); /* let it fade out first */ }} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
+    <dialog ref={ref} className={large ? "large" : undefined} aria-label={title} onClose={() => { setTimeout(onClose, 150); /* let it fade out first */ }} onClick={(e) => { if (e.target === ref.current || (!e.metaKey && !e.ctrlKey && !e.shiftKey && (e.target as Element).closest("a[href^='/']:not([target])"))) ref.current?.close(); /* the edge, or a link to somewhere else in the app */ }}>
       <div><h2>{title}</h2>{children}</div>
     </dialog>
   );

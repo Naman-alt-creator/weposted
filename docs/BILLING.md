@@ -12,7 +12,7 @@ WePosted can sell three monthly plans through [Dodo Payments](https://dodopaymen
 | Learns from edits | No | Yes | Yes |
 | Teammates and approval links | No | No | Unlimited |
 
-One draft is a post with its versions for up to 10 channels. Rewriting it is free. The numbers live in `src/core/plans.ts`; the landing page has them too, and `tests/design.test.ts` checks that they match.
+One draft is a post with its versions for up to 10 channels. Rewriting it is free. Chat replies aren't drafts, but they count toward the month's AI budget. The numbers live in `src/core/plans.ts`; the landing page has them too, and `tests/design.test.ts` checks that they match.
 
 ## Set it up
 

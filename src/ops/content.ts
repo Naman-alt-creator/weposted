@@ -30,6 +30,29 @@ const like = (q: string) => `%${q.replace(/[%_\\]/g, "\\$&")}%`;
 
 const one = async (ctx: Context, row: VersionRow) => (await present(ctx.workspaceId, [row]))[0];
 
+export async function addPost(ctx: Context, i: { title: string; body: string; mediaIds: string[]; pillar: string; firstComment: string }) {
+  await loadMedia(ctx.workspaceId, i.mediaIds);
+  const [{ workspaceId: _, ...post }] = await (await getDb()).insert(schema.posts).values({ ...i, workspaceId: ctx.workspaceId, createdBy: ctx.userId }).returning();
+  return { ...post, versions: [] };
+}
+
+export async function addVersion(ctx: Context, i: { postId: string; platform: string; accountId?: string; format?: string; title?: string; text?: string; parts?: string[]; mediaIds?: string[]; settings?: Record<string, unknown> }) {
+  const post = await getPost(ctx.workspaceId, i.postId);
+  const p = platform(i.platform);
+  const media = await loadMedia(ctx.workspaceId, i.mediaIds ?? post.mediaIds);
+  const format = i.format ?? formatForMedia(p.id, media.map((m) => m.kind));
+  formatOf(p, format);
+  const files = i.mediaIds ?? filesFor(p.id, format, media); // the post's own files are kept where they fit
+  const accountId = await pickAccount(ctx.workspaceId, p.id, i.accountId);
+  await validateShape(ctx.workspaceId, { platform: p.id, format, mediaIds: files });
+  const own = i.text !== undefined || i.parts !== undefined;
+  const [row] = await (await getDb()).insert(v).values({
+    workspaceId: ctx.workspaceId, postId: post.id, platform: p.id, accountId, format, mediaIds: files, settings: i.settings ?? (await usualSettings(ctx.workspaceId, p.id, accountId)), edited: own, sourceHash: sourceHash(post),
+    content: { ...emptyContent(), title: i.title ?? post.title, text: i.text ?? (own ? "" : post.body), parts: i.parts ?? [] },
+  }).returning();
+  return one(ctx, row);
+}
+
 async function versionsOf(ctx: Context, postId: string) {
   const rows = await (await getDb()).select().from(v).where(and(eq(v.postId, postId), eq(v.workspaceId, ctx.workspaceId))).orderBy(v.createdAt);
   return present(ctx.workspaceId, rows);
@@ -104,11 +127,7 @@ export const contentOps = [
   op({
     name: "posts.create", summary: "Save an original post as a draft. Next, use posts.adapt to create a version for each platform.", scope: "write", method: "POST", path: "/posts",
     input: z.object({ title: title.default(""), body: body.default(""), mediaIds: mediaIds.default([]), pillar: pillar.default(""), firstComment: firstComment.default("") }),
-    async run(ctx, i) {
-      await loadMedia(ctx.workspaceId, i.mediaIds);
-      const [{ workspaceId: _, ...post }] = await (await getDb()).insert(schema.posts).values({ ...i, workspaceId: ctx.workspaceId, createdBy: ctx.userId }).returning();
-      return { ...post, versions: [] };
-    },
+    run: addPost,
   }),
   op({
     name: "posts.update", summary: "Change an original post. Existing versions don't change; they are marked outdated until adapted again.", scope: "write", method: "PATCH", path: "/posts/{id}",
@@ -195,22 +214,7 @@ export const contentOps = [
   op({
     name: "versions.create", summary: "Add a version by hand, for example for a second account on the same platform. Starts from the original text unless you give your own.", scope: "write", method: "POST", path: "/posts/{postId}/versions",
     input: z.object({ postId: id, platform: z.string(), accountId: id.optional(), format: z.string().optional(), title: title.optional(), text: body.optional(), parts: z.array(body).max(50).optional(), mediaIds: mediaIds.optional(), settings: z.record(z.string(), z.unknown()).optional() }),
-    async run(ctx, i) {
-      const post = await getPost(ctx.workspaceId, i.postId);
-      const p = platform(i.platform);
-      const media = await loadMedia(ctx.workspaceId, i.mediaIds ?? post.mediaIds);
-      const format = i.format ?? formatForMedia(p.id, media.map((m) => m.kind));
-      formatOf(p, format);
-      const files = i.mediaIds ?? filesFor(p.id, format, media); // the post's own files are kept where they fit
-      const accountId = await pickAccount(ctx.workspaceId, p.id, i.accountId);
-      await validateShape(ctx.workspaceId, { platform: p.id, format, mediaIds: files });
-      const own = i.text !== undefined || i.parts !== undefined;
-      const [row] = await (await getDb()).insert(v).values({
-        workspaceId: ctx.workspaceId, postId: post.id, platform: p.id, accountId, format, mediaIds: files, settings: i.settings ?? (await usualSettings(ctx.workspaceId, p.id, accountId)), edited: own, sourceHash: sourceHash(post),
-        content: { ...emptyContent(), title: i.title ?? post.title, text: i.text ?? (own ? "" : post.body), parts: i.parts ?? [] },
-      }).returning();
-      return one(ctx, row);
-    },
+    run: addVersion,
   }),
   op({
     name: "versions.update", summary: "Edit one platform version without touching the others. Changing a scheduled version needs the publish permission.", scope: "write", method: "PATCH", path: "/versions/{id}",

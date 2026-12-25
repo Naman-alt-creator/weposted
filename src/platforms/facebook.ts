@@ -23,6 +23,10 @@ export const facebook: Platform = {
   ],
   mediaRules: { imageMimes: ["image/jpeg", "image/png", "image/webp"], videoMimes: ["video/mp4", "video/quicktime"], maxImageBytes: 10_000_000, maxVideoBytes: 1_000_000_000, videoMs: [1000, 4 * 3600_000] },
   needsPublicMedia: true,
+  advice: [
+    { text: "Facebook favours original posts and shows less of copied ones. Use your own words and your own pictures.", from: "https://about.fb.com/news/2026/03/rewarding-original-creators-on-facebook/" },
+    { text: "Write for someone who doesn't know your trade: no jargon, and the point first." },
+  ],
   brief: `A post on a business's Facebook Page. 40-120 words, friendly and plain, for customers and local or casual readers rather than specialists.
 Put the point in the first two lines, before "See more". Explain technical words or leave them out. One question or one clear next step at the end. A link in the text shows a preview when no picture is attached. 0-2 hashtags. No Markdown.`,
   metrics: ["impressions", "reach", "likes", "comments", "shares", "clicks"],

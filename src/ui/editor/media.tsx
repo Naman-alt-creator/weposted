@@ -10,7 +10,7 @@ export type File_ = Pick<Media, "id" | "kind" | "url" | "alt">;
 export const Thumb = ({ m }: { m: File_ }) => (m.kind === "image" ? <img src={m.url} alt={m.alt} loading="lazy" /> : m.kind === "video" ? <video src={m.url} muted preload="metadata" aria-label={m.alt || "Video"} /> : <span className="meta">PDF</span>);
 
 /** Attach, order, describe and remove files. Order matters: it is the order of a carousel. */
-export function MediaPicker({ files, onChange, disabled, max = 20, chip }: { files: File_[]; onChange: (files: File_[]) => void; disabled?: boolean; max?: number; chip?: boolean }) {
+export function MediaPicker({ files, onChange, disabled, max = 20, bar }: { files: File_[]; onChange: (files: File_[]) => void; disabled?: boolean; max?: number; /** Puts the button in a toolbar under the files. */ bar?: (add: React.ReactNode) => React.ReactNode }) {
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [library, setLibrary] = useState(false);
@@ -30,20 +30,22 @@ export function MediaPicker({ files, onChange, disabled, max = 20, chip }: { fil
   });
   const move = (by: number) => { const next = [...files]; const [f] = next.splice(at, 1); next.splice(at + by, 0, f); onChange(next); };
 
+  const add = !disabled && files.length < max && <>
+    <input ref={input} type="file" hidden multiple accept="image/*,video/mp4,video/quicktime,application/pdf" onChange={(e) => { upload([...(e.target.files ?? [])]); e.target.value = ""; }} />
+    <Menu className={`btn small${bar ? " ghost" : ""}`} disabled={!!busy} label={busy ? "Uploading…" : <><Icon name="plus" size={14} />Media</>}>
+      <button type="button" className="opt" onClick={() => input.current?.click()}>Upload files</button>
+      <button type="button" className="opt" onClick={() => setLibrary(true)}>Choose from your media</button>
+    </Menu>
+  </>;
   return (
     <div className={over ? "drop" : undefined}
       onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }} onDragLeave={() => setOver(false)}
       onDrop={(e) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); setOver(false); upload([...e.dataTransfer.files]); }}>
-      <div className="thumbs">
+      {(!bar || files.length > 0) && <div className="thumbs">
         {files.map((m, i) => <button key={m.id} type="button" className="thumb" disabled={disabled} aria-label={`File ${i + 1}: ${m.alt || "no description yet"}. Edit`} onClick={() => setOpen(m.id)}><Thumb m={m} /></button>)}
-        {!disabled && files.length < max && <div className="actions">
-          <input ref={input} type="file" hidden multiple accept="image/*,video/mp4,video/quicktime,application/pdf" onChange={(e) => { upload([...(e.target.files ?? [])]); e.target.value = ""; }} />
-          <Menu className={chip ? "chip add" : "btn small"} disabled={!!busy} label={busy ? "Uploading…" : <><Icon name="plus" size={14} />Media</>}>
-            <button type="button" className="opt" onClick={() => input.current?.click()}>Upload files</button>
-            <button type="button" className="opt" onClick={() => setLibrary(true)}>Choose from your media</button>
-          </Menu>
-        </div>}
-      </div>
+        {!bar && add && <div className="actions">{add}</div>}
+      </div>}
+      {bar?.(add)}
       {current && <Details key={current.id} file={current} first={at === 0} last={at === files.length - 1} onMove={move} onClose={() => setOpen(null)}
         onAlt={(alt) => onChange(files.map((f) => (f.id === current.id ? { ...f, alt } : f)))} onRemove={() => { setOpen(null); onChange(files.filter((f) => f.id !== current.id)); }} />}
       {library && <Library taken={files.map((f) => f.id)} room={max - files.length} onClose={() => setLibrary(false)} onPick={(m) => { onChange([...files, ...m]); setLibrary(false); }} />}

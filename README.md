@@ -11,6 +11,8 @@ From strategy to publishing, WePosted manages your social media for you. Give it
 | | |
 |---|---|
 | **Smart crossposting** | One original becomes a native version per platform, with its own format, length, hook and call to action. Numbers, links, mentions or claims that aren't in your original are flagged |
+| **An agent per channel** | The LinkedIn agent, the X agent and so on. Each knows its platform's formats, limits and what the platform itself says about its feed, with a link to where it says so. It follows the rules you give it and writes every version for its channel |
+| **Chat** | Ask about your plan or results, or ask one agent for a post. It suggests drafts and rules. You decide which to keep, and nothing gets scheduled from the chat |
 | **AI writing** | Generate, rewrite, improve, shorten, expand, hooks, captions, hashtags, in your brand voice |
 | **Ideas from your work** | Paste release notes, or link a changelog or public GitHub repository, and get up to 5 post ideas. Each shows the lines it came from; ideas whose lines aren't in the source are dropped |
 | **Strategy from one link** | Reads up to 5 public pages of a website, or a public GitHub repository, and drafts who you're for, what to be known for, topics and post ideas. You change and approve it before it guides any writing |
@@ -23,7 +25,7 @@ From strategy to publishing, WePosted manages your social media for you. Give it
 | **Scheduling** | A set time, a weekly queue, or now. One calendar for everything |
 | **Reliable publishing** | Interrupted posts continue where they stopped. If WePosted can't tell whether a post went out, it asks you instead of posting twice |
 | **Analytics** | Views, likes, comments, shares, followers, platform comparison, top posts, and best times once you have at least 20 measured posts |
-| **App** | Home, Create, Calendar, Analytics and Settings, on desktop and mobile |
+| **App** | What needs you today, a window for writing posts, calendar, queue, analytics and an agent for each channel, on desktop and mobile |
 | **Access** | REST API, MCP server and CLI, all built from one list of operations |
 
 | Platform | Publishing | Analytics |

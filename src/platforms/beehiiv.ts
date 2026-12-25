@@ -22,6 +22,10 @@ export const beehiiv: Platform = {
   titleRequired: ["article"],
   mediaRules: { ...ARTICLE_MEDIA, maxImageBytes: 5_000_000 },
   needsPublicMedia: true,
+  advice: [
+    { text: "It goes to people who chose to hear from you, so there is no feed to beat. Being worth their time is what counts." },
+    { text: "The first line shows next to the subject in most inboxes, so make it say something new." },
+  ],
   brief: `A post in the person's own newsletter, for people who asked to hear from them. ${ARTICLE_BRIEF}
 Write it like a letter to one reader. The title is also the subject line, so keep it under 60 characters and free of clickbait. End with a question they can answer by replying.`,
   metrics: ["impressions", "clicks"],

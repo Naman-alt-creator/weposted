@@ -402,3 +402,29 @@ export const approvals = pgTable("approvals", {
   seen: text("seen").notNull(), // a hash of what they read
   createdAt: created(),
 });
+
+/** A conversation with WePosted or one channel's agent. Only the person who started it can see it. */
+export const chats = pgTable("chats", {
+  id: id(),
+  workspaceId: ws(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  platform: text("platform"), // the channel whose agent answers; null for WePosted as a whole
+  title: text("title").notNull(),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+/** A post suggested in a chat. `platform` is null when it is meant for every channel; `postId` is set once it was saved as a draft. */
+export type ChatDraft = { platform: string | null; title: string; text: string; notes: Issue[]; postId?: string };
+/** A lasting preference for one channel that came up in a chat. It counts only once the person saves it. */
+export type ChatRule = { platform: string; rule: string; saved?: boolean };
+
+export const chatMessages = pgTable("chat_messages", {
+  id: id(),
+  chatId: text("chat_id").notNull().references(() => chats.id, { onDelete: "cascade" }),
+  role: text("role").$type<"person" | "agent">().notNull(),
+  text: text("text").notNull(),
+  drafts: jsonb("drafts").$type<ChatDraft[]>().notNull().default([]),
+  rules: jsonb("rules").$type<ChatRule[]>().notNull().default([]),
+  createdAt: created(),
+});

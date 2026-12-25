@@ -193,7 +193,7 @@ export async function aiModel(workspaceId: string, task: string): Promise<"best"
   const left = a.plan.drafts - (await total(await getDb(), a.ownerId, "draft", month));
   const room = a.plan.costs.ai - (await aiSpent(a.ownerId, month.from)) - left * LIGHT_DRAFT;
   if (room > a.plan.costs.ai / 4) return "best";
-  if (room > 0) return /^(adapt|edit):/.test(task) ? "light" : "best";
+  if (room > 0) return /^(adapt|edit):|^chat$/.test(task) ? "light" : "best";
   if (DRAFTING.test(task)) return "light";
   throw refuse(`You've used this month's share of extra writing help. The drafts in your plan still work, and the rest starts again on ${until(a)}.`);
 }

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, type RefObject } from "react";
-import { api, messageOf } from "../api";
+import { api, ApiError, messageOf } from "../api";
 import { ConfirmButton, CopyButton, useAction, useToast } from "../feedback";
 import { needsPerson, plural, when } from "../format";
 import type { Account, PlatformInfo, Version } from "../types";
@@ -9,6 +9,7 @@ import { SAVE_TEXT, useAutosave } from "./autosave";
 import { MediaPicker, type File_ } from "./media";
 import { Preview } from "./preview";
 import { Said } from "../team";
+import { useBeforeClose } from "../window";
 import { SettingsForm } from "./settings-form";
 
 type Patch = { title?: string; text?: string; parts?: string[]; format?: string; mediaIds?: string[]; accountId?: string; settings?: Record<string, unknown> };
@@ -24,7 +25,7 @@ function changes(v: Version, original: string, format: { name: string; body: str
   return `${said[0].toUpperCase()}${said.slice(1)}.${v.edited ? " Includes your own edits." : ""}`;
 }
 
-export function VersionPane({ v, original, platform, accounts, timezone, rewriting, flushRef, onSaved, onDeleted }: { v: Version; original: string; platform: PlatformInfo; accounts: Account[]; timezone: string; rewriting: boolean; flushRef: RefObject<() => Promise<void>>; onSaved: (v: Version) => void; onDeleted: () => void }) {
+export function VersionPane({ v, original, platform, accounts, timezone, rewriting, again, flushRef, onSaved, onDeleted }: { v: Version; original: string; platform: PlatformInfo; accounts: Account[]; timezone: string; rewriting: boolean; /** The button that has the agent write it again. */ again?: React.ReactNode; flushRef: RefObject<() => Promise<void>>; onSaved: (v: Version) => void; onDeleted: () => void }) {
   const [content, setContent] = useState(v.content);
   const [formatId, setFormatId] = useState(v.format);
   const [files, setFiles] = useState<File_[]>(v.media);
@@ -39,6 +40,8 @@ export function VersionPane({ v, original, platform, accounts, timezone, rewriti
   const save = useAutosave<Patch>(async (patch) => onSaved(await api<Version>("PATCH", `/versions/${v.id}`, patch)));
 
   useEffect(() => { flushRef.current = save.flush; return () => { flushRef.current = async () => {}; }; }, [flushRef, save.flush]);
+
+  useBeforeClose(async () => { if (Object.keys(held).length) throw new ApiError(`You changed the scheduled ${platform.name} post but didn't save it. It still goes out as it was.`, "unsaved"); });
 
   const locked = rewriting || v.status === "publishing" || v.status === "published";
   // A scheduled version is already approved, so its changes wait for a clear yes instead of saving as you type.
@@ -88,10 +91,7 @@ export function VersionPane({ v, original, platform, accounts, timezone, rewriti
           under={<><span>{v.scheduledAt && v.status === "scheduled" ? when(v.scheduledAt, timezone) : format.name}</span><span className="num">{total}</span></>} />
         <Said v={v} />
         {!locked && v.issues.length > 0 && <ul className="issues" aria-label="Checks">{v.issues.map((i, n) => <li key={n} className={i.level === "block" ? "err" : "warn"}>{i.level === "block" ? "Fix first: " : "Check: "}{i.message}</li>)}</ul>}
-        {!editing && (
-          <div className="note"><span><b>What changed for {platform.name}</b><br />{changes({ ...v, content }, original, format)}</span>
-            {!locked && <div className="actions" style={{ gap: 14 }}><button type="button" className="link" onClick={() => setEditing(true)}>Edit this version</button>{format.body === "single" && content.text !== original && <button type="button" className="link quiet" onClick={() => write({ text: original })}>Use original</button>}</div>}</div>
-        )}
+        {!editing && <p className="meta">{changes({ ...v, content }, original, format)}</p>}
         {editing && <div className="card" style={{ padding: 16 }}>
         {(platform.formats.length > 1 || accounts.length > 1) && (
           <div className="pair">
@@ -126,9 +126,9 @@ export function VersionPane({ v, original, platform, accounts, timezone, rewriti
 
         </div>}
         <div className="between">
-          {holds ? (Object.keys(held).length ? <button className="btn primary small" disabled={!!busy} onClick={() => run("held", async () => { onSaved(await api<Version>("PATCH", `/versions/${v.id}`, held)); setHeld({}); toast("Saved. It still goes out on schedule."); })}>{busy === "held" ? "Saving…" : "Save changes to the scheduled post"}</button> : <span />)
-            : locked ? <span /> : save.state === "failed" ? <button className="link err" onClick={() => save.flush().catch((e) => toast(messageOf(e), true))}>Not saved. Try again</button> : save.state !== "saved" ? <span className="meta" role="status">{SAVE_TEXT[save.state]}</span> : editing ? <button type="button" className="btn small" onClick={() => setEditing(false)}>Done editing</button> : <span />}
-          {v.status !== "publishing" && <ConfirmButton className="link quiet meta" title={`Remove the ${platform.name} version?`} body={v.status === "published" ? `This removes it and its numbers from WePosted. The post stays up on ${platform.name}.` : "Your other versions and the original stay as they are."} confirm="Remove" action={async () => { await api("DELETE", `/versions/${v.id}`); onDeleted(); }}>Remove version</ConfirmButton>}
+          {holds ? (!Object.keys(held).length ? <button type="button" className="btn small" onClick={() => setEditing(!editing)}>{editing ? "Done" : "Edit"}</button> : <button className="btn primary small" disabled={!!busy} onClick={() => run("held", async () => { onSaved(await api<Version>("PATCH", `/versions/${v.id}`, held)); setHeld({}); toast("Saved. It still goes out on schedule."); })}>{busy === "held" ? "Saving…" : "Save changes to the scheduled post"}</button>)
+            : locked ? <span /> : save.state === "failed" ? <button className="link err" onClick={() => save.flush().catch((e) => toast(messageOf(e), true))}>Not saved. Try again</button> : save.state !== "saved" && editing ? <span className="meta" role="status">{SAVE_TEXT[save.state]}</span> : <span className="actions"><button type="button" className="btn small" onClick={() => setEditing(!editing)}>{editing ? "Done" : "Edit"}</button>{!editing && again}{!editing && format.body === "single" && content.text !== original && <button type="button" className="btn small ghost" onClick={() => write({ text: original })}>Use my original</button>}</span>}
+          {v.status !== "publishing" && <ConfirmButton className="link quiet meta" title={`Remove the ${platform.name} version?`} body={v.status === "published" ? `This removes it and its numbers from WePosted. The post stays up on ${platform.name}.` : "Your other versions and the original stay as they are."} confirm="Remove" action={async () => { await api("DELETE", `/versions/${v.id}`); onDeleted(); }}>Remove</ConfirmButton>}
         </div>
     </div>
   );

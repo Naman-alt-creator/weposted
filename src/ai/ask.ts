@@ -39,7 +39,7 @@ export function toOutputSchema(shape: z.ZodType): Record<string, unknown> {
 
 /** One structured answer. Refused, cut-off or mismatched answers throw instead of returning half a result. */
 export async function ask<T extends z.ZodType>(o: {
-  workspaceId: string; task: string; role: "writer" | "checker"; system: string; prompt: string; shape: T;
+  workspaceId: string; task: string; role: "writer" | "checker"; system: string; prompt: string; shape: T; effort?: Effort;
 }): Promise<z.infer<T>> {
   const mode = aiMode();
   if (mode === "demo") throw new AppError("unavailable", "Writing help isn't switched on yet.");
@@ -47,7 +47,7 @@ export async function ask<T extends z.ZodType>(o: {
   const best = (await aiModel(o.workspaceId, o.task)) === "best" && o.role === "writer";
   const a = await service.ask({
     model: (best ? process.env.WEPOSTED_MODEL_WRITER : process.env.WEPOSTED_MODEL_CHECKER) || service[best ? "writer" : "checker"],
-    effort: best ? ((process.env.WEPOSTED_WRITER_EFFORT || "high") as Effort) : o.role === "writer" ? "medium" : "low",
+    effort: o.effort ?? (best ? ((process.env.WEPOSTED_WRITER_EFFORT || "high") as Effort) : o.role === "writer" ? "medium" : "low"),
     system: o.system, prompt: o.prompt, schema: toOutputSchema(o.shape),
   });
   const db = await getDb();

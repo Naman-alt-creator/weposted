@@ -7,16 +7,15 @@ import { Menu } from "../menu";
 import { Ideas } from "./ideas";
 
 type Action = "improve" | "shorten" | "expand" | "rewrite" | "tone" | "hook" | "grammar" | "hooks" | "captions" | "hashtags" | "custom";
-const FIRST: [Action, string][] = [["rewrite", "Rewrite"], ["shorten", "Shorten"], ["expand", "Expand"]];
-const THEN: [Action, string][] = [["hook", "Sharpen hook"], ["grammar", "Fix grammar"]];
-const MORE: [Action, string][] = [["improve", "Make it clearer"], ["hooks", "Five openings"], ["captions", "Three captions"], ["hashtags", "Hashtags"]];
+const TEXT: [Action, string][] = [["improve", "Make it clearer"], ["shorten", "Shorten"], ["expand", "Expand"], ["rewrite", "Rewrite"], ["grammar", "Fix grammar"]];
+const PARTS: [Action, string][] = [["hook", "Sharpen the opening"], ["hooks", "Five openings"], ["captions", "Three captions"], ["hashtags", "Hashtags"]];
 export const TONES = ["Candid", "Warm", "Witty", "Formal", "Bold", "Educational"];
 
 /** The first line is the opening; the rest of the text stays. */
 const withOpening = (text: string, opening: string) => { const [, ...rest] = text.split("\n"); return [opening, ...rest].join("\n"); };
 
 /** AI suggestions for a text. Nothing changes until the person picks one. */
-export function Assist({ text, platform, tones = TONES, end, onUse }: { text: string; platform?: string; tones?: string[]; end?: React.ReactNode; onUse: (text: string) => void }) {
+export function Assist({ text, platform, tones = TONES, start, end, onUse }: { text: string; platform?: string; tones?: string[]; start?: React.ReactNode; end?: React.ReactNode; onUse: (text: string) => void }) {
   const [found, setFound] = useState<{ action: Action; list: string[] } | null>(null);
   const [asking, setAsking] = useState(false);
   const [shipped, setShipped] = useState(false);
@@ -42,23 +41,17 @@ export function Assist({ text, platform, tones = TONES, end, onUse }: { text: st
     if (found.action !== "hashtags" || found.list.length < 2) setFound(null);
     else setFound({ ...found, list: found.list.filter((x) => x !== s) });
   };
-  const button = ([id, label]: [Action, string]) => <button key={id} type="button" className="btn ghost small" disabled={!!busy || blank} onClick={() => ask(id)}>{busy === id ? "Working…" : label}</button>;
   return (
     <>
       <div className="tools" role="group" aria-label="Writing help">
-        {!blank && <span className="ai">Improve</span>}
+        {start}
         {blank ? <>
           <button type="button" className="btn ghost small" aria-expanded={asking} onClick={() => { setAsking(!asking); setShipped(false); }}>Draft from an idea</button>
           {!platform && <button type="button" className="btn ghost small" aria-expanded={shipped} onClick={() => { setShipped(!shipped); setAsking(false); }}>Find ideas in your work</button>}
-        </> : <>
-          {FIRST.map(button)}
-          <Menu className="btn ghost small" disabled={!!busy} label={<>{busy === "tone" ? "Working…" : "Tone"}<Icon name="down" size={14} /></>}>{tones.map((t) => <button key={t} type="button" className="opt" onClick={() => ask("tone", t)}>{t}</button>)}</Menu>
-          {THEN.map(button)}
-          <Menu className="btn ghost small" disabled={!!busy} label={<>{MORE.some(([id]) => id === busy) ? "Working…" : "More"}<Icon name="down" size={14} /></>}>
-            {MORE.map(([id, label]) => <button key={id} type="button" className="opt" onClick={() => ask(id)}>{label}</button>)}
-            <button type="button" className="opt" onClick={() => setAsking(true)}>Ask for a change…</button>
-          </Menu>
-        </>}
+        </> : <Menu className="btn ghost small" disabled={!!busy} label={<>{busy ? "Working…" : "Improve"}<Icon name="down" size={14} /></>}>
+          <div className="cols">{[TEXT, PARTS].map((list, i) => <div key={i}>{list.map(([id, label]) => <button key={id} type="button" className="opt" onClick={() => ask(id)}>{label}</button>)}{i === 1 && <button type="button" className="opt" onClick={() => setAsking(true)}>Ask for a change…</button>}</div>)}</div>
+          <div className="group"><p className="lead">Change the tone</p><div className="chips">{tones.map((t) => <button key={t} type="button" className="chip opt" onClick={() => ask("tone", t)}>{t}</button>)}</div></div>
+        </Menu>}
         {end && <span className="end meta num">{end}</span>}
       </div>
       {asking && (

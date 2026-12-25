@@ -33,6 +33,10 @@ export const hashnode: Platform = {
   formats: [{ id: "article", name: "Article", body: "single", media: { min: 0, max: 10, kinds: ["image"] } }],
   titleRequired: ["article"],
   mediaRules: ARTICLE_MEDIA,
+  advice: [
+    { text: "The post lives on your own blog, so it can be found through search for years. Use the words someone would type." },
+    { text: "Explain one problem completely instead of touching on several." },
+  ],
   brief: `A post on the person's own Hashnode developer blog. ${ARTICLE_BRIEF}
 Technical and specific: the reasoning, the trade-offs and the code that matters. End with one line of up to 5 hashtags such as #javascript #postgresql. They become the post's tags.`,
   metrics: ["impressions", "likes", "comments"],

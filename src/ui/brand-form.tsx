@@ -1,18 +1,18 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { api, messageOf } from "./api";
 import { TONES } from "./editor/assist";
 import { useAutosave } from "./editor/autosave";
 import { Dialog, useAction, useToast } from "./feedback";
-import { Glyph, Icon } from "./icons";
+import { Icon } from "./icons";
 import type { Brand, PlatformInfo } from "./types";
 import { Words } from "./words";
 
 /** How the AI writes. Every change saves by itself. */
 export function BrandForm({ brand, platforms, workspace, learned }: { brand: Brand; platforms: PlatformInfo[]; workspace: string; learned?: React.ReactNode }) {
   const [v, setV] = useState({ ...brand, website: brand.website ?? "" });
-  const [editing, setEditing] = useState<string | null>(null);
-  const ruled = platforms.filter((p) => p.connected || v.channelRules[p.id]);
+  const connected = platforms.filter((p) => p.connected);
   const [testing, setTesting] = useState(false);
   const [idea, setIdea] = useState("");
   const [sample, setSample] = useState("");
@@ -45,16 +45,7 @@ export function BrandForm({ brand, platforms, workspace, learned }: { brand: Bra
       {area("about", "Who you are and what you do", "I run a two-person bakery and write about small business", 2000)}
       {area("audience", "Who you write for", "Other shop owners, mostly in their first few years", 1000)}
       <div className="field"><label htmlFor="cta">What you usually ask readers to do</label><input id="cta" maxLength={300} value={v.callToAction} placeholder="Reply with their own experience" onChange={(e) => set({ callToAction: e.target.value })} /></div>
-      <section className="section"><div><h3>Per-channel rules</h3><p className="meta">Extra instructions for one channel. Its own limits are always followed.</p></div>
-        {!ruled.length && <p className="muted">Connect a channel first. Its rules go here.</p>}
-        <ul className="rows">{ruled.map((p) => {
-          const rule = v.channelRules[p.id] ?? "";
-          return (
-            <li className="row" key={p.id} style={{ alignItems: "flex-start" }}><Glyph id={p.id} name={p.name} size="s" />
-              <span className="grow"><b style={{ fontWeight: 500 }}>{p.name}</b>{editing === p.id ? <textarea aria-label={`Rules for ${p.name}`} autoFocus maxLength={1000} style={{ marginTop: 8, minHeight: 72 }} value={rule} placeholder="At most three hashtags, line breaks between ideas" onChange={(e) => { const { [p.id]: _, ...rest } = v.channelRules; set({ channelRules: e.target.value ? { ...rest, [p.id]: e.target.value } : rest }); }} /> : <><br /><span className="muted">{rule || "No extra rules"}</span></>}</span>
-              <button type="button" className="link quiet" onClick={() => setEditing(editing === p.id ? null : p.id)}>{editing === p.id ? "Done" : rule ? "Edit" : "Add"}</button></li>
-          );
-        })}</ul></section>
+      {connected.length > 0 && <section className="section"><div><h3>Rules for one channel</h3><p className="meta">Each agent keeps its own: {connected.map((p, i) => <span key={p.id}>{i > 0 && ", "}<Link className="link" href={`/agents/${p.id}`}>{p.name} agent</Link></span>)}.</p></div></section>}
       <section className="section"><div className="between"><div><h3>Examples</h3><p className="meta">Paste two or three posts you&apos;re happy with. This helps more than any description.</p></div>
         <div className="actions"><button type="button" className="btn small" disabled={v.samples.length >= 10} onClick={() => setV({ ...v, samples: [...v.samples, ""] })}>Add example</button><button type="button" className="btn small" onClick={() => setTesting(true)}>Test voice</button></div></div>
         {v.samples.map((s, i) => (

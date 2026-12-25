@@ -34,6 +34,10 @@ export const lemmy: Platform = {
   formats: [{ id: "post", name: "Post", body: "single", media: { min: 0, max: 10, kinds: ["image"] } }],
   titleRequired: ["post"],
   mediaRules: { imageMimes: ["image/jpeg", "image/png", "image/webp", "image/gif"], videoMimes: [], maxImageBytes: 30_000_000, maxVideoBytes: 0 },
+  advice: [
+    { text: "Communities are run by volunteers with their own rules. Read them before you post." },
+    { text: "Stay to answer. A post whose author disappears reads as an advert." },
+  ],
   brief: `A post in a Lemmy community, a forum run by volunteers whose readers vote. Hard limit 10,000 characters, best under 300 words, in Markdown.
 The title says plainly what this is, under 120 characters, without hype or emoji. Say early that it is your own project. Explain what it does, how it works and what is missing, then ask one real question. No hashtags and no call to follow or sign up.`,
   metrics: ["likes", "comments"],

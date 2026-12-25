@@ -21,6 +21,10 @@ export const youtube: Platform = {
   formats: [{ id: "short", name: "Short", body: "outline", media: { min: 1, max: 1, kinds: ["video"] } }],
   titleRequired: ["short"],
   mediaRules: { imageMimes: [], videoMimes: ["video/mp4", "video/quicktime"], maxImageBytes: 0, maxVideoBytes: 500_000_000, videoMs: [1000, 3 * 60_000] },
+  advice: [
+    { text: "The title, description and first picture should show what the video really is.", from: "https://support.google.com/youtube/answer/11908409" },
+    { text: "Up to three hashtags from the description appear by the title, so choose ones that say something.", from: "https://support.google.com/youtube/answer/6390658" },
+  ],
   brief: `A YouTube Short: a vertical video of up to 3 minutes, best at 20-45 seconds. Title: under 60 characters, says what the viewer sees or learns, no clickbait.
 parts hold the scenes of the script, one each: what is on screen and what is said. The first shows the result or the problem within 2 seconds.
 text is the description: 1-3 plain sentences with the link if there is one, then at most 3 hashtags. Don't use < or >.`,

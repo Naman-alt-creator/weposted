@@ -20,6 +20,10 @@ export const dribbble: Platform = {
   formats: [{ id: "shot", name: "Shot", body: "single", media: { min: 1, max: 1, kinds: ["image"] } }],
   titleRequired: ["shot"],
   mediaRules: { imageMimes: ["image/jpeg", "image/png", "image/webp"], videoMimes: [], maxImageBytes: 30_000_000, maxVideoBytes: 0, aspect: [4 / 3, 4 / 3] },
+  advice: [
+    { text: "The picture is judged first. Words explain the choice behind it." },
+    { text: "Tags name what is in the picture: the kind of screen, the style, the tool." },
+  ],
   brief: `The title and description of a Dribbble shot, one picture of design work seen by designers. Title: 2-6 words naming what is shown.
 Text: 1-3 sentences on the design problem and the choice made, not on the product's benefits. End with one line of 3-8 lowercase hashtags such as #dashboard #typography. They become the shot's tags.`,
   metrics: [], // Dribbble doesn't share numbers with apps

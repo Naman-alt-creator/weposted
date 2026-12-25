@@ -15,6 +15,11 @@ export const linkedinpages: Platform = {
   name: NAME,
   metrics: ["impressions", "reach", "likes", "comments", "shares", "clicks"],
   tracksFollowers: true,
+  advice: [
+    { text: "The time people spend reading counts when LinkedIn orders its feed, so give them a reason to read to the end.", from: "https://www.linkedin.com/blog/engineering/feed/leveraging-dwell-time-to-improve-member-experiences-on-the-linkedin-feed" },
+    { text: "LinkedIn shows fewer recycled posts and fewer posts made only to collect clicks or comments. Say something specific from real work, and don't ask for likes or comments for their own sake.", from: "https://news.linkedin.com/2026/ImprovingTheFeed" },
+    { text: "People follow a company for what it does for them. Lead with the customer's side of the news." },
+  ],
   brief: `A post on a company's LinkedIn Page, written as the company ("we"), for customers and people considering the product. 60-180 words.
 The first line must earn the click on "see more" (under about 200 characters). Share what changed for customers, what you learned building it, or a decision and its reason. Pages sound like adverts by default, so be as concrete as a person would be.
 Short paragraphs with blank lines between them. At most 3 relevant hashtags at the end, or none. No Markdown: LinkedIn shows it as plain characters.

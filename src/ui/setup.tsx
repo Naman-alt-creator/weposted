@@ -115,7 +115,7 @@ export function FirstPost({ accounts, platforms, workspace, brand }: { accounts:
       {done.length > 0 && <ul className="actions meta" style={{ gap: 16 }}>{done.map((d) => <li key={d}><span className="ok">✓</span> {d}</li>)}</ul>}
       <div className="field"><label htmlFor="idea">What happened lately that&apos;s worth sharing?</label><textarea id="idea" autoFocus style={{ minHeight: 140 }} maxLength={20000} value={idea} placeholder="We cut half the features from our calendar and more people use it now" onChange={(e) => setIdea(e.target.value)} />
         <span className="help">Rough notes are fine. WePosted writes it up and adapts it for {targets.map((id) => platforms.find((p) => p.id === id)!.name).join(", ").replace(/, ([^,]*)$/, " and $1")}.</span></div>
-      <Foot back="preferences"><Link className="btn ghost" href="/compose">Skip to my workspace</Link><button className="btn primary" disabled={!!busy || idea.trim().length < 3}>{busy ? "Writing…" : "Write my first post"}</button></Foot>
+      <Foot back="preferences"><Link className="btn ghost" href="/">Skip to my workspace</Link><button className="btn primary" disabled={!!busy || idea.trim().length < 3}>{busy ? "Writing…" : "Write my first post"}</button></Foot>
     </form>
   );
   return (
@@ -123,11 +123,11 @@ export function FirstPost({ accounts, platforms, workspace, brand }: { accounts:
       <div className="grid arrive" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", alignItems: "start" }}>{post.versions.map((v) => {
         const p = platforms.find((x) => x.id === v.platform)!;
         const f = p.formats.find((x) => x.id === v.format) ?? p.formats[0];
-        return <div className="section" key={v.id}><div className="between"><span className="actions"><Glyph id={p.id} name={p.name} size="s" /><b style={{ fontWeight: 500 }}>{p.name}</b></span><Link className="link" href={`/compose/${post.id}?version=${v.id}`}>Edit</Link></div>
+        return <div className="section" key={v.id}><div className="between"><span className="actions"><Glyph id={p.id} name={p.name} size="s" /><b style={{ fontWeight: 500 }}>{p.name}</b></span><a className="link" href={`/compose/${post.id}?version=${v.id}`}>Edit</a></div>
           <Preview v={{ platform: p.id, platformName: p.name, body: f.body, content: v.content, files: v.media, account: v.account, folds: false, mediaFirst: f.media.min > 0, article: f.needsTitle && f.body === "single" }} under={<><span>{f.name}</span><span className="num">{words(v)}</span></>} /></div>;
       })}</div>
       <p className="meta">Check the facts before it goes out. This was written from your notes and your brand voice, and nothing else.</p>
-      <Foot><button type="button" className="btn" onClick={() => router.push(`/compose/${post.id}`)}>Save as draft</button>{accounts.length ? <button type="button" className="btn primary" onClick={() => setScheduling(true)}>Approve and schedule</button> : <Link className="btn primary" href="/channels">Connect a channel to publish it</Link>}</Foot>
+      <Foot><button type="button" className="btn" onClick={() => router.push("/")}>Keep as a draft</button>{accounts.length ? <button type="button" className="btn primary" onClick={() => setScheduling(true)}>Approve and schedule</button> : <Link className="btn primary" href="/channels">Connect a channel to publish it</Link>}</Foot>
       {scheduling && <Publish versions={post.versions} timezone={workspace.timezone} before={async () => {}} onClose={() => setScheduling(false)} onDone={async () => { router.push("/queue"); router.refresh(); }} />}
     </div>
   );

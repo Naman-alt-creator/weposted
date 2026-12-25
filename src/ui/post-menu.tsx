@@ -16,7 +16,7 @@ export function PostMenu({ id, title, after, small }: { id: string; title: strin
   return (
     <>
       <Menu className={`btn icon ghost${small ? " small" : ""}`} align="end" name={`More for "${title.slice(0, 60)}"`} label={<Icon name="more" />} disabled={!!busy}>
-        <button type="button" className="opt" onClick={() => run("copy", async () => { const p = await api<{ id: string }>("POST", `/posts/${id}/duplicate`); router.push(`/compose/${p.id}`); })}>Use again as a new draft</button>
+        <button type="button" className="opt" onClick={() => run("copy", async () => { const p = await api<{ id: string }>("POST", `/posts/${id}/duplicate`); if (location.pathname.startsWith("/compose")) location.assign(`/compose/${p.id}`); /* already in the post window */ else router.push(`/compose/${p.id}`); })}>Use again as a new draft</button>
         <button type="button" className="opt for-clients" onClick={() => setAsking(true)}>Ask a client to approve…</button>
         <button type="button" className="opt err" onClick={() => setDeleting(true)}>Delete…</button>
       </Menu>

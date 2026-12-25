@@ -26,7 +26,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
   if (!user) redirect("/signin");
   const ready = Boolean((await callerFromUser(user.id)).workspaceId);
   const { step } = await searchParams;
-  if (ready && !(step && step in STEPS)) redirect("/compose");
+  if (ready && !(step && step in STEPS)) redirect("/");
   const id = (ready ? step : "channels") as keyof typeof STEPS;
   const { n, left, title, text } = STEPS[id];
   const [accounts, info, brand, workspace] = ready ? await Promise.all([load<Account[]>("accounts.list"), load<Platforms>("platforms.list"), load<Brand>("brand.get"), load<Workspace>("workspace.get")]) : [];

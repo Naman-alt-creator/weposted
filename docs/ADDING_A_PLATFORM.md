@@ -8,6 +8,7 @@ See `Platform` in `src/platforms/types.ts`. `src/platforms/x.ts` is a good examp
 
 - **Rules:** formats, `maxText` (a format can have its own), how text is counted, media types and sizes. WePosted checks these before anything is scheduled.
 - **`brief`:** what a good post looks like there, for the AI writer.
+- **`advice`:** what the channel's agent knows beyond the limits: how the feed works and what does well. Put the platform's own page in `from` when it says so itself, and leave `from` out when it's only common practice. People see both on the agent's page.
 - **`connect`:** see the patterns below.
 - **`settings`:** choices a post needs beyond its text, as a Zod object. Required ones block publishing until set. Give `choices` for lists that come from the account, such as boards. A new post starts with the choices of the last one on that account. List the ones that must be made afresh every time in `askEachTime`.
 - **`publish(c)`:** wrap uploads in `c.step` and the call that makes the post public in `c.commit`, with `commit: true` on the request. This is what stops a post from going out twice. Read files before `c.commit`, so a failure there is never mistaken for a post that may be live. If the platform later says the post never went out, call `c.forget`.

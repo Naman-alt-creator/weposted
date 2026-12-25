@@ -55,6 +55,10 @@ export const wordpress: Platform = {
   formats: [{ id: "article", name: "Post", body: "single", media: { min: 0, max: 20, kinds: ["image"] } }],
   titleRequired: ["article"],
   mediaRules: ARTICLE_MEDIA,
+  advice: [
+    { text: "Most readers arrive from a search. Answer their question near the top." },
+    { text: "Headings should tell the story on their own, because many people only read those." },
+  ],
   brief: `A post on the person's own WordPress site, found through search as much as by regular readers. ${ARTICLE_BRIEF}
 The opening should answer the reader's question within two sentences. If tags help, end with one line of up to 5 hashtags. They become the post's tags.`,
   metrics: [],

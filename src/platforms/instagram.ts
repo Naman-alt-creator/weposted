@@ -31,6 +31,11 @@ export const instagram: Platform = {
     maxImageBytes: 30_000_000, maxVideoBytes: 300_000_000, videoMs: [3000, 15 * 60_000], aspect: [0.8, 1.91],
   },
   needsPublicMedia: true,
+  advice: [
+    { text: "In Explore, likes, saves and shares matter most. Make something people want to keep or send to a friend.", from: "https://about.instagram.com/blog/announcements/instagram-ranking-explained" },
+    { text: "Keywords and hashtags that fit the subject help Instagram understand who the post is for.", from: "https://creators.instagram.com/meta-creator-boost/how-instagram-decides-who-sees-your-content/" },
+    { text: "For reels, watch time and skips count, so the point has to be clear at once.", from: "https://creators.instagram.com/meta-creator-boost/how-instagram-decides-who-sees-your-content/" },
+  ],
   brief: `Instagram caption. The first line (under 125 characters) must hook before "more". Warm, visual, personal. 50-150 words with short lines and line breaks.
 End with a simple call to action such as save, share or comment. Links in captions can't be clicked, so say "link in bio" instead of writing a URL. 3-5 specific hashtags at the end.
 Format "carousel": parts hold the short copy for each slide (5-8 slides, under 25 words each, the first a bold hook, the last a call to action); text is the caption.

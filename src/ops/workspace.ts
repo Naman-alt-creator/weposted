@@ -7,6 +7,8 @@ import { assertRoomForBrand, lockOwner, ownedBrands } from "@/core/plans";
 import { htmlToText, safeFetch } from "@/core/safe-fetch";
 import { walled } from "@/core/source";
 import { isTimeZone, upcomingSlots } from "@/core/time";
+import { MAX_RULES } from "@/core/agents";
+import { todo } from "@/core/home";
 import { getBrand, present } from "@/core/versions";
 import { DEFAULT_SLOTS } from "@/core/week";
 import { getDb, schema, type DB } from "@/db";
@@ -24,7 +26,7 @@ const voiceFields = {
   callToAction: z.string().max(300).describe("What you usually ask readers to do"),
   tones: z.array(z.string().trim().min(1).max(40)).max(12).describe("Tone words, e.g. candid, warm"),
   useWords: z.array(z.string().trim().min(1).max(60)).max(100).describe("Words you like to use"),
-  channelRules: z.record(z.string(), z.string().max(500)).describe("Extra writing rules for a platform, by platform id"),
+  channelRules: z.record(z.string(), z.string().max(MAX_RULES)).describe("Extra writing rules for a platform, by platform id. Replaces all of them; agents.update changes one"),
 };
 
 export async function getWorkspace(id: string) {
@@ -72,7 +74,7 @@ export const workspaceOps = [
     },
   }),
   op({
-    name: "home.get", summary: "Daily overview: what's coming up, what needs attention, recent drafts and setup progress.", scope: "read", method: "GET", path: "/home",
+    name: "home.get", summary: "Daily overview: the to-do list, what's coming up, what needs attention, recent drafts and setup progress.", scope: "read", method: "GET", path: "/home",
     input: z.object({}),
     async run(ctx) {
       const db = await getDb();
@@ -86,7 +88,7 @@ export const workspaceOps = [
       const accounts = await db.select().from(schema.accounts).where(eq(schema.accounts.workspaceId, ctx.workspaceId));
       const brand = await getBrand(ctx.workspaceId);
       return {
-        upcoming: await present(ctx.workspaceId, upcoming), attention: await present(ctx.workspaceId, attention), drafts, publishedThisWeek,
+        todo: await todo(ctx.workspaceId), upcoming: await present(ctx.workspaceId, upcoming), attention: await present(ctx.workspaceId, attention), drafts, publishedThisWeek,
         expiredAccounts: accounts.filter((a) => a.status === "expired").map((a) => ({ id: a.id, platform: a.platform, handle: a.handle })),
         setup: { accountConnected: accounts.some((a) => a.status === "active"), voiceSet: Boolean(brand.about || brand.tone || brand.samples.length), firstPost: upcoming.length + attention.length + drafts.length + publishedThisWeek > 0 },
       };

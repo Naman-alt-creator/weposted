@@ -21,6 +21,10 @@ export const github: Platform = {
   titleRequired: ["discussion"],
   mediaRules: { imageMimes: ["image/jpeg", "image/png", "image/gif", "image/webp"], videoMimes: [], maxImageBytes: 10_000_000, maxVideoBytes: 0 },
   needsPublicMedia: true,
+  advice: [
+    { text: "The people reading already use the project. Say what they have to do, if anything." },
+    { text: "One question per discussion gets answers. Five get none." },
+  ],
   brief: `A discussion in the person's own GitHub repository, read by users and contributors of the project. Markdown, 80-300 words.
 The title names the change or the question. Say what changed, why, and what it means for someone using the project, with code or commands only if the original has them. End with the one thing feedback would help with. No marketing language, no hashtags.`,
   metrics: ["likes", "comments"],

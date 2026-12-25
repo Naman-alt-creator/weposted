@@ -61,6 +61,10 @@ export const nostr: Platform = {
   ],
   mediaRules: { imageMimes: ["image/jpeg", "image/png", "image/webp", "image/gif"], videoMimes: ["video/mp4", "video/quicktime"], maxImageBytes: 20_000_000, maxVideoBytes: 200_000_000 },
   needsPublicMedia: true,
+  advice: [
+    { text: "There is no central feed: each app decides what to show. Write for the people who follow you." },
+    { text: "Notes are copied between servers and can't reliably be deleted, so check the facts before one goes out." },
+  ],
   brief: `A Nostr note, read by people who care about owning their identity, open protocols and privacy. Hard limit 2,000 characters, best under 80 words.
 Plain text, direct and personal, no marketing tone. Say it like a short message to people who build things. 0-2 lowercase hashtags at the end, such as #opensource.
 Format "post": put everything in text. Format "thread": 2-5 notes in parts, only when the idea needs it.`,

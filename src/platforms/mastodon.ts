@@ -40,6 +40,10 @@ export const mastodon: Platform = {
     imageMimes: ["image/jpeg", "image/png", "image/webp", "image/gif"], videoMimes: ["video/mp4", "video/quicktime"],
     maxImageBytes: 30_000_000, maxVideoBytes: 99_000_000, videoAlone: true, gifAlone: true,
   },
+  advice: [
+    { text: "Hashtags are how people who don't follow you find a post.", from: "https://docs.joinmastodon.org/user/posting/" },
+    { text: "The home feed is in order of time, so a clever hook gains nothing. Being useful does." },
+  ],
   brief: `Mastodon post. Hard limit 500 characters per post; every link counts as 23. Written for a community that dislikes marketing: honest, useful, first person. Say plainly what you made or learned and what doesn't work yet.
 People find posts through hashtags, so end with 1-3 specific ones in CamelCase (#OpenSource, #SelfHosted). Format "post": put everything in text. Format "thread": 2-5 posts in parts, only when the idea needs it. Don't number the posts.`,
   metrics: ["likes", "comments", "shares"],

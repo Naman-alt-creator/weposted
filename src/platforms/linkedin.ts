@@ -110,6 +110,11 @@ export const linkedin: Platform = {
     imageMimes: ["image/jpeg", "image/png", "image/gif", "image/webp"], videoMimes: ["video/mp4"],
     maxImageBytes: 30_000_000, maxVideoBytes: 500_000_000, videoMs: [3000, 30 * 60_000], videoAlone: true,
   },
+  advice: [
+    { text: "The time people spend reading counts when LinkedIn orders its feed, so give them a reason to read to the end.", from: "https://www.linkedin.com/blog/engineering/feed/leveraging-dwell-time-to-improve-member-experiences-on-the-linkedin-feed" },
+    { text: "LinkedIn shows fewer recycled posts and fewer posts made only to collect clicks or comments. Say something specific from real work, and don't ask for likes or comments for their own sake.", from: "https://news.linkedin.com/2026/ImprovingTheFeed" },
+    { text: "One idea per post, with the point in the first two lines." },
+  ],
   brief: `LinkedIn post for a professional audience. 80-250 words. The first line must earn the click on "see more" (under about 200 characters).
 Short paragraphs of 1-2 sentences with blank lines between them. One clear idea, a concrete lesson or point of view, and a closing question or next step.
 At most 3 relevant hashtags at the end, or none. No Markdown: LinkedIn shows it as plain characters.

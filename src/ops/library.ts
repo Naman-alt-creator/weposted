@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { AppError } from "@/core/errors";
+import { todo } from "@/core/home";
 import { cropImage, fits, mediaSummary, usedIn } from "@/core/library";
 import { loadMedia } from "@/core/media";
 import { present } from "@/core/versions";
@@ -28,14 +29,14 @@ const hide = <T extends { workspaceId: string }>({ workspaceId: _, ...row }: T) 
 
 export const libraryOps = [
   op({
-    name: "home.counts", summary: "How many posts are queued, in draft and waiting for you.", scope: "read", method: "GET", path: "/counts", input: z.object({}),
+    name: "home.counts", summary: "How many things are on the to-do list, and how many posts are queued, in draft and waiting for you.", scope: "read", method: "GET", path: "/counts", input: z.object({}),
     async run(ctx) {
       const db = await getDb();
       const rows = await db.select({ status: v.status, n: sql<number>`count(DISTINCT ${v.postId})::int` }).from(v).where(eq(v.workspaceId, ctx.workspaceId)).groupBy(v.status);
       const n = (list: readonly string[]) => rows.filter((r) => list.includes(r.status)).reduce((a, r) => a + r.n, 0);
       const [{ drafts }] = await db.select({ drafts: sql<number>`count(*)::int` }).from(schema.posts)
         .where(and(eq(schema.posts.workspaceId, ctx.workspaceId), sql`NOT EXISTS (SELECT 1 FROM versions x WHERE x.post_id = ${schema.posts.id} AND x.status <> 'draft')`));
-      return { scheduled: n(LISTS.scheduled), attention: n(LISTS.attention), published: n(LISTS.published), drafts };
+      return { todo: (await todo(ctx.workspaceId)).length, scheduled: n(LISTS.scheduled), attention: n(LISTS.attention), published: n(LISTS.published), drafts };
     },
   }),
   op({

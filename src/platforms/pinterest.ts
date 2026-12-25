@@ -53,6 +53,10 @@ export const pinterest: Platform = {
   ],
   titleRequired: ["pin", "carousel"],
   mediaRules: { imageMimes: ["image/jpeg", "image/png", "image/webp"], videoMimes: ["video/mp4", "video/quicktime"], maxImageBytes: 20_000_000, maxVideoBytes: 500_000_000, videoMs: [4000, 15 * 60_000] },
+  advice: [
+    { text: "Use a vertical picture, two parts wide to three parts high.", from: "https://business.pinterest.com/creative-best-practices/" },
+    { text: "Useful Pins do well: show how something is done or what it leads to.", from: "https://business.pinterest.com/creative-best-practices/" },
+  ],
   brief: `A Pinterest Pin, found through search for months after it is posted. Title: under 60 characters, the words someone would type to find this. Text: 2-3 plain sentences under 300 characters that say what the picture shows and how it helps, using those same words naturally. No hashtags and no emoji.
 If the original has a link, leave it in the text: it becomes the Pin's link. Format "carousel": parts hold the few words on each of 2-5 pictures.`,
   metrics: ["impressions", "clicks", "saves", "likes", "comments"],

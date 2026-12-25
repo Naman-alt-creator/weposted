@@ -120,6 +120,8 @@ export type Platform = {
   mediaRules: MediaRules;
   /** The platform downloads media from us, so WEPOSTED_URL must be reachable from the internet. */
   needsPublicMedia?: boolean;
+  /** What is worth knowing about posting there. The AI follows it and the agent's page shows it. `from` is the platform's own page that says so. */
+  advice?: { text: string; from?: string }[];
   /** Writing guidance for the AI. */
   brief: string;
   metrics: MetricName[];

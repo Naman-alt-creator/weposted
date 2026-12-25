@@ -20,6 +20,10 @@ export const substack: Platform = {
     imageMimes: ["image/jpeg", "image/png", "image/gif", "image/webp"], videoMimes: ["video/mp4", "video/quicktime"],
     maxImageBytes: 30_000_000, maxVideoBytes: 1_000_000_000,
   },
+  advice: [
+    { text: "It goes to people who chose to hear from you, so there is no feed to beat. Being worth their time is what counts." },
+    { text: "A question readers can answer by replying keeps them opening the next one." },
+  ],
   brief: `Substack. Format "article": a newsletter piece of 400-900 words in Markdown with a title, an opening that draws the reader in, 2-4 short sections with ## headings, and a closing thought that invites a reply or a subscription.
 Expand by explaining the reasoning already in the original. Never pad, and never invent examples, numbers, quotes or events to reach a length: a shorter honest piece is better.
 Format "note": a short, thoughtful remark of 1-3 paragraphs without a title.`,

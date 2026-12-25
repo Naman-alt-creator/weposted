@@ -8,6 +8,18 @@ const PATHS = {
   down: "M6 8l4 4 4-4",
   check: "M4.5 10.5l3.5 3.5 7.5-8",
   menu: "M4 6h12M4 10h12M4 14h12",
+  updown: "M7 8l3-3 3 3M7 12l3 3 3-3",
+  minus: "M5 10h10",
+  send: "M10 16V4.5M5.5 9L10 4.5 14.5 9",
+  todo: "M3.5 5.5L5 7l2.5-3M3.5 14L5 15.5l2.5-3M10.5 6H17M10.5 14H17",
+  folder: "M3 6a1.5 1.5 0 0 1 1.5-1.5h3l2 2h6A1.5 1.5 0 0 1 17 8v6a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14z",
+  library: "M4 4h5v5H4zM11 4h5v5h-5zM4 11h5v5H4zM11 11h5v5h-5z",
+  calendar: "M4 5.5h12V16H4zM4 9h12M7.5 3.5v3M12.5 3.5v3",
+  week: "M4 5h12M4 10h12M4 15h7",
+  clock: "M10 3.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM10 6.5V10l2.5 1.5",
+  bell: "M5.5 13.5V9a4.5 4.5 0 0 1 9 0v4.5l1.5 1H4zM8.5 17h3",
+  chat: "M4 4.5h12v9H9L5.5 16.5v-3H4z",
+  write: "M4 16h3l8.5-8.5-3-3L4 13zM11 6l3 3",
 } as const;
 export type IconName = keyof typeof PATHS;
 

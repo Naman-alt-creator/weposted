@@ -1,4 +1,7 @@
 // What the API sends to the screens: the server's own types after a trip through JSON.
+import type { getAgent, listAgents } from "@/core/agents";
+import type { getChat, listChats } from "@/core/chat";
+import type { Todo as TodoItem } from "@/core/home";
 import type { bestTimes, overview, topPosts } from "@/core/analytics";
 import type { publicAccount } from "@/core/accounts";
 import type { showBilling } from "@/core/billing";
@@ -44,7 +47,14 @@ export type PlatformInfo = {
 };
 export type Platforms = { sandbox: boolean; platforms: PlatformInfo[] };
 export type Workspace = { id: string; name: string; timezone: string; pillars: string[]; signatures: { name: string; text: string }[] };
-export type Counts = { scheduled: number; attention: number; published: number; drafts: number };
+export type Agent = Out<typeof getAgent>;
+export type AgentRow = Out<typeof listAgents>[number];
+export type Chat = Out<typeof getChat>;
+export type ChatRow = Out<typeof listChats>[number];
+export type ChatMessage = Chat["messages"][number];
+export type Todo = TodoItem;
+export type Home = { todo: Todo[]; upcoming: Version[]; drafts: { id: string; title: string; body: string; updatedAt: string }[] };
+export type Counts = { todo: number; scheduled: number; attention: number; published: number; drafts: number };
 export type Template = { id: string; name: string; body: string; pillar: string; used: number };
 export type PostingSet = { id: string; name: string; platforms: string[]; timing: Timing; firstComment: string; signature: string };
 export type MediaDetails = Media & { fits: Json<ReturnType<typeof fits>>; usedIn: Out<typeof usedIn> };
