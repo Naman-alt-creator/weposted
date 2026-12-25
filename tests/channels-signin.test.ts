@@ -14,7 +14,7 @@ const APP = { clientId: "id", clientSecret: "shh", redirectUri: "https://weposte
 const ask = (id: string) => new URL(signIn(id).authorizeUrl({ ...APP, state: "st", challenge: "ch" }));
 const code = { ...APP, code: "c0de", verifier: "ver" };
 
-it.each(["linkedinpages", "instagram", "facebook", "tiktok", "youtube", "pinterest", "googlebusiness", "tumblr", "dribbble"])("%s: the sign-in address carries the state and never the app's secret", (id) => {
+it.each(["linkedinpages", "instagram", "facebook", "tiktok", "youtube", "pinterest", "googlebusiness", "tumblr", "dribbble", "twitch", "kick"])("%s: the sign-in address carries the state and never the app's secret", (id) => {
   const url = ask(id);
   expect(url.protocol).toBe("https:");
   expect(url.searchParams.get("state")).toBe("st");
@@ -191,6 +191,43 @@ describe("Dribbble", () => {
     const { body } = net.to("/v2/shots")[0];
     expect(body).toMatch(/name="tags\[\]"\r\n\r\ndashboard/);
     await expect(signIn("dribbble").destinations("t", {})).rejects.toThrow("doesn't let this account upload");
+  });
+});
+
+describe("Twitch and Kick", () => {
+  it("Twitch: writes one line in the person's own chat, and names the app on every request", async () => {
+    vi.stubEnv("TWITCH_CLIENT_ID", "app1");
+    net = internet({
+      "POST /oauth2/token": { json: { access_token: "a", refresh_token: "r", expires_in: 14000, scope: ["user:write:chat"] } }, "GET /users": { json: { data: [{ id: "77", login: "mia", display_name: "Mia" }] } },
+      "POST /chat/messages": { json: { data: [{ message_id: "m-1", is_sent: true }] } }, "GET /channels/followers": { json: { total: 42, data: [] } },
+    });
+    expect(await signIn("twitch").exchange(code)).toMatchObject({ accessToken: "a", refreshToken: "r", scopes: "user:write:chat" });
+    const [me] = await signIn("twitch").destinations("a", {});
+    expect(me).toMatchObject({ externalId: "77", handle: "mia" });
+    expect(await publish("twitch", { externalId: "77", text: "New build is live.\n\nweposted.test" })).toMatchObject({ externalId: "m-1", url: "https://www.twitch.tv/mia" });
+    expect(net.json("/chat/messages")).toEqual({ broadcaster_id: "77", sender_id: "77", message: "New build is live. weposted.test" });
+    expect(await platform("twitch").fetchFollowers!(session({ externalId: "77" }))).toBe(42);
+    for (const r of net.to("api.twitch.tv")) expect(r.headers.get("client-id")).toBe("app1");
+    vi.unstubAllEnvs();
+  });
+  it("Twitch: says why a message was not shown, and never repeats one a moderator may still approve", async () => {
+    let code = "slow_mode";
+    net = internet({ "POST /chat/messages": () => ({ json: { data: [{ message_id: "", is_sent: false, drop_reason: { code, message: "This room is in slow mode." } }] } }) });
+    await expect(publish("twitch", {})).rejects.toMatchObject({ kind: "invalid", message: expect.stringContaining("slow mode") });
+    code = "automod_held";
+    await expect(publish("twitch", {})).rejects.toMatchObject({ kind: "uncertain" });
+  });
+  it("Kick: proves it asked for the sign-in, finds the channel and writes in its chat", async () => {
+    net = internet({
+      "POST /oauth/token": { json: { access_token: "a", refresh_token: "r", expires_in: 7200, scope: "chat:write" } }, "GET /v1/users": { json: { data: [{ user_id: 9, name: "Mia" }] } }, "GET /v1/channels": { json: { data: [{ slug: "mia-codes" }] } },
+      "POST /v1/chat": { json: { data: { is_sent: true, message_id: "k-1" } } },
+    });
+    expect(ask("kick").searchParams.get("code_challenge")).toBe("ch");
+    await signIn("kick").exchange(code);
+    expect(net.form("/oauth/token")).toMatchObject({ code_verifier: "ver", client_secret: "shh" });
+    expect(await signIn("kick").destinations("a", {})).toMatchObject([{ externalId: "9", handle: "mia-codes" }]);
+    expect(await publish("kick", { externalId: "9", handle: "mia-codes", text: "Live\nnow" })).toMatchObject({ externalId: "k-1", url: "https://kick.com/mia-codes" });
+    expect(net.json("/v1/chat")).toEqual({ broadcaster_user_id: 9, type: "user", content: "Live now" });
   });
 });
 

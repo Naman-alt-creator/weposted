@@ -12,7 +12,7 @@ import { canRetry, enqueue, type Job } from "./jobs";
 import { notify } from "./notify";
 import { accessOf, planFor, takeDraft } from "./plans";
 import { scheduleVersion } from "./schedule";
-import { research } from "./source";
+import { gather } from "./source";
 import { addDays, dayKey, dayStart, monday, upcomingSlots, type Slot } from "./time";
 import { getBrand, getPost, present, type VersionRow } from "./versions";
 
@@ -174,12 +174,12 @@ async function chooseIdeas(workspaceId: string, strategy: typeof st.$inferSelect
   if (ideas.length >= want) return { ideas, note: "" };
   let problem = "";
   const results = await topicResults(workspaceId);
-  const more = await research(strategy.link)
+  const more = await gather(strategy.source || strategy.link)
     .then(async (found) => moreIdeas(await getBrand(workspaceId), strategy.plan, found.pages, [...ideas.map((i) => i.title), ...past], want - ideas.length, results.enoughData ? results.topics : []))
     // With some ideas in hand, a page that can't be read shouldn't stop the week.
     .catch((e) => { if (!(e instanceof AppError) || !ideas.length) throw e; problem = e.message; return []; });
   const all = [...ideas, ...more];
-  if (!all.length) throw new AppError("invalid", "There was nothing new to write about on your pages. Add ideas on the Strategy page, or start from another link.");
+  if (!all.length) throw new AppError("invalid", "There was nothing new to write about in what you shared. Add ideas on the Strategy page, or start from another link.");
   const note = all.length < want ? `Planned ${all.length} of ${want} posts. ${problem || "There was nothing else new to write about on your pages."}` : "";
   return { ideas: all, note };
 }

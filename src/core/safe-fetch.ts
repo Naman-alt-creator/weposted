@@ -94,6 +94,7 @@ export async function safeFetch(input: string, opts: { maxBytes: number; truncat
   let url = normalizeUrl(input);
   for (let hop = 0; hop < 5; hop++) {
     const res = await publicRequest(url, opts).catch((e: Error) => {
+      if (/ENOTFOUND|EAI_AGAIN/.test(e.message)) throw new AppError("invalid", `There's no site at ${url.hostname}.`);
       throw new AppError("invalid", `Could not read ${url.hostname}: ${e.message}.`);
     });
     if (res.status >= 300 && res.status < 400 && res.headers.location) {
@@ -108,15 +109,28 @@ export async function safeFetch(input: string, opts: { maxBytes: number; truncat
 
 /** Plain text of an HTML page: drops scripts, styles and tags, keeps title and meta description. */
 export function htmlToText(html: string): string {
+  const { title, description, body } = htmlParts(html);
+  return [title && `Title: ${title}`, description && `Description: ${description}`, body].filter(Boolean).join("\n");
+}
+
+const entity = (n: number) => { try { return String.fromCodePoint(n); } catch { return " "; } };
+const decode = (s: string) =>
+  s.replace(/&#(\d+);/g, (_, n) => entity(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_, n) => entity(parseInt(n, 16))).replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+
+/** The value of a <meta> tag, whichever way round its attributes are. */
+function meta(html: string, name: string): string {
+  const tag = [...html.matchAll(/<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)].find(([t]) => new RegExp(`\\b(name|property)=["']${name}["']`, "i").test(t))?.[0];
+  const value = tag?.match(/\bcontent=(?:"([^"]*)"|'([^']*)')/i);
+  return decode(value?.[1] ?? value?.[2] ?? "").replace(/\s+/g, " ").trim();
+}
+
+export function htmlParts(html: string): { title: string; description: string; body: string } {
   const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "";
-  const desc = html.match(/<meta[^>]+name=["']description["'][^>]*content=["']([^"']*)["']/i)?.[1] ?? "";
   const body = html
-    .replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<(script|style|noscript|svg|template|title)\b[\s\S]*?(<\/\1>|$)/gi, " ") // a page cut short can end inside one
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<br\s*\/?>|<\/(p|div|li|h[1-6]|section|article|tr)>/gi, "\n")
     .replace(/<[^>]+>/g, " ");
-  const decode = (s: string) =>
-    s.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
   const lines = decode(body).split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter((l) => l.length > 1);
-  return [title && `Title: ${decode(title).trim()}`, desc && `Description: ${decode(desc).trim()}`, ...lines].filter(Boolean).join("\n");
+  return { title: decode(title).replace(/\s+/g, " ").trim(), description: meta(html, "description") || meta(html, "og:description"), body: lines.join("\n") };
 }

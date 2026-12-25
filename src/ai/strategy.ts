@@ -1,4 +1,4 @@
-// A content strategy from what someone's own pages say. Every post idea must quote a line that is really there.
+// A content strategy from what someone's own pages, profiles and words say. Every post idea must quote a line that is really there.
 import { z } from "zod";
 import type { Plan } from "@/db/schema";
 import { aiMode, ask } from "./ask";
@@ -30,7 +30,7 @@ const clip = (t: string, max: number) => t.trim().slice(0, max);
 const IDEA_RULES = `- Each idea is about one thing and rests on something specific in the pages: a decision, a problem they solve, a trade-off, a detail others skip. No product announcements in disguise, and no idea that would fit any other company.
 - Titles, angles and reasons must not claim anything the pages don't say. Don't predict results.
 - Put the strongest idea first.`;
-const asPages = (pages: { url: string; text: string }[]) => pages.map((p) => `<page url=${JSON.stringify(p.url)}>\n${p.text}\n</page>`).join("\n");
+const asPages = (pages: { url: string; text: string }[]) => pages.map((p) => (p.url ? `<page url=${JSON.stringify(p.url)}>\n${p.text}\n</page>` : `<page from="their own words, written for you">\n${p.text}\n</page>`)).join("\n");
 
 /** The ideas whose quoted lines are really on the pages, filed under a topic that exists. */
 const keep = (found: z.infer<typeof IdeaShape>[], text: string, topics: Plan["topics"]): Plan["ideas"] => {
@@ -63,7 +63,7 @@ ${asPages(pages)}`,
 export async function draftPlan(b: Brand, pages: { url: string; text: string }[]): Promise<Plan> {
   const text = pages.map((p) => p.text).join("\n\n");
   if (aiMode() === "demo") {
-    const about = text.match(/^Description: (.+)$/m)?.[1] ?? text.match(/^Title: (.+)$/m)?.[1] ?? "";
+    const about = pages.find((p) => !p.url)?.text ?? text.match(/^Description: (.+)$/m)?.[1] ?? text.match(/^Title: (.+)$/m)?.[1] ?? "";
     return { about: clip(about, 2000), audience: "", tone: "", message: "", topics: [], perWeek: 3, ideas: demoIdeas(text).map((i) => ({ ...i, topic: "" })) };
   }
   const d = await ask({
@@ -71,7 +71,8 @@ export async function draftPlan(b: Brand, pages: { url: string; text: string }[]
     system: `You plan social media content for one person or company, using only their own public pages.
 ${writerSystem({ ...b, about: "", audience: "", tone: "", message: "" })}`,
     prompt: `Read these pages and draft a short content strategy, with 5 post ideas for the first week.
-- Describe who they are, who they want to reach and how they sound. Leave a field empty if the pages don't show it.
+- Describe who they are, who they want to reach and how they sound. Leave a field empty if the pages don't show it. Where their own words and a page disagree, their own words win.
+- Some pages may be a profile with their latest posts. Judge how they sound from the posts they wrote, and ignore posts by others.
 - Pick 3 or 4 topics they can speak about from real work, not broad themes any company could pick.
 ${IDEA_RULES}
 ${asPages(pages)}`,

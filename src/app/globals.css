@@ -92,10 +92,11 @@ input[type=checkbox], input[type=radio] { width: 14px; height: 14px; margin: 0; 
 .empty { border: 1px dashed var(--border); border-radius: 14px; padding: 40px 24px; display: grid; gap: 12px; justify-items: center; text-align: center; color: var(--muted); }
 .empty b { color: var(--text); font-weight: 600; } .empty p { max-width: 48ch; }
 .terminal { display: block; font: 400 var(--t-meta)/1.67 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--subtle); border: 1px solid var(--divider); border-radius: 10px; padding: 10px 12px; overflow-x: auto; white-space: pre; }
-.glyph { width: 24px; height: 24px; flex: none; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); display: inline-flex; align-items: center; justify-content: center; font-size: var(--t-meta); font-weight: 600; overflow: hidden; }
-.glyph img { width: 62%; height: 62%; object-fit: contain; }
-.glyph.s { width: 20px; height: 20px; } .glyph.l { width: 36px; height: 36px; border-radius: 8px; font-size: var(--t-small); }
-.glyph.bare { border: 0; background: none; width: 16px; height: 16px; } .glyph.bare img { width: 100%; height: 100%; }
+.glyph { width: 24px; height: 24px; flex: none; border-radius: 23%; background: var(--placeholder); display: inline-flex; align-items: center; justify-content: center; font-size: var(--t-meta); font-weight: 600; overflow: hidden; }
+/* The tile's colour is in the picture itself. */
+.glyph:has(img) { background: none; } .glyph img { width: 100%; height: 100%; }
+.glyph.s { width: 20px; height: 20px; } .glyph.l { width: 36px; height: 36px; font-size: var(--t-small); }
+.glyph.bare { width: 16px; height: 16px; }
 /* A list of channels in as many columns as fit. */
 .channels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px; }
 .channels li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }

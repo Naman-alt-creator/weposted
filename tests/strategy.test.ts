@@ -2,7 +2,9 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { worthReading } from "@/core/source";
+import { splitSource, walled } from "@/core/links";
+import { htmlToText } from "@/core/safe-fetch";
+import { feedOf, worthReading } from "@/core/source";
 import { getBrand } from "@/core/versions";
 import { ok, person } from "./helpers";
 
@@ -17,6 +19,9 @@ beforeAll(async () => {
   server = http.createServer((req, res) => {
     seen.push(req.url!);
     res.setHeader("content-type", "text/html");
+    if (req.url === "/@ana") { res.end(`<html><head><title>Ana (@ana)</title><meta content="Baker &amp;#38; maker of Acme" name="description"><link href="/comments.rss" rel="alternate" type="application/rss+xml"><link href="/@ana.rss" rel="alternate" type="application/rss+xml"></head><body><a href="/about">About this network</a>Log in to follow</body></html>`.replace("&amp;#38;", "&#38;")); return; }
+    if (req.url === "/@ana.rss") { res.end(`<rss><channel><item><description>&lt;p&gt;We paid every baker on time for the third year running, and here is the checklist we use.&lt;/p&gt;</description></item><item><description>&lt;p&gt;Most payroll tools assume an office. A bakery starts at three in the morning.&lt;/p&gt;</description></item></channel></rss>`); return; }
+    if (req.url === "/locked") { res.statusCode = 403; res.end("no"); return; }
     if (req.url === "/broken-about" || req.url === "/pricing") { res.statusCode = 500; res.end("no"); return; }
     res.end(req.url === "/thin" ? PAGE("Hi") : req.url === "/about" ? PAGE(`<p>Two former bakers started Acme after a missed payday in 2019.</p><p>${LONG}</p>`) : PAGE(`<p>${LONG}</p><a href="/about">About</a><a href="/pricing">Pricing</a><a href="/login">Log in</a><a href="https://elsewhere.test/about">Partner</a>`));
   }).listen(0, "127.0.0.1");
@@ -32,7 +37,56 @@ describe("choosing pages", () => {
   });
 });
 
+describe("what someone pastes", () => {
+  it("tells links from words", () => {
+    expect(splitSource(" acme.test ")).toEqual({ links: ["acme.test"], words: "" });
+    expect(splitSource("https://acme.test/about\ngithub.com/acme, (bsky.app/profile/ana.test)")).toEqual({ links: ["https://acme.test/about", "github.com/acme", "bsky.app/profile/ana.test"], words: "" });
+    const said = "I run acme.test, payroll for small bakeries built with Node.js.It pays on time. ana@acme.test";
+    expect(splitSource(said)).toEqual({ links: ["acme.test"], words: said });
+    expect(splitSource("my site: acme.test").words).toBe("");
+    expect(splitSource("@ana")).toEqual({ links: [], words: "" });
+  });
+  it("knows the networks that can't be read", () => {
+    expect(["linkedin.com/in/ana", "https://www.x.com/ana", "m.facebook.com/ana", "notx.com", "acme.test", "not a link"].map(walled)).toEqual(["LinkedIn", "X", "Facebook", undefined, undefined, undefined]);
+  });
+  it("reads what a page says about itself, however it is written or cut short", () => {
+    expect(htmlToText(`<title>A\n b</title><meta content="It&#39;s &quot;fine&quot;" name="description"><p>One</p><script>var junk = 1`)).toBe(`Title: A b\nDescription: It's "fine"\nOne`);
+    expect(feedOf(`<link rel="alternate" type="application/rss+xml" href="/comments/feed/"><link rel="alternate" type="application/rss+xml" href="/feed/?a=1&amp;b=2">`, "https://acme.test/blog")).toBe("https://acme.test/feed/?a=1&b=2");
+    expect(feedOf(`<link rel="self" type="application/atom+xml" href="/x">`, "https://acme.test")).toBeNull();
+  });
+});
+
 describe("strategy", () => {
+  it("starts from a profile, and leaves the rest of the network alone", async () => {
+    const { web } = await person("profiled");
+    seen.length = 0;
+    const s = ok(await web("POST", "/strategy", { link: `${address}/@ana` })).strategy;
+    expect(s.pages).toEqual([`${address}/@ana`]);
+    expect(seen).toEqual(["/@ana", "/@ana.rss"]);
+    expect(s.about).toBe("Baker & maker of Acme");
+    expect(s.ideas[0].lines[0]).toMatch(/third year running/);
+  });
+  it("starts from a few words, and keeps the website there was", async () => {
+    const { web } = await person("wordy");
+    ok(await web("PATCH", "/brand", { website: "https://old.test" }));
+    const said = "I run a two-person bakery and write about paying people on time.";
+    const s = ok(await web("POST", "/strategy", { link: said })).strategy;
+    expect(s).toMatchObject({ source: said, link: "", pages: [], skipped: [], about: said });
+    ok(await web("POST", "/strategy/approve"));
+    expect(ok(await web("GET", "/brand"))).toMatchObject({ website: "https://old.test", about: said });
+  });
+  it("works from what it can read, and says what it couldn't", async () => {
+    const { web } = await person("mixed");
+    const s = ok(await web("POST", "/strategy", { link: `linkedin.com/in/ana ${address}/locked ${address}/about ${address}/four` })).strategy;
+    expect(s.pages[0]).toBe(`${address}/about`);
+    expect(s.skipped.map((x: any) => x.why)).toEqual(["LinkedIn doesn't let other apps read profiles.", "127.0.0.1 doesn't let other apps read its pages.", "Only the first 3 links are read."]);
+    expect(ok(await web("GET", "/strategy")).strategy.skipped).toHaveLength(3);
+    for (const [link, why] of [["linkedin.com/in/ana", /LinkedIn doesn't let.*Add another link, or say in a line/], [`${address}/locked`, /doesn't let other apps read its pages/], ["@ana", /full address of that profile/], ["hello", /Paste a link, or say/]] as const) {
+      const r = await web("POST", "/strategy", { link });
+      expect(r.status).toBe(400);
+      expect(r.data.error.message).toMatch(why);
+    }
+  });
   it("is drafted, changed and approved without touching the brand voice early", async () => {
     const { web, workspaceId } = await person("planner");
     expect(ok(await web("GET", "/strategy")).strategy).toBeNull();

@@ -233,3 +233,77 @@ describe("Nostr", () => {
     await expect(publish("nostr", o)).rejects.toMatchObject({ kind: "invalid", message: expect.stringContaining("not today") });
   });
 });
+
+describe("Farcaster, Whop and Listmonk", () => {
+  it("Farcaster: wants an approved signer, and shows the pictures or the link under the cast", async () => {
+    let status = "pending_approval";
+    net = internet({
+      "GET /signer/": () => ({ json: { signer_uuid: "s-1", status, fid: 5 } }), "GET /user/bulk/": { json: { users: [{ fid: 5, username: "mia", display_name: "Mia", follower_count: 30 }] } },
+      "POST /cast/": { json: { success: true, cast: { hash: "0x71d5225f77e0164388b1d4c120825f3a2c1f131c" } } }, "GET /cast/": { json: { cast: { reactions: { likes_count: 3, recasts_count: 2 }, replies: { count: 1 } } } },
+    });
+    await expect(connectFields("farcaster", { key: "k", signer: "s-1" })).rejects.toThrow("isn't approved yet");
+    status = "approved";
+    const { profile, secret } = await connectFields("farcaster", { key: "k", signer: "s-1" });
+    expect(profile).toMatchObject({ externalId: "5", handle: "mia" });
+    expect(await publish("farcaster", { token: secret, text: "We made a thing. https://weposted.test/new." })).toMatchObject({ url: "https://farcaster.xyz/mia/0x71d5225f" });
+    expect(net.json("/cast/")).toEqual({ signer_uuid: "s-1", text: "We made a thing. https://weposted.test/new.", embeds: [{ url: "https://weposted.test/new" }] });
+    await publish("farcaster", { token: secret, text: "Look https://weposted.test", media: [await image(), await image()] });
+    expect(net.json("/cast/").embeds).toHaveLength(2);
+    const s = session({ token: secret, externalId: "5" });
+    expect(await platform("farcaster").fetchMetrics!(s, "0x71")).toEqual({ likes: 3, shares: 2, comments: 1 });
+    expect(await platform("farcaster").fetchFollowers!(s)).toBe(30);
+    expect(platform("farcaster").measure("é🙂")).toBe(6);
+  });
+
+  it("Whop: asks which forum, uploads files without the key, and waits until they are ready", async () => {
+    const forums = [{ id: "f1", experience: { id: "exp_1", name: "General" } }, { id: "f2", experience: { id: "exp_2", name: "Wins" } }];
+    let looks = 0;
+    net = internet({
+      "GET /accounts/me": { json: { id: "biz_1", title: "Mia's school" } }, "GET /forums?": { json: { data: forums } },
+      "POST /v1/files": { status: 201, json: { id: "file_1", upload_status: "pending", upload_url: "https://bucket.test/put", upload_headers: { "Content-Type": "image/png" } } }, "PUT bucket.test": {},
+      "GET /files/file_1": () => ({ json: { id: "file_1", upload_status: ++looks > 1 ? "ready" : "processing" } }),
+      "POST /forum_posts": { json: { id: "post_1" } }, "GET /forum_posts/post_1": { json: { view_count: 40, like_count: null, comment_count: 2 } },
+    });
+    await expect(connectFields("whop", { key: "k" })).rejects.toThrow("Enter one of: General, Wins.");
+    const { profile, secret } = await connectFields("whop", { key: "k", forum: "wins" });
+    expect(profile).toMatchObject({ externalId: "exp_2", handle: "Wins", name: "Mia's school" });
+    expect(await publish("whop", { externalId: "exp_2", token: secret, text: "A win", media: [await image()] })).toMatchObject({ externalId: "post_1" });
+    expect(net.json("/forum_posts")).toEqual({ experience_id: "exp_2", content: "A win", attachments: [{ id: "file_1" }] });
+    expect(net.to("/v1/files", "POST")).toHaveLength(1);
+    const [put] = net.to("bucket.test");
+    expect([put.headers.get("content-type"), put.headers.get("authorization")]).toEqual(["image/png", null]);
+    expect(await platform("whop").fetchMetrics!(session(), "post_1")).toEqual({ impressions: 40, likes: undefined, comments: 2 });
+  });
+
+  it("Listmonk: prepares a draft, sends it once to the chosen list, and never runs what someone wrote", async () => {
+    net = internet({
+      "GET /api/lists": { json: { data: { results: [{ id: 3, name: "Readers", subscriber_count: 120 }] } } }, "PUT /api/campaigns/8/status": { json: { data: { id: 8, status: "running" } } },
+      "POST /api/campaigns": { json: { data: { id: 8 } } }, "GET /api/campaigns/8": { json: { data: { views: 50, clicks: 6 } } },
+    });
+    const { profile, secret } = await connectFields("listmonk", { site: "http://lists.mia.test/admin/campaigns", user: "weposted", token: "t0k" });
+    expect(profile).toMatchObject({ handle: "lists.mia.test", meta: { site: "https://lists.mia.test" } });
+    const s = session({ token: secret, meta: profile.meta });
+    expect(await platform("listmonk").choices!.list(s)).toEqual([{ id: "3", name: "Readers (120 people)" }]);
+    expect(platform("listmonk").askEachTime).toEqual(["list"]);
+    const text = "Hi {{ .Subscriber.Email }}, **news**.\n\n#product";
+    expect(await publish("listmonk", { title: "It's out", text, token: secret, meta: profile.meta, settings: { list: "3" } })).toMatchObject({ externalId: "8" });
+    const sent = net.json("/api/campaigns");
+    expect(sent).toMatchObject({ subject: "It's out", lists: [3], type: "regular", content_type: "html", tags: ["product"] });
+    expect(sent.body).toContain("<strong>news</strong>");
+    expect(sent.body).not.toMatch(/\{\{ \.Subscriber/);
+    expect(net.to("/status")).toHaveLength(1);
+    expect(net.to("lists.mia.test").every((r) => r.headers.get("authorization") === "token weposted:t0k")).toBe(true);
+    expect(await platform("listmonk").fetchMetrics!(s, "8")).toEqual({ impressions: 50, clicks: 6 });
+  });
+});
+
+it("Skool, VK and MeWe: understand the address someone pastes, and open the right page", async () => {
+  for (const [id, field, typed, handle, opens] of [
+    ["skool", "group", "https://www.skool.com/Mia-School/about?x=1", "skool.com/mia-school", "https://www.skool.com/mia-school"],
+    ["vk", "page", "https://m.vk.com/mia_codes", "vk.com/mia_codes", "https://vk.com/mia_codes"], ["mewe", "name", " Mia ", "Mia", "https://mewe.com"],
+  ]) {
+    const { profile, secret } = await connectFields(id, { [field]: typed });
+    expect([profile.handle, secret, platform(id).composeUrl!(profile, "post")]).toEqual([handle, undefined, opens]);
+  }
+  await expect(connectFields("skool", { group: "my group!" })).rejects.toThrow("skool.com/your-group");
+});

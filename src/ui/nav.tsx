@@ -80,7 +80,7 @@ function Brands({ brands, name, website }: { brands: BrandRow[]; name: string; w
         <button type="button" className="opt" onClick={() => setAdding(true)}><Icon name="plus" size={16} />Add a brand</button>
       </Menu>
       {adding && <Dialog title="Add a brand" onClose={() => setAdding(false)}>
-        <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); run("add", async () => { await api("POST", "/workspace", { name: title, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" }); await go("/strategy"); }); }}>
+        <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); run("add", async () => { await api("POST", "/workspace", { name: title, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" }); await go("/onboarding?step=link"); }); }}>
           <div className="field"><label htmlFor="brand-name">Its name</label><input id="brand-name" autoFocus required maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} /><span className="help">It gets its own strategy, voice, channels and posts.</span></div>
           <div className="foot"><button type="button" className="btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Cancel</button><button className="btn primary" disabled={!!busy || !title.trim()}>{busy ? "Adding…" : "Add brand"}</button></div>
         </form>

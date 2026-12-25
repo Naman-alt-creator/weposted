@@ -1,5 +1,5 @@
 /**
- * The landing page sends what someone typed as `#idea=…`, or the page they pasted as `#link=…`.
+ * The landing page sends what someone typed as `#idea=…`, or what they pasted about themselves as `#link=…`.
  * It waits in this tab while they sign in and set up.
  */
 const key = (kind: string) => `weposted:${kind}`;
@@ -8,7 +8,7 @@ export function keepIdea() {
   const [, kind, value] = location.hash.match(/^#(idea|link)=(.*)$/s) ?? [];
   if (!kind) return;
   try {
-    sessionStorage.setItem(key(kind), decodeURIComponent(value).slice(0, kind === "link" ? 500 : 20000));
+    sessionStorage.setItem(key(kind), decodeURIComponent(value).slice(0, kind === "link" ? 4000 : 20000));
   } catch { /* a malformed link or blocked storage: start with an empty box */ }
   history.replaceState(history.state, "", location.pathname + location.search);
 }

@@ -12,7 +12,7 @@ See `Platform` in `src/platforms/types.ts`. `src/platforms/x.ts` is a good examp
 - **`connect`:** see the patterns below.
 - **`settings`:** choices a post needs beyond its text, as a Zod object. Required ones block publishing until set. Give `choices` for lists that come from the account, such as boards. A new post starts with the choices of the last one on that account. List the ones that must be made afresh every time in `askEachTime`.
 - **`publish(c)`:** wrap uploads in `c.step` and the call that makes the post public in `c.commit`, with `commit: true` on the request. This is what stops a post from going out twice. Read files before `c.commit`, so a failure there is never mistaken for a post that may be live. If the platform later says the post never went out, call `c.forget`.
-- **Icon:** put a square SVG at `public/platforms/<id>.svg` and add the id to `PLATFORM_ICONS` in `src/ui/icons.tsx`. Without one, the first letter of the name is shown.
+- **Icon:** put an SVG at `public/platforms/<id>.svg`: a 24 by 24 tile with rounded corners (`rx="5.5"`), filled with the brand's colour, and its mark on top. Then add the id to `PLATFORM_ICONS` in `src/ui/icons.tsx`. Without one, the first letter of the name is shown.
 - **`group`:** where it sits in the list of channels: `social`, `blog`, `community` or `other`.
 - **`publishing: "assisted"`** for platforms without a publishing API.
 

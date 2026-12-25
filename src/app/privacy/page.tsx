@@ -9,7 +9,7 @@ export default function Page() {
     <Legal at="privacy" title="Privacy" intro="What the WePosted we host keeps about you, who else sees it and how to have it deleted. If you run the code yourself, your data stays with you.">
       <section><h2>What we keep</h2><ul>
         <li><b>From your Google sign-in:</b> your name and email address. We don&apos;t ask for your mail, files or contacts.</li>
-        <li><b>What you put in:</b> your website address, strategy, brand voice, posts, images, videos and chats. Teammates can&apos;t see your chats.</li>
+        <li><b>What you put in:</b> the links you paste and what you write about yourself, strategy, brand voice, posts, images, videos and chats. Teammates can&apos;t see your chats.</li>
         <li><b>For each channel you connect:</b> its name, and the key that lets us post to it. Keys are stored encrypted.</li>
         <li><b>Results:</b> the views, likes, comments and follower counts a network shares about your own posts.</li>
         <li><b>For paid plans:</b> which plan you have and when it renews. Your card number goes to Dodo Payments, and we never see it.</li>

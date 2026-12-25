@@ -15,9 +15,9 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
   return (
     <div className="door">
       <KeepIdea />
-      <header><Link href="/" className="brand"><Mark />WePosted</Link>{!billingOn() && <><Trail at={1} /><span className="meta">About 3 minutes</span></>}</header>
+      <header><Link href="/" className="brand"><Mark />WePosted</Link>{!billingOn() && <Trail at={1} />}</header>
       <main className="arrive">
-        <div><h1>Your autonomous AI social media manager.</h1><p>{billingOn() ? "Paste your website and it drafts your strategy. You approve every post before it goes out." : "Set-up takes about 3 minutes. You approve every post before it goes out."}</p></div>
+        <div><h1>Your autonomous AI social media manager.</h1><p>Paste a link that says who you are and it drafts your strategy. You approve every post before it goes out.</p></div>
         {error && <div className="banner failed" role="alert">{error === "AccessDenied" ? "That account can't sign in here. Ask the person who runs it to add your email." : "That sign-in didn't work. Try again."}</div>}
         <div className="section">
           {googleEnabled && <form action={async () => { "use server"; await signIn("google", { redirectTo: "/" }); }}><button className="btn big primary wide">Continue with Google</button></form>}
@@ -25,7 +25,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
           {!googleEnabled && !devLoginEnabled && <p className="muted">No sign-in method is set up on this server. Add AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET.</p>}
         </div>
         <section className="section" style={{ gap: 16 }}><h2>What happens next</h2>
-          {billingOn() ? <ol className="next"><li><b>Paste your website</b><span className="muted">WePosted reads it and drafts a strategy. You see it before you pay.</span></li><li><b>Choose a plan</b><span className="muted">Full refund within 7 days of your first payment.</span></li><li><b>Connect your channels</b><span className="muted">It writes your week for them, and you approve it.</span></li></ol> : <ol className="next"><li><b>Connect a channel</b><span className="muted">One sign-in per account.</span></li><li><b>Point us at your website</b><span className="muted">It fills in who you are and how you sound. You fix what&apos;s off.</span></li><li><b>Approve your first post</b><span className="muted">Written from your notes and adapted for each channel.</span></li></ol>}</section>
+          {billingOn() ? <ol className="next"><li><b>Paste a link</b><span className="muted">WePosted reads it and drafts a strategy. You see it before you pay.</span></li><li><b>Choose a plan</b><span className="muted">Full refund within 7 days of your first payment.</span></li><li><b>Connect your channels</b><span className="muted">It writes your week for them, and you approve it.</span></li></ol> : <ol className="next"><li><b>Paste a link</b><span className="muted">Your website, a profile, a GitHub page or a blog.</span></li><li><b>Check what it understood</b><span className="muted">Who you&apos;re for, how you sound and what to post about. You fix what&apos;s off.</span></li><li><b>Connect a channel</b><span className="muted">Its agent writes your first week, and you approve it.</span></li></ol>}</section>
         <p className="meta">WePosted only publishes what you approve. It never sends messages or comments for you. By signing in you agree to the <Link className="link" href="/terms">terms</Link> and <Link className="link" href="/privacy">privacy policy</Link>.</p>
       </main>
     </div>

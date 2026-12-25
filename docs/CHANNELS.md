@@ -1,6 +1,6 @@
 # Channels
 
-WePosted has 30 channels. LinkedIn is the only one that has published a real post so far. **Every channel marked "test servers" was written from the platform's documentation and tested against a pretend server, never with a real account.** If you use one, tell us what happened in an issue.
+WePosted has 38 channels. LinkedIn is the only one that has published a real post so far. **Every channel marked "test servers" was written from the platform's documentation and tested against a pretend server, never with a real account.** If you use one, tell us what happened in an issue.
 
 To add another, see [Adding a platform](ADDING_A_PLATFORM.md). For an app that isn't here, a [webhook](WEBHOOK.md) can send it your posts through Zapier, Make or n8n.
 
@@ -22,6 +22,9 @@ Nothing to set up on the server.
 | Discord | Webhook URL | Can't ping anyone | Test servers |
 | Slack | Incoming webhook URL | Connecting posts one short test message | Test servers |
 | Telegram | Bot token and the channel's name | The bot must be an administrator there. Files up to 50 MB | Test servers |
+| Farcaster | Neynar API key and an approved signer | Posts go through Neynar, which has its own prices. Pictures are shown from your WePosted server | Test servers |
+| Whop | Account API key | Posts in one forum of your Whop | Test servers |
+| Listmonk | Address, API username and token | Sends an email to the list the person chooses for each post. It can't be taken back | Test servers |
 | GitHub Discussions | Access token and repository | Discussions must be switched on | Test servers |
 | Nostr | A `bunker://` link from a signer app | WePosted never sees the private key. The signer must be online when a post goes out. Needs Node.js 22 | Test servers |
 
@@ -43,6 +46,8 @@ Whoever runs the server registers an app with the network, adds the redirect add
 | Pinterest | `pinterest`, `PINTEREST_` | Pinterest's approval before Pins are public | Test servers |
 | Tumblr | `tumblr`, `TUMBLR_` | A registered app | Test servers |
 | Dribbble | `dribbble`, `DRIBBBLE_` | A registered app, and an account that may upload shots | Test servers |
+| Twitch | `twitch`, `TWITCH_` | A registered app. Posts are messages in your own chat | Test servers |
+| Kick | `kick`, `KICK_` | A registered app. Posts are messages in your own chat | Test servers |
 
 `TIKTOK_ANALYTICS=true` asks for TikTok's numbers too. Set it only if your app was granted `user.info.stats` and `video.list`. TikTok's rules were read from a public copy of its documentation, so check them again before you apply. Its audit also looks at the posting screen, for example for a sentence about music rights, which WePosted doesn't show yet.
 
@@ -56,3 +61,6 @@ These have no way for apps to publish, or a site's rules make it a bad idea. WeP
 | Reddit | It approves apps one by one, and every community has its own rules |
 | Product Hunt | Launches can't be submitted by apps |
 | Substack | It has no publishing API |
+| Skool | It has no public API, and its Zapier app can't post |
+| VK | It lets apps post only in exceptional cases, after asking by email |
+| MeWe | Its API is a beta with limited places |

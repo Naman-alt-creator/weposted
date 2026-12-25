@@ -2,6 +2,9 @@ const segments = (t: string) => [...new Intl.Segmenter("en", { granularity: "gra
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
 export const URLS = /https?:\/\/[^\s<>"')\]]+/gi;
 
+/** For chats, which show a message on one line. */
+export const oneLine = (t: string) => t.replace(/\s+/g, " ").trim();
+
 export const countChars = (t: string) => [...t].length;
 
 export const countGraphemes = (t: string) => segments(t).length;

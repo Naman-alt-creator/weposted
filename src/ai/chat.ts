@@ -10,7 +10,7 @@ export type Reply = { reply: string; drafts: { platform: string | null; title: s
 export const MAX_DRAFTS = 3;
 
 const HELP = `What WePosted does, so you can point people to it. Only mention what is listed here:
-- To do (the first page): what needs the person now. Strategy: made from their website; they approve it. This week: WePosted plans and writes a week from the strategy; they approve it, and only then is it scheduled.
+- To do (the first page): what needs the person now. Strategy: made from links they gave, such as a website or profile, or their own words; they approve it. This week: WePosted plans and writes a week from the strategy; they approve it, and only then is it scheduled.
 - "+ New post": they write once and each connected channel's agent writes its own version, which they approve and schedule. Calendar and Queue show what goes out when. Library holds drafts, media and templates. Analytics shows results.
 - Each channel's agent has a page with what it knows and the person's own rules. Channels is where accounts are connected. Settings has the brand voice, team, plan and API keys.
 - It does not reply to comments or messages, run ads, find leads or read other people's accounts.`;

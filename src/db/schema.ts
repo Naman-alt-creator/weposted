@@ -63,10 +63,12 @@ export type Plan = {
   ideas: { topic: string; title: string; angle: string; lines: string[]; postId?: string }[];
 };
 
-/** The content strategy drafted from someone's link. One per workspace. */
+/** The content strategy drafted from what someone pasted about themselves. One per workspace. */
 export const strategies = pgTable("strategies", {
   workspaceId: text("workspace_id").primaryKey().references(() => workspaces.id, { onDelete: "cascade" }),
-  link: text("link").notNull(),
+  source: text("source").notNull().default(""), // links, their own words, or both, as pasted
+  link: text("link").notNull(), // the first page that could be read, or empty
+  skipped: jsonb("skipped").$type<{ link: string; why: string }[]>().notNull().default([]),
   pages: jsonb("pages").$type<string[]>().notNull().default([]),
   plan: jsonb("plan").$type<Plan>().notNull(),
   approvedAt: timestamp("approved_at", { withTimezone: true }),

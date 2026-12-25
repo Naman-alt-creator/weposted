@@ -2,7 +2,8 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { feedText, githubPlaces, isLink, readSource } from "@/core/source";
+import { isLink } from "@/core/links";
+import { feedText, githubPlaces, readSource } from "@/core/source";
 import { ok, person } from "./helpers";
 
 const NOTES = "- Onboarding now takes 3 steps instead of 9, because half of new teams never finished it\n- Bump eslint\n- Export works for workspaces with more than 10,000 posts";

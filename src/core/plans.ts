@@ -29,7 +29,7 @@ const NO_LIMITS: Plan = { id: "none", name: "No limits", price: 0, brands: Infin
 export const CHANNELS_PER_DRAFT = 10;
 /** What a draft with its versions costs on the light model, in cents. Kept aside, so extra help never uses up the money for drafts. */
 const LIGHT_DRAFT = 1.5;
-/** What someone without a plan may use of the AI, once: enough to see a strategy for their own website. */
+/** What someone without a plan may use of the AI, once: enough to see a strategy made from their own link. */
 const TASTE = 15;
 
 export const billingOn = () => Boolean(process.env.DODO_PAYMENTS_API_KEY);

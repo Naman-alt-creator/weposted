@@ -72,3 +72,8 @@ it("says an X post and an Instagram post, but a LinkedIn post", async () => {
   const { withA } = await import("@/platforms/check");
   expect(["X post", "Instagram account", "LinkedIn post"].map(withA)).toEqual(["An X post", "An Instagram account", "A LinkedIn post"]);
 });
+
+it("draws every channel's icon as a tile filled with its own colour, without an outline", () => {
+  for (const f of files("public/platforms")) expect(read(f), f).toMatch(/^<svg [^>]*viewBox="0 0 24 24">(<defs>.*<\/defs>)?<rect width="24" height="24" rx="5\.5" fill="(?!#fff|white|none)[^"]+"\/>/);
+  expect(read("src/app/globals.css").match(/\.glyph[^{]*\{[^}]*\}/g)!.join("")).not.toContain("border:");
+});

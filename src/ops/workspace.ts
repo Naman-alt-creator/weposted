@@ -5,7 +5,7 @@ import { sha256, token } from "@/core/crypto";
 import { AppError } from "@/core/errors";
 import { assertRoomForBrand, lockOwner, ownedBrands } from "@/core/plans";
 import { htmlToText, safeFetch } from "@/core/safe-fetch";
-import { walled } from "@/core/source";
+import { walled } from "@/core/links";
 import { isTimeZone, upcomingSlots } from "@/core/time";
 import { MAX_RULES } from "@/core/agents";
 import { todo } from "@/core/home";

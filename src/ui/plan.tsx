@@ -50,7 +50,7 @@ export function PlanPage({ billing, paid, support }: { billing: On; paid?: strin
       {b.test && <p className="note"><b>Payments are in test mode</b>No real money moves. Use Dodo&apos;s test card.</p>}
       {waiting && <p className="note" role="status"><b>Checking your payment</b>This takes a few seconds.</p>}
       {s?.state === "unpaid" && <div className="banner failed"><div><b>Your last payment didn&apos;t go through</b><br /><span className="muted">{b.plan ? "Everything keeps working while it is tried again." : "Writing and publishing are paused until it does."} Check your card.</span></div><button type="button" className="btn small" disabled={!!busy} onClick={() => open("/billing/portal")}>Update payment method</button></div>}
-      {!waiting && !b.plan && s?.state !== "unpaid" && <p className="note"><b>{s ? "Your plan has ended" : "You have no plan yet"}</b>You can look around, and draft a strategy from your website. Writing posts, connecting channels and scheduling need a plan.</p>}
+      {!waiting && !b.plan && s?.state !== "unpaid" && <p className="note"><b>{s ? "Your plan has ended" : "You have no plan yet"}</b>You can look around, and draft a strategy from a link. Writing posts, connecting channels and scheduling need a plan.</p>}
       {b.plan && live && (
         <section className="section" style={{ gap: 16 }}>
           <div className="between"><h2>{b.plan.name}</h2><span className="muted">{s.state === "ending" ? `Ends on ${day(s.endsAt)}` : s.nextPlan ? `${nameOf(s.nextPlan)} starts on ${day(s.endsAt)}` : `$${b.plan.price} a month, next payment ${day(s.endsAt)}`}</span></div>

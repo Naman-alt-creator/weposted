@@ -32,8 +32,8 @@ export const Mark = () => (
 );
 
 /** Platforms with an icon in public/platforms. */
-export const PLATFORM_ICONS = new Set(["bluesky", "devto", "discord", "dribbble", "facebook", "ghost", "github", "googlebusiness", "hashnode", "instagram", "lemmy", "linkedin", "linkedinpages", "mastodon", "medium", "pinterest", "producthunt", "reddit", "slack", "substack", "telegram", "threads", "tiktok", "tumblr", "twitch", "vk", "webhook", "wordpress", "x", "youtube"]);
-/** A platform's icon. Platforms without one show their first letter. */
+export const PLATFORM_ICONS = new Set(["beehiiv", "bluesky", "devto", "discord", "dribbble", "facebook", "farcaster", "ghost", "github", "googlebusiness", "hashnode", "instagram", "kick", "lemmy", "linkedin", "linkedinpages", "listmonk", "mastodon", "medium", "mewe", "nostr", "pinterest", "producthunt", "reddit", "skool", "slack", "substack", "telegram", "threads", "tiktok", "tumblr", "twitch", "vk", "webhook", "whop", "wordpress", "x", "youtube"]);
+/** A platform's icon: a tile in its own colour. Platforms without one show their first letter. */
 export const Glyph = ({ id, name, bare, size }: { id: string; name: string; bare?: boolean; size?: "s" | "l" }) => (
   <span className={`glyph${bare ? " bare" : ""}${size ? ` ${size}` : ""}`} aria-hidden>
     {PLATFORM_ICONS.has(id) ? <img src={`/platforms/${id}.svg`} width="16" height="16" alt="" /> : name[0]}

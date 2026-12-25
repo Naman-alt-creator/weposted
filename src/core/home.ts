@@ -37,7 +37,7 @@ export async function todo(workspaceId: string, now = new Date()): Promise<Todo[
     .where(and(eq(w.workspaceId, workspaceId), eq(w.status, "planned"), isNull(w.approvedAt), gte(w.starts, current))).groupBy(w.starts).orderBy(asc(w.starts));
   for (const r of ready) list.push({ kind: "week", title: `Read and approve ${r.starts === current ? "this week's" : r.starts === addDays(current, 7) ? "next week's" : "a planned week's"} ${r.n === 1 ? "post" : `${r.n} posts`}`, detail: "They stay drafts until you say yes.", week: r.starts });
 
-  if (!strategy) list.push({ kind: "strategy", title: "Make your strategy", detail: "Give WePosted your website. It works out who you're for and what to post about." });
+  if (!strategy) list.push({ kind: "strategy", title: "Make your strategy", detail: "Give WePosted a link that says who you are. It works out who you're for and what to post about." });
   else if (!strategy.approvedAt) list.push({ kind: "approve_strategy", title: "Read and approve your strategy", detail: "Your weeks are planned from it." });
   if (!accounts.length) list.push({ kind: "connect", title: "Connect where you post", detail: "Each channel you connect gets its own agent." });
   if (strategy?.approvedAt && accounts.length) {

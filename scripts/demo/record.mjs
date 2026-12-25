@@ -80,6 +80,10 @@ try {
   await step("Pick a time", await click(press(`(t) => t === "Pick a time"`)));
   await step("All five scheduled", await click(press(`(t, b) => /^Schedule 5/.test(t) && b.closest("dialog")`)));
   await c.run(`document.querySelector(".toast button")?.click();`);
+  // A click beside the post window only closes it, so it has to be gone before the menu can be used.
+  await c.run(`document.querySelector(".window-head button[aria-label=Close], .window-head [aria-label=Close]")?.click();`);
+  await c.until(`!document.querySelector(".window")`, "the post window to close");
+  await sleep(1500);
   const at = await click(press(`(t, b) => t === "Calendar" && b.closest("aside")`));
   await c.until(`location.pathname === "/calendar" && document.querySelector(".entry")`);
   await c.run(TIDY);

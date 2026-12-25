@@ -2,9 +2,9 @@
 
 **Your autonomous AI social media manager.**
 
-From strategy to publishing, WePosted manages your social media for you. Give it your website and it drafts a strategy. Once you approve that, it plans your week: it picks the ideas and times and writes each post for every channel in your voice. It schedules and publishes what you approve. Nothing goes out without your approval, and the code is open source.
+From strategy to publishing, WePosted manages your social media for you. Give it a link that says who you are and it drafts a strategy. Once you approve that, it plans your week: it picks the ideas and times and writes each post for every channel in your voice. It schedules and publishes what you approve. Nothing goes out without your approval, and the code is open source.
 
-> **Status: early.** The app, API, command line and MCP server all work with test accounts. There are 30 channels. Most have only been tested against pretend servers so far, and 12 need your own developer app with that network.
+> **Status: early.** The app, API, command line and MCP server all work with test accounts. There are 38 channels. Most have only been tested against pretend servers so far, and 14 need your own developer app with that network.
 
 ## What works
 
@@ -15,7 +15,7 @@ From strategy to publishing, WePosted manages your social media for you. Give it
 | **Chat** | Ask about your plan or results, or ask one agent for a post. It suggests drafts and rules. You decide which to keep, and nothing gets scheduled from the chat |
 | **AI writing** | Generate, rewrite, improve, shorten, expand, hooks, captions, hashtags, in your brand voice |
 | **Ideas from your work** | Paste release notes, or link a changelog or public GitHub repository, and get up to 5 post ideas. Each shows the lines it came from; ideas whose lines aren't in the source are dropped |
-| **Strategy from one link** | Reads up to 5 public pages of a website, or a public GitHub repository, and drafts who you're for, what to be known for, topics and post ideas. You change and approve it before it guides any writing |
+| **Strategy from any link** | Takes up to 3 links (a website, a public profile, a GitHub page, a blog), a few words, or both. Reads up to 5 public pages of a website, or a profile's bio and latest posts, and drafts who you're for, what to be known for, topics and post ideas. You change and approve it before it guides any writing |
 | **A planned week** | Picks ideas from the approved strategy, writes each one for every connected channel and gives it a time from your queue. You read the week and approve it in one go. After that it writes the next week each Friday, until you switch it off or leave a week unapproved |
 | **Learns from your edits** | Once you've changed and approved three posts, it looks for what your changes have in common and follows that from then on. A preference needs at least two edits behind it. You can reword or remove any of them |
 | **Learns from results** | Compares each post with your own average on that channel. With enough measured posts it leans toward the topics and times that did better. Until then it says there isn't enough to go on |

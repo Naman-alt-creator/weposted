@@ -65,7 +65,7 @@ export function WeekPage({ week }: { week: Week }) {
 
 function Start({ week, busy, plan }: { week: Week; busy: boolean; plan: () => void }) {
   const go = {
-    strategy: ["Start with a strategy", "Give WePosted your website and it drafts who you're for and what to talk about. Your weeks are planned from that.", "/strategy", "Make a strategy"],
+    strategy: ["Start with a strategy", "Give WePosted a link that says who you are and it drafts who you're for and what to talk about. Your weeks are planned from that.", "/strategy", "Make a strategy"],
     approval: ["Approve your strategy first", "Your weeks are planned from it, so read it through and change what's off.", "/strategy", "Open the strategy"],
     channel: ["Connect a channel first", "WePosted writes each post for the channels you've connected.", "/channels", "Connect a channel"],
   } as const;

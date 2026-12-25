@@ -1,39 +1,22 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api, messageOf } from "./api";
 import { useAutosave } from "./editor/autosave";
 import { Confirm, Dialog, useAction, useToast } from "./feedback";
 import { Head } from "./head";
 import { Icon } from "./icons";
-import { takeLink } from "./idea";
+import { DraftedFrom, SourceForm } from "./source-form";
 import type { Strategy } from "./types";
 
 type Reply = { strategy: Strategy };
 type Editable = Pick<Strategy, "about" | "audience" | "tone" | "message" | "topics" | "perWeek" | "ideas">;
 
-/** One link in, one page to read, change and approve. */
+/** Links or a few words in, one page to read, change and approve. */
 export function StrategyPage({ strategy, website }: { strategy: Strategy | null; website: string }) {
   const [current, setCurrent] = useState(strategy);
-  if (!current) return <><Head title="Strategy" /><div className="page mid"><LinkForm website={website} onDone={setCurrent} /></div></>;
+  if (!current) return <><Head title="Strategy" /><div className="page mid"><div className="narrow section"><p className="muted">Give WePosted a link that says who you are: a website, a profile, a GitHub page or a blog. It drafts who you&apos;re for, what to talk about and your first posts. You can change all of it before you approve.</p><SourceForm initial={website} onDone={setCurrent} /></div></div></>;
   return <Plan key={String(current.createdAt)} strategy={current} onReplace={setCurrent} />;
-}
-
-function LinkForm({ website, onDone }: { website: string; onDone: (s: Strategy) => void }) {
-  const [link, setLink] = useState(website);
-  const { busy, run } = useAction();
-  const make = (from: string) => run("make", async () => onDone((await api<Reply>("POST", "/strategy", { link: from })).strategy));
-  // A page pasted on the landing page: they already asked for it to be read.
-  useEffect(() => { const pasted = takeLink(); if (pasted) { setLink(pasted); make(pasted); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <form className="section narrow" onSubmit={(e) => { e.preventDefault(); make(link); }}>
-      <div className="field"><label htmlFor="link">Your website or public GitHub repository</label>
-        <input id="link" autoFocus maxLength={500} value={link} placeholder="yoursite.com" onChange={(e) => setLink(e.target.value)} />
-        <span className="help">WePosted reads up to five public pages there. It drafts who you&apos;re for, what to talk about and your first posts. You can change all of it before you approve.</span></div>
-      <div><button className="btn primary" disabled={!!busy || link.trim().length < 3}>{busy ? "Reading and planning…" : "Draft my strategy"}</button></div>
-      {busy && <p className="meta" role="status">This can take a minute. Keep this page open.</p>}
-    </form>
-  );
 }
 
 function Plan({ strategy, onReplace }: { strategy: Strategy; onReplace: (s: Strategy) => void }) {
@@ -77,7 +60,7 @@ function Plan({ strategy, onReplace }: { strategy: Strategy; onReplace: (s: Stra
       </Head>
       <div className="page mid"><div className="stack">
         <section className="section">
-          <p className="meta">Drafted from {v.pages.map((p, i) => <span key={p}>{i > 0 && ", "}<a href={p} target="_blank" rel="noreferrer">{p.replace(/^https?:\/\/(www\.)?|\/$/g, "")}</a></span>)}. Fix anything that&apos;s off.</p>
+          <DraftedFrom strategy={v} />
           <div className="split">
             {area("message", "What to be known for", "The one thing people should remember about you", 300)}
             {area("audience", "Who it's for", "Other shop owners in their first few years", 1000)}
@@ -88,7 +71,7 @@ function Plan({ strategy, onReplace }: { strategy: Strategy; onReplace: (s: Stra
         <section className="section">
           <div className="between"><div><h2>Topics</h2><p className="meta">What you&apos;ll keep coming back to</p></div>
             <button type="button" className="btn small" disabled={v.topics.length >= 8} onClick={() => setV({ ...v, topics: [...v.topics, { name: "", why: "" }] })}>Add topic</button></div>
-          {!v.topics.length && <p className="muted">The pages didn&apos;t point to clear topics. Add two or three you know well.</p>}
+          {!v.topics.length && <p className="muted">What you shared didn&apos;t point to clear topics. Add two or three you know well.</p>}
           {v.topics.map((t, n) => (
             <div className="topic" key={n}>
               <input aria-label={`Topic ${n + 1}`} maxLength={60} placeholder="Building in public" value={t.name} onChange={(e) => rename(n, e.target.value)} />
@@ -98,9 +81,9 @@ function Plan({ strategy, onReplace }: { strategy: Strategy; onReplace: (s: Stra
           ))}
         </section>
         <section className="section">
-          <div className="between"><div><h2>Post ideas</h2><p className="meta">Your week is planned from these, top first. After that, WePosted finds new ones on your pages.</p></div>
+          <div className="between"><div><h2>Post ideas</h2><p className="meta">Your week is planned from these, top first. After that, WePosted finds new ones in what you shared.</p></div>
             <label className="actions meta">Posts a week<select value={v.perWeek} onChange={(e) => set({ perWeek: Number(e.target.value) })}>{[1, 2, 3, 4, 5].map((n) => <option key={n}>{n}</option>)}</select></label></div>
-          {!v.ideas.length && <div className="empty"><b>No ideas left</b><p>That&apos;s fine: WePosted looks for new ones on your pages when it plans your week.</p></div>}
+          {!v.ideas.length && <div className="empty"><b>No ideas left</b><p>That&apos;s fine: WePosted looks for new ones in what you shared when it plans your week.</p></div>}
           <div className="section">{v.ideas.map((idea, n) => (
             <article className="card" key={n}>
               <div className="between"><span className="actions"><span className="tag plain">{idea.topic || "No topic"}</span></span>
@@ -113,7 +96,7 @@ function Plan({ strategy, onReplace }: { strategy: Strategy; onReplace: (s: Stra
           ))}</div>
         </section>
       </div></div>
-      {again && <Dialog title="Start from another link" onClose={() => setAgain(false)}><p className="muted">This replaces the strategy on this page. Drafts you already wrote stay.</p><LinkForm website={v.link} onDone={onReplace} /></Dialog>}
+      {again && <Dialog title="Start from another link" onClose={() => setAgain(false)}><p className="muted">This replaces the strategy on this page. Drafts you already wrote stay.</p><SourceForm initial={v.source} onDone={onReplace} /></Dialog>}
       {approving && <Confirm title="Approve this strategy?" confirm="Approve" onClose={() => setApproving(false)}
         body={<p>Who you are, who it&apos;s for and how you sound replace what&apos;s in your brand voice, so new drafts follow them. The topics become content pillars. Nothing is published.</p>}
         action={async () => { await save.flush(); const { strategy: s } = await api<Reply>("POST", "/strategy/approve"); setV((x) => ({ ...x, approvedAt: s.approvedAt })); toast("Approved. Next, plan your week."); }} />}
