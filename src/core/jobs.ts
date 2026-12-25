@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { getDb, rowsOf, schema, type DB } from "@/db";
 import { StillProcessing, PlatformError } from "./errors";
 
-export type JobType = "publish" | "metrics" | "followers" | "refresh_token" | "plan_week" | "write_post";
+export type JobType = "publish" | "metrics" | "followers" | "refresh_token" | "plan_week" | "write_post" | "learn";
 export type Job = { id: string; workspace_id: string; type: JobType; payload: Record<string, unknown>; attempts: number };
 export const MAX_ATTEMPTS = 4;
 
@@ -20,7 +20,7 @@ export async function claimJob(): Promise<Job | null> {
   const rows = rowsOf<Job>(
     await db.execute(sql`
       UPDATE jobs SET status = 'running', locked_at = now(), attempts = attempts + 1
-      WHERE id = (SELECT id FROM jobs WHERE status = 'queued' AND run_at <= now() ORDER BY type IN ('plan_week', 'write_post'), run_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+      WHERE id = (SELECT id FROM jobs WHERE status = 'queued' AND run_at <= now() ORDER BY type IN ('plan_week', 'write_post', 'learn'), run_at LIMIT 1 FOR UPDATE SKIP LOCKED)
       RETURNING id, workspace_id, type, payload, attempts`),
   );
   return rows[0] ?? null;

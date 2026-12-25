@@ -15,6 +15,9 @@ From strategy to publishing, WePosted manages your social media for you. Give it
 | **Ideas from your work** | Paste release notes, or link a changelog or public GitHub repository, and get up to 5 post ideas. Each shows the lines it came from; ideas whose lines aren't in the source are dropped |
 | **Strategy from one link** | Reads up to 5 public pages of a website, or a public GitHub repository, and drafts who you're for, what to be known for, topics and post ideas. You change and approve it before it guides any writing |
 | **A planned week** | Picks ideas from the approved strategy, writes each one for every connected channel and gives it a time from your queue. You read the week and approve it in one go. After that it writes the next week each Friday, until you switch it off or leave a week unapproved |
+| **Learns from your edits** | Once you've changed and approved three posts, it looks for what your changes have in common and follows that from then on. A preference needs at least two edits behind it. You can reword or remove any of them |
+| **Learns from results** | Compares each post with your own average on that channel. With enough measured posts it leans toward the topics and times that did better. Until then it says there isn't enough to go on |
+| **Weekly summary** | On Monday: what went out, its numbers next to the week before, the post with the most engagement and what didn't go out. In the app, not by email |
 | **Scheduling** | A set time, a weekly queue, or now. One calendar for everything |
 | **Reliable publishing** | Interrupted posts continue where they stopped. If WePosted can't tell whether a post went out, it asks you instead of posting twice |
 | **Analytics** | Views, likes, comments, shares, followers, platform comparison, top posts, and best times once you have at least 20 measured posts |

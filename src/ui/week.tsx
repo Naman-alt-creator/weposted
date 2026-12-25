@@ -9,6 +9,7 @@ import { Head } from "./head";
 import { Glyph, Icon } from "./icons";
 import { State } from "./state";
 import type { Version, Week, WeekApproval } from "./types";
+import { WeekTabs } from "./week-tabs";
 
 type Planned = Week["posts"][number];
 const and = (list: string[]) => (list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`);
@@ -29,14 +30,13 @@ export function WeekPage({ week }: { week: Week }) {
   }, [state, router]);
 
   const plan = (key = "plan") => run(key, async () => { await api("POST", "/week/plan", { week: week.week }); router.refresh(); });
-  const next = addDays(week.current, 7);
   const open = posts.filter(waiting);
   const failed = posts.filter((p) => p.status === "failed");
   const approve = open.length > 0 && state === "ready" && <button type="button" className="btn primary" onClick={() => setApproving(true)}>Approve {plural(open.length, "post")}</button>;
   return (
     <>
       <Head title="Week" meta={`${dayText(week.week)} – ${dayText(week.ends)}`}>
-        <nav className="seg" aria-label="Which week">{[[week.current, "This week"], [next, "Next week"]].map(([day, text]) => <Link key={day} href={`/week?week=${day}`} aria-current={week.week === day ? "page" : undefined}>{text}</Link>)}</nav>
+        <WeekTabs week={week.week} current={week.current} />
         {approve}
       </Head>
       <div className="page mid"><div className="stack">
@@ -72,7 +72,7 @@ function Start({ week, busy, plan }: { week: Week; busy: boolean; plan: () => vo
   const slots = clocks.size === 1 ? `${and(times.map((t) => date(t, week.timezone)))} at ${[...clocks][0]}` : and(times.map((t) => when(t, week.timezone)));
   return (
     <div className="empty"><b>Nothing planned yet</b>
-      <p>WePosted picks {plural(times.length, "idea")} from your strategy and writes {times.length === 1 ? "it" : "them"} for {and(week.channels.map((c) => c.name))}. {times.length === 1 ? "It goes" : "They go"} out on {slots}, once you&apos;ve read and approved {times.length === 1 ? "it" : "them"}.</p>
+      <p>WePosted picks {plural(times.length, "idea")} from your strategy and writes {times.length === 1 ? "it" : "them"} for {and(week.channels.map((c) => c.name))}. {times.length === 1 ? "It goes" : "They go"} out on {slots}, once you&apos;ve read and approved {times.length === 1 ? "it" : "them"}.{week.provenTimes && " Some of these times are when your earlier posts did best."}</p>
       <button type="button" className="btn primary" disabled={busy} onClick={plan}>{busy ? "Starting…" : "Plan my week"}</button>
     </div>
   );

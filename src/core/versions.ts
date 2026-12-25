@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Issue, VersionContent, VersionStatus } from "@/db/schema";
 import { formatOf, hasPlatform, platform } from "@/platforms";
@@ -33,8 +33,9 @@ export async function getBrand(workspaceId: string) {
   const db = await getDb();
   const [row] = await db.select().from(schema.brandVoices).leftJoin(schema.strategies, eq(schema.strategies.workspaceId, schema.brandVoices.workspaceId)).where(eq(schema.brandVoices.workspaceId, workspaceId));
   if (!row) throw new AppError("not_found", "This workspace has no brand voice.");
+  const lessons = await db.select({ rule: schema.lessons.rule }).from(schema.lessons).where(and(eq(schema.lessons.workspaceId, workspaceId), eq(schema.lessons.active, true))).orderBy(asc(schema.lessons.createdAt), asc(schema.lessons.id));
   // The one thing to be known for guides writing only once the strategy is approved.
-  return { ...row.brand_voices, message: row.strategies?.approvedAt ? row.strategies.plan.message : "" };
+  return { ...row.brand_voices, lessons: lessons.map((l) => l.rule), message: row.strategies?.approvedAt ? row.strategies.plan.message : "" };
 }
 
 type Lookup = { bannedWords: string[]; accounts: (typeof schema.accounts.$inferSelect)[]; media: (typeof schema.media.$inferSelect)[]; posts: PostRow[] };

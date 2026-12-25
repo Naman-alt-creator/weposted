@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { weekSummary } from "@/core/summary";
 import { isDay } from "@/core/time";
 import { approveWeek, dropWeekPost, moveWeekPost, planWeek, showWeek } from "@/core/week";
 import { parseTime } from "./content";
@@ -13,6 +14,11 @@ export const weekOps = [
     name: "week.get", summary: "Get a planned week: its posts with times, texts for each channel and anything to check. state is none, writing, ready, approved or failed. needs says what is missing before a week can be planned.", scope: "read", method: "GET", path: "/week",
     input: z.object({ week: week.optional() }),
     run: (ctx, i) => showWeek(ctx.workspaceId, i.week),
+  }),
+  op({
+    name: "week.summary", summary: "How a finished week went, last week unless you name another: what was published, its numbers next to the week before, the post with the most engagement, what didn't go out and what was learned from edits. A number is null when no platform reported it.", scope: "read", method: "GET", path: "/week/summary",
+    input: z.object({ week: week.optional() }),
+    run: (ctx, i) => weekSummary(ctx.workspaceId, i.week),
   }),
   op({
     name: "week.plan", summary: "Plan this week or next week from the approved strategy: pick ideas and times, then write every post for each connected channel. Runs in the background, so look at week.get until state is ready. Call it again to retry posts that failed. Schedules nothing.", scope: "write", method: "POST", path: "/week/plan",

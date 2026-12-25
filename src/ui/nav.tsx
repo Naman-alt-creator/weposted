@@ -51,7 +51,7 @@ export function Sidebar({ workspace, timezone, user, counts, accounts, unread, n
   );
 }
 
-const target = (n: Notice) => (n.type.startsWith("week_") ? "/week" : n.postId ? `/compose/${n.postId}` : "/channels");
+const target = (n: Notice) => (n.type.startsWith("week_") ? "/week" : n.type === "summary_ready" ? "/week?week=last" : n.type === "learned" ? "/settings/brand-voice#learned" : n.postId ? `/compose/${n.postId}` : "/channels");
 
 function Notifications({ unread, notices, timezone }: { unread: number; notices: Notice[]; timezone: string }) {
   const router = useRouter();
@@ -72,7 +72,7 @@ function Notifications({ unread, notices, timezone }: { unread: number; notices:
               </li>
             ))}
           </ul>
-        ) : <p className="muted">Nothing yet. WePosted tells you here when your week is ready, or if a post fails or needs you.</p>}
+        ) : <p className="muted">Nothing yet. WePosted tells you here when your week is ready, how the last one went, and if a post fails or needs you.</p>}
       </div>
     </Menu>
   );

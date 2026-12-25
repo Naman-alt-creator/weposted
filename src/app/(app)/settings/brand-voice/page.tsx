@@ -1,8 +1,9 @@
 import { load } from "@/server/page";
 import { BrandForm } from "@/ui/brand-form";
-import type { Brand, Platforms, Workspace } from "@/ui/types";
+import { Lessons } from "@/ui/lessons";
+import type { Brand, Lesson, Platforms, Workspace } from "@/ui/types";
 
 export default async function VoicePage() {
-  const [brand, { platforms }, { name }] = await Promise.all([load<Brand>("brand.get"), load<Platforms>("platforms.list"), load<Workspace>("workspace.get")]);
-  return <BrandForm brand={brand} platforms={platforms} workspace={name} />;
+  const [brand, { platforms }, { name }, { lessons }] = await Promise.all([load<Brand>("brand.get"), load<Platforms>("platforms.list"), load<Workspace>("workspace.get"), load<{ lessons: Lesson[] }>("lessons.list")]);
+  return <BrandForm brand={brand} platforms={platforms} workspace={name} learned={<Lessons lessons={lessons} />} />;
 }

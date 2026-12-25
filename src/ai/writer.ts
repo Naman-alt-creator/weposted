@@ -9,7 +9,7 @@ import { aiMode, ask } from "./ask";
 import { demoAdapt, demoEdit, demoIdeas, demoWrite } from "./demo";
 import { meaningIssues, unsupported } from "./meaning";
 
-export type Brand = typeof schema.brandVoices.$inferSelect & { message?: string };
+export type Brand = typeof schema.brandVoices.$inferSelect & { message?: string; lessons?: string[] };
 
 /** The brand voice as prompt text. Kept stable in order and wording so it caches well. */
 export function voice(b: Brand): string {
@@ -20,6 +20,7 @@ export function voice(b: Brand): string {
     b.tone && `How they sound: ${b.tone}`,
     b.tones.length && `Tone: ${b.tones.join(", ")}`,
     b.useWords.length && `Words they like to use, where they fit naturally: ${b.useWords.join(", ")}`,
+    b.lessons?.length && `What their own edits to past drafts show they want. Follow these:\n${b.lessons.map((l) => `- ${l}`).join("\n")}`,
     b.callToAction && `Preferred call to action: ${b.callToAction}`,
     b.bannedWords.length && `Never use these words: ${b.bannedWords.join(", ")}`,
     b.samples.length && `Posts they wrote themselves. Match their rhythm and vocabulary, not their topics:\n${b.samples.map((s) => `<sample>\n${s}\n</sample>`).join("\n")}`,

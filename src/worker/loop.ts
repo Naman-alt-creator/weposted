@@ -2,8 +2,10 @@ import { runFollowers, runMetrics, sweepMetrics } from "@/core/analytics";
 import { accountsToRefresh, freshAccount } from "@/core/accounts";
 import { StillProcessing } from "@/core/errors";
 import { claimJob, enqueue, finishJob, heartbeat, type Job } from "@/core/jobs";
+import { runLearn, sweepEdits } from "@/core/learn";
 import { runPublish } from "@/core/publish";
 import { releaseDue } from "@/core/schedule";
+import { tellSummaries } from "@/core/summary";
 import { planAhead, runPlanWeek, runWritePost } from "@/core/week";
 
 const HANDLERS: Record<Job["type"], (job: Job) => Promise<unknown>> = {
@@ -13,6 +15,7 @@ const HANDLERS: Record<Job["type"], (job: Job) => Promise<unknown>> = {
   refresh_token: (job) => freshAccount(String(job.payload.accountId)),
   plan_week: runPlanWeek,
   write_post: runWritePost,
+  learn: runLearn,
 };
 
 export async function runNext(): Promise<boolean> {
@@ -34,7 +37,9 @@ export async function runNext(): Promise<boolean> {
 export async function hourly() {
   await sweepMetrics();
   for (const a of await accountsToRefresh()) await enqueue(a.workspaceId, "refresh_token", { accountId: a.id }, `refresh:${a.id}`);
+  await sweepEdits();
   await planAhead();
+  await tellSummaries();
 }
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));

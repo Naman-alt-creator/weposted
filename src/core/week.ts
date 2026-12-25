@@ -6,6 +6,7 @@ import { getDb, schema, type DB } from "@/db";
 import type { Plan } from "@/db/schema";
 import { platform } from "@/platforms";
 import { adaptPost, connectedPlatforms } from "./adapt";
+import { provenTimes, topicResults } from "./analytics";
 import { AppError } from "./errors";
 import { canRetry, enqueue, type Job } from "./jobs";
 import { notify } from "./notify";
@@ -35,6 +36,18 @@ export function postingTimes(perWeek: number, slots: (Slot & { platform: string 
   return [...best, ...more].slice(0, perWeek).map(({ weekday, time }) => ({ weekday, time }));
 }
 
+/** The queue a workspace starts with. */
+export const DEFAULT_SLOTS: Slot[] = [1, 2, 3, 4, 5].map((weekday) => ({ weekday, time: "09:00" }));
+const untouched = (slots: (Slot & { platform: string | null })[]) => slots.length === DEFAULT_SLOTS.length && DEFAULT_SLOTS.every((d) => slots.some((s) => !s.platform && s.weekday === d.weekday && s.time === d.time));
+
+/** Up to half the posts go out when earlier ones did best, one a day. The rest keep trying other times. */
+export function leanOn(proven: Slot[], times: Slot[], others: Slot[]): Slot[] {
+  if (!proven.length) return times;
+  const oneADay = (list: Slot[], not: Slot[] = []) => list.filter((s, n) => list.findIndex((x) => x.weekday === s.weekday) === n && !not.some((x) => x.weekday === s.weekday));
+  const best = oneADay(proven).slice(0, Math.ceil(times.length / 2));
+  return [...best, ...oneADay([...times, ...others], best)].slice(0, times.length);
+}
+
 async function setup(workspaceId: string) {
   const db = await getDb();
   const [[workspace], [strategy], slots, channels] = await Promise.all([
@@ -45,7 +58,10 @@ async function setup(workspaceId: string) {
   ]);
   /** What has to happen before a week can be planned. */
   const needs = !strategy ? "strategy" as const : !strategy.approvedAt ? "approval" as const : !channels.length ? "channel" as const : null;
-  return { workspace, strategy, times: postingTimes(strategy?.plan.perWeek ?? 3, slots), channels, needs };
+  const times = postingTimes(strategy?.plan.perWeek ?? 3, slots);
+  // Times the person chose themselves win over anything learned.
+  const proven = needs || !untouched(slots) ? [] : await provenTimes(workspaceId, workspace.timezone);
+  return { workspace, strategy, times: leanOn(proven, times, slots), provenTimes: proven.length > 0, channels, needs };
 }
 type Setup = Awaited<ReturnType<typeof setup>>;
 const NEEDS = { strategy: "Make a strategy first. The week is planned from it.", approval: "Approve your strategy first. The week is planned from it.", channel: "Connect a channel first, so WePosted knows where the posts go." };
@@ -102,7 +118,7 @@ export async function showWeek(workspaceId: string, asked?: string, now = new Da
   const current = thisWeek(x.workspace.timezone, now);
   return {
     week: starts, ends: addDays(starts, 6), current, state, note: week?.note ?? "", approvedAt: week?.approvedAt ?? null, needs: x.needs,
-    channels: x.channels.map((id) => ({ id, name: platform(id).name })), timezone: x.workspace.timezone, autoPlan: x.workspace.autoPlan,
+    channels: x.channels.map((id) => ({ id, name: platform(id).name })), timezone: x.workspace.timezone, autoPlan: x.workspace.autoPlan, provenTimes: x.provenTimes,
     openTimes: state === "none" && [current, addDays(current, 7)].includes(starts) ? await openTimes(x, starts, now) : [],
     posts,
   };
@@ -155,8 +171,9 @@ async function chooseIdeas(workspaceId: string, strategy: typeof st.$inferSelect
   const ideas = strategy.plan.ideas.filter((i) => !i.postId && !past.some((t) => sameIdea(t, i.title))).slice(0, want);
   if (ideas.length >= want) return { ideas, note: "" };
   let problem = "";
+  const results = await topicResults(workspaceId);
   const more = await research(strategy.link)
-    .then(async (found) => moreIdeas(await getBrand(workspaceId), strategy.plan, found.pages, [...ideas.map((i) => i.title), ...past], want - ideas.length))
+    .then(async (found) => moreIdeas(await getBrand(workspaceId), strategy.plan, found.pages, [...ideas.map((i) => i.title), ...past], want - ideas.length, results.enoughData ? results.topics : []))
     // With some ideas in hand, a page that can't be read shouldn't stop the week.
     .catch((e) => { if (!(e instanceof AppError) || !ideas.length) throw e; problem = e.message; return []; });
   const all = [...ideas, ...more];

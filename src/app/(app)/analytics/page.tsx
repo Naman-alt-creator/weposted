@@ -62,6 +62,9 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
               ))}</tbody>
             </table></div></section>
         )}
+        {!channel && t.posts > 0 && <section className="section"><div><h2>Topics</h2><p className="meta">{o.topics.enoughData ? "Engagement compared with your average post, over six months. WePosted leans on what does well when it looks for new ideas." : "Based only on your own posts"}</p></div>
+          {o.topics.enoughData ? <ul className="rows">{o.topics.topics.map((x) => { const d = Math.round((x.score - 1) * 100); return <li key={x.topic} className="row"><span className="grow">{x.topic}<br /><span className="meta">{plural(x.posts, "post")}</span></span><span className={d >= 10 ? "ok" : d <= -10 ? "err" : "muted"}>{Math.abs(d) >= 10 ? `${Math.abs(d)}% ${d > 0 ? "above" : "below"} average` : "About average"}</span></li>; })}</ul>
+            : <p className="muted">{o.topics.measuredPosts < o.topics.neededPosts ? `${o.topics.measuredPosts} of the ${o.topics.neededPosts} measured posts this needs.` : "This needs two topics with three measured posts each."}</p>}</section>}
         {!channel && o.platforms.length > 1 && <section className="section"><h2>By channel</h2><ByChannel rows={o.platforms.map((p) => ({ id: p.platform, name: p.name, posts: p.posts, impressions: p.impressions, engagementRate: p.engagementRate, waiting: shares(p.platform) && posts.every((x) => x.platform !== p.platform || (x.likes === null && x.comments === null)) }))} /></section>}
         {o.followers.length > 0 && <section className="section"><h2>Followers</h2><Followers accounts={o.followers.map((f) => ({ ...f, name: name(f.platform) }))} /></section>}
       </div>

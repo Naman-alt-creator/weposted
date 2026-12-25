@@ -51,7 +51,7 @@ export async function adaptPost(workspaceId: string, i: { id: string; platforms?
   });
   const results = await eachLimited(work, 5, async ({ p, replace }) => {
     const a = await adapt(brand, { platform: p, original: post, media, instruction: i.instruction });
-    const values = { format: a.format, content: a.content, notes: a.notes, mediaIds: post.mediaIds.slice(0, formatOf(platform(p), a.format).media.max), sourceHash: sourceHash(post), edited: false, updatedAt: new Date() };
+    const values = { format: a.format, content: a.content, written: a.content, learnedAt: null, notes: a.notes, mediaIds: post.mediaIds.slice(0, formatOf(platform(p), a.format).media.max), sourceHash: sourceHash(post), edited: false, updatedAt: new Date() };
     if (replace) {
       // Only replace the draft that was there when we started, in case the person edited it meanwhile.
       const [row] = await db.update(v).set(values).where(and(eq(v.id, replace.id), eq(v.status, "draft"), i.overwrite ? undefined : eq(v.edited, false))).returning();

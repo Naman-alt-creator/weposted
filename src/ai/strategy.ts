@@ -42,16 +42,17 @@ const bare = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").tri
 export const sameIdea = (a: string, b: string) => bare(a) === bare(b);
 
 /** New ideas from the same pages, once the first ones are used. `past` is what has been written about already. */
-export async function moreIdeas(b: Brand, plan: Plan, pages: { url: string; text: string }[], past: string[], want: number): Promise<Plan["ideas"]> {
+export async function moreIdeas(b: Brand, plan: Plan, pages: { url: string; text: string }[], past: string[], want: number, results: { topic: string; score: number }[] = []): Promise<Plan["ideas"]> {
   const text = pages.map((p) => p.text).join("\n\n");
   const used = (title: string) => past.some((t) => sameIdea(t, title));
   if (aiMode() === "demo") return demoIdeas(text, used).slice(0, want).map((i) => ({ ...i, topic: "" }));
+  const better = results.filter((r) => r.score >= 1.1).map((r) => r.topic);
   const d = await ask({
     workspaceId: b.workspaceId, task: "week", role: "writer", shape: z.object({ ideas: z.array(IdeaShape).max(5) }),
     system: `You plan social media content for one person or company, using only their own public pages.\n${writerSystem(b)}`,
     prompt: `Find up to ${want} new post ideas for next week in these pages. Fewer strong ideas are better than weak ones, and none is a fine answer.
 ${IDEA_RULES}
-- Don't repeat what they already wrote about, not even from another angle: another point has to carry the post.
+- Don't repeat what they already wrote about, not even from another angle: another point has to carry the post.${better.length ? `\n- Their readers engaged most with: ${better.join(", ")}. Where ideas are equally strong, prefer these, but don't give up the other topics.` : ""}
 <topics>\n${plan.topics.map((t) => `${t.name}: ${t.why}`).join("\n")}\n</topics>
 <already_written>\n${past.slice(0, 80).map((t) => `- ${t}`).join("\n") || "Nothing yet."}\n</already_written>
 ${asPages(pages)}`,

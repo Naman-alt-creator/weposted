@@ -9,7 +9,7 @@ import type { Brand, PlatformInfo } from "./types";
 import { Words } from "./words";
 
 /** How the AI writes. Every change saves by itself. */
-export function BrandForm({ brand, platforms, workspace }: { brand: Brand; platforms: PlatformInfo[]; workspace: string }) {
+export function BrandForm({ brand, platforms, workspace, learned }: { brand: Brand; platforms: PlatformInfo[]; workspace: string; learned?: React.ReactNode }) {
   const [v, setV] = useState({ ...brand, website: brand.website ?? "" });
   const [editing, setEditing] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
@@ -34,6 +34,7 @@ export function BrandForm({ brand, platforms, workspace }: { brand: Brand; platf
     <>
       <div className="between"><div><h2 className="big">Brand voice</h2><p className="muted">WePosted follows this every time it drafts or adapts a post for {workspace}.</p></div>
         {save.state === "failed" ? <button type="button" className="link err" onClick={() => save.flush().catch((e) => toast(messageOf(e), true))}>Not saved. Try again</button> : <span className="meta" role="status">{save.state === "saved" ? "Changes save automatically" : "Saving…"}</span>}</div>
+      {learned}
       {area("tone", "Describe how you sound", "Plain and warm. Short sentences, specific numbers, no hype.", 1000)}
       <div className="field"><span className="label" id="tones">Tone</span><div className="chips" role="group" aria-labelledby="tones">{[...new Set([...TONES, ...v.tones])].map((t) => <button key={t} type="button" className="chip" aria-pressed={v.tones.includes(t)} onClick={() => set({ tones: v.tones.includes(t) ? v.tones.filter((x) => x !== t) : [...v.tones, t] })}>{t}</button>)}</div></div>
       <div className="split">

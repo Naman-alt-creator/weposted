@@ -4,7 +4,7 @@ import { hasPlatform, platform } from "@/platforms";
 import { sandboxFollowers, sandboxMetrics } from "@/platforms/sandbox";
 import { freshAccount, sessionFor } from "./accounts";
 import { enqueue, type Job } from "./jobs";
-import { zoned } from "./time";
+import { zoned, type Slot } from "./time";
 
 const HOUR = 3600_000;
 /** When to look at a post's numbers, in hours after publishing. Few and spread out because some platforms charge per read. */
@@ -61,20 +61,28 @@ const rate = (m: Numbers) => {
 };
 const none = (): Numbers => ({ impressions: null, reach: null, likes: null, comments: null, shares: null, saves: null, clicks: null });
 
-/** Posts published since a date, each with its latest numbers. */
-async function publishedWithMetrics(workspaceId: string, since: Date, until?: Date) {
+/** Posts published since a date, each with its latest numbers, or the latest as of a moment. */
+export async function publishedWithMetrics(workspaceId: string, since: Date, until?: Date, asOf?: Date) {
   const db = await getDb();
   const versions = await db.select().from(schema.versions)
     .where(and(eq(schema.versions.workspaceId, workspaceId), eq(schema.versions.status, "published"), gte(schema.versions.publishedAt, since), until ? lt(schema.versions.publishedAt, until) : undefined)).orderBy(desc(schema.versions.publishedAt));
   if (!versions.length) return [];
   const rows = await db.selectDistinctOn([schema.metrics.versionId]).from(schema.metrics)
-    .where(inArray(schema.metrics.versionId, versions.map((v) => v.id))).orderBy(schema.metrics.versionId, desc(schema.metrics.capturedAt));
+    .where(and(inArray(schema.metrics.versionId, versions.map((v) => v.id)), asOf ? lt(schema.metrics.capturedAt, asOf) : undefined)).orderBy(schema.metrics.versionId, desc(schema.metrics.capturedAt));
   const latest = new Map(rows.map((m) => [m.versionId, m]));
   return versions.filter((v) => hasPlatform(v.platform)).map((v) => {
     const m = latest.get(v.id);
     const numbers: Numbers = m ? { impressions: m.impressions, reach: m.reach, likes: m.likes, comments: m.comments, shares: m.shares, saves: m.saves, clicks: m.clicks } : none();
     return { v, numbers, measuredAt: m?.capturedAt ?? null };
   });
+}
+
+type Row = Awaited<ReturnType<typeof publishedWithMetrics>>[number];
+/** Everything the posts got together. Null where no platform reported it. */
+export function totalsOf(list: Row[]) {
+  const total = none();
+  for (const r of list) for (const k of NAMES) total[k] = add(total[k], r.numbers[k]);
+  return { posts: list.length, ...total, engagementRate: rate(total) };
 }
 
 const dayIn = (at: Date, tz: string) => { const z = zoned(at, tz); return `${z.year}-${String(z.month).padStart(2, "0")}-${String(z.day).padStart(2, "0")}`; };
@@ -106,19 +114,55 @@ async function viewsPerDay(workspaceId: string, days: number, tz: string, platfo
 export const BANDS = ["Early", "Morning", "Midday", "Evening"] as const;
 const band = (hour: number) => (hour < 9 ? 0 : hour < 12 ? 1 : hour < 17 ? 2 : 3);
 
-/** How each part of the week does, compared with each platform's own average so platforms can be mixed. */
-async function bestGrid(workspaceId: string, tz: string, platformId?: string) {
+/** Posts with at least a day of numbers. `score` compares each with its platform's average, so platforms can be mixed: 1 is an average post. */
+async function scoredPosts(workspaceId: string, platformId?: string) {
   const rows = (await publishedWithMetrics(workspaceId, new Date(Date.now() - 180 * 24 * HOUR)))
     .filter((r) => (!platformId || r.v.platform === platformId) && r.measuredAt && +r.measuredAt - +r.v.publishedAt! >= 23 * HOUR && rate(r.numbers) !== null);
   const average = new Map([...new Set(rows.map((r) => r.v.platform))].map((p) => { const mine = rows.filter((r) => r.v.platform === p); return [p, mine.reduce((n, r) => n + rate(r.numbers)!, 0) / mine.length]; }));
+  return rows.map((r) => ({ ...r, score: rate(r.numbers)! / (average.get(r.v.platform) || 1) }));
+}
+/** A group's score. Small groups are pulled toward the average so one lucky post doesn't win. */
+const pulled = (g: number[]) => Math.round(((g.reduce((a, x) => a + x, 0) + 3) / (g.length + 3)) * 100) / 100;
+
+export const MIN_POSTS_FOR_TOPICS = 10;
+/** How each topic does against the average post. A topic needs three measured posts to be judged. */
+export async function topicResults(workspaceId: string) {
+  const rows = await scoredPosts(workspaceId);
+  const enoughData = rows.length >= MIN_POSTS_FOR_TOPICS;
+  const ids = [...new Set(rows.map((r) => r.v.postId))];
+  const posts = enoughData ? await (await getDb()).select({ id: schema.posts.id, topic: schema.posts.pillar }).from(schema.posts).where(inArray(schema.posts.id, ids)) : [];
+  const groups = new Map<string, number[]>();
+  for (const r of rows) {
+    const topic = posts.find((p) => p.id === r.v.postId)?.topic;
+    if (topic) groups.set(topic, [...(groups.get(topic) ?? []), r.score]);
+  }
+  const topics = [...groups].filter(([, g]) => g.length >= 3).map(([topic, g]) => ({ topic, posts: g.length, score: pulled(g) })).sort((a, b) => b.score - a.score);
+  return { enoughData: enoughData && topics.length > 1, measuredPosts: rows.length, neededPosts: MIN_POSTS_FOR_TOPICS, topics };
+}
+
+/** Times that did better than average across all channels, best first. Empty until there is enough to go on. */
+export async function provenTimes(workspaceId: string, tz: string): Promise<Slot[]> {
+  const rows = await scoredPosts(workspaceId);
+  if (rows.length < MIN_POSTS_FOR_TIMES) return [];
+  const groups = new Map<string, number[]>();
+  for (const r of rows) {
+    const z = zoned(r.v.publishedAt!, tz);
+    const key = `${z.weekday}|${String(z.hour).padStart(2, "0")}:00`;
+    groups.set(key, [...(groups.get(key) ?? []), r.score]);
+  }
+  return [...groups].filter(([, g]) => g.length >= 2 && pulled(g) > 1).sort((a, b) => pulled(b[1]) - pulled(a[1])).map(([key]) => { const [weekday, time] = key.split("|"); return { weekday: Number(weekday), time }; });
+}
+
+/** How each part of the week does. */
+async function bestGrid(workspaceId: string, tz: string, platformId?: string) {
+  const rows = await scoredPosts(workspaceId, platformId);
   const cells = new Map<string, number[]>();
   for (const r of rows) {
     const z = zoned(r.v.publishedAt!, tz);
     const key = `${z.weekday}|${band(z.hour)}`;
-    cells.set(key, [...(cells.get(key) ?? []), rate(r.numbers)! / (average.get(r.v.platform) || 1)]);
+    cells.set(key, [...(cells.get(key) ?? []), r.score]);
   }
-  // 1 is an average post. Small groups are pulled toward it so one lucky post doesn't win.
-  const scored = [...cells].map(([key, g]) => { const [weekday, b] = key.split("|").map(Number); return { weekday, band: b, posts: g.length, score: Math.round(((g.reduce((a, x) => a + x, 0) + 3) / (g.length + 3)) * 100) / 100 }; });
+  const scored = [...cells].map(([key, g]) => { const [weekday, b] = key.split("|").map(Number); return { weekday, band: b, posts: g.length, score: pulled(g) }; });
   const enoughData = rows.length >= MIN_POSTS_FOR_TIMES;
   const best = scored.filter((c) => c.posts >= 2 && c.score > 1).sort((a, b) => b.score - a.score)[0];
   return { enoughData, measuredPosts: rows.length, neededPosts: MIN_POSTS_FOR_TIMES, cells: enoughData ? scored : [], best: enoughData ? (best ?? null) : null };
@@ -129,11 +173,6 @@ export async function overview(workspaceId: string, days: number, tz: string, pl
   const mine = (list: Awaited<ReturnType<typeof publishedWithMetrics>>) => list.filter((r) => !platformId || r.v.platform === platformId);
   const rows = mine(await publishedWithMetrics(workspaceId, since));
   const before = mine(await publishedWithMetrics(workspaceId, new Date(+since - days * 24 * HOUR), since));
-  const sum = (list: typeof rows) => {
-    const total = none();
-    for (const r of list) for (const k of NAMES) total[k] = add(total[k], r.numbers[k]);
-    return { posts: list.length, ...total, engagementRate: rate(total) };
-  };
   const db = await getDb();
   const followers = await db.select().from(schema.followerCounts)
     .where(and(eq(schema.followerCounts.workspaceId, workspaceId), gte(schema.followerCounts.day, since.toISOString().slice(0, 10)))).orderBy(schema.followerCounts.day);
@@ -142,13 +181,14 @@ export async function overview(workspaceId: string, days: number, tz: string, pl
     .where(and(eq(schema.publishAttempts.workspaceId, workspaceId), eq(schema.publishAttempts.outcome, "failed"), gte(schema.publishAttempts.createdAt, since), platformId ? eq(schema.versions.platform, platformId) : undefined));
   return {
     days,
-    totals: { ...sum(rows), failed },
+    totals: { ...totalsOf(rows), failed },
     /** The same totals for the period before, or null when nothing was published then. */
-    previous: before.length ? sum(before) : null,
+    previous: before.length ? totalsOf(before) : null,
     perDay: await viewsPerDay(workspaceId, days, tz, platformId),
     times: await bestGrid(workspaceId, tz, platformId),
+    topics: await topicResults(workspaceId),
     platforms: [...new Set(rows.map((r) => r.v.platform))].map((id) => ({
-      platform: id, name: platform(id).name, reports: platform(id).metrics, ...sum(rows.filter((r) => r.v.platform === id)),
+      platform: id, name: platform(id).name, reports: platform(id).metrics, ...totalsOf(rows.filter((r) => r.v.platform === id)),
     })),
     followers: accounts.flatMap((a) => {
       const series = followers.filter((f) => f.accountId === a.id).map((f) => ({ day: f.day, followers: f.followers }));
@@ -157,12 +197,14 @@ export async function overview(workspaceId: string, days: number, tz: string, pl
   };
 }
 
+export const postResult = (r: Row) => ({
+  versionId: r.v.id, postId: r.v.postId, platform: r.v.platform, format: r.v.format, text: (r.v.content.title || r.v.content.text || r.v.content.parts[0] || "").slice(0, 200),
+  url: r.v.externalUrl, publishedAt: r.v.publishedAt, measuredAt: r.measuredAt, ...r.numbers, engagements: engagements(r.numbers), engagementRate: rate(r.numbers),
+});
+
 export async function topPosts(workspaceId: string, o: { days: number; platform?: string; limit: number; sort: "engagements" | "impressions" | "engagementRate" | "recent" }) {
   const rows = (await publishedWithMetrics(workspaceId, new Date(Date.now() - o.days * 24 * HOUR))).filter((r) => !o.platform || r.v.platform === o.platform);
-  const out = rows.map((r) => ({
-    versionId: r.v.id, postId: r.v.postId, platform: r.v.platform, format: r.v.format, text: (r.v.content.title || r.v.content.text || r.v.content.parts[0] || "").slice(0, 200),
-    url: r.v.externalUrl, publishedAt: r.v.publishedAt, measuredAt: r.measuredAt, ...r.numbers, engagements: engagements(r.numbers), engagementRate: rate(r.numbers),
-  }));
+  const out = rows.map(postResult);
   if (o.sort !== "recent") out.sort((a, b) => (b[o.sort as "engagements"] ?? -1) - (a[o.sort as "engagements"] ?? -1));
   return out.slice(0, o.limit);
 }

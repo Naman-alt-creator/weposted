@@ -7,6 +7,7 @@ import { htmlToText, safeFetch } from "@/core/safe-fetch";
 import { walled } from "@/core/source";
 import { isTimeZone, upcomingSlots } from "@/core/time";
 import { getBrand, present } from "@/core/versions";
+import { DEFAULT_SLOTS } from "@/core/week";
 import { getDb, schema } from "@/db";
 import { platform } from "@/platforms";
 import { KEY_SCOPES, op } from "./define";
@@ -24,7 +25,6 @@ const voiceFields = {
   useWords: z.array(z.string().trim().min(1).max(60)).max(100).describe("Words you like to use"),
   channelRules: z.record(z.string(), z.string().max(500)).describe("Extra writing rules for a platform, by platform id"),
 };
-const DEFAULT_SLOTS = [1, 2, 3, 4, 5].map((weekday) => ({ weekday, time: "09:00" }));
 
 export async function getWorkspace(id: string) {
   const db = await getDb();

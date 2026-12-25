@@ -26,6 +26,7 @@ export const workspaces = pgTable("workspaces", {
   pillars: jsonb("pillars").$type<string[]>().notNull().default([]), // the topics this workspace keeps coming back to
   signatures: jsonb("signatures").$type<Signature[]>().notNull().default([]),
   autoPlan: boolean("auto_plan").notNull().default(true), // plan the next week once this one is approved
+  summaryTold: date("summary_told"), // the last week whose summary was announced
   createdAt: created(),
 });
 
@@ -122,6 +123,8 @@ export const versions = pgTable("versions", {
   mediaIds: jsonb("media_ids").$type<string[]>().notNull().default([]),
   settings: jsonb("settings").$type<Record<string, unknown>>().notNull().default({}), // platform choices such as a subreddit or board
   edited: boolean("edited").notNull().default(false), // a person changed it, so re-adapting won't overwrite it
+  written: jsonb("written").$type<VersionContent>(), // what the AI wrote, to compare with what the person made of it
+  learnedAt: ts("learned_at"), // when that comparison was used
   sourceHash: text("source_hash"), // hash of the original it was adapted from
   notes: jsonb("notes").$type<Issue[]>().notNull().default([]), // findings from the meaning check
   status: text("status").$type<VersionStatus>().notNull().default("draft"),
@@ -294,6 +297,17 @@ export const postingSets = pgTable("posting_sets", {
   timing: jsonb("timing").$type<Timing>().notNull(),
   firstComment: text("first_comment").notNull().default(""),
   signature: text("signature").notNull().default(""), // the signature's name
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+/** How someone likes their posts written, learned from their edits. Removed ones stay, so they aren't learned again. */
+export const lessons = pgTable("lessons", {
+  id: id(),
+  workspaceId: ws(),
+  rule: text("rule").notNull(),
+  edits: integer("edits").notNull().default(0), // how many edits showed it
+  active: boolean("active").notNull().default(true),
   createdAt: created(),
   updatedAt: updated(),
 });
