@@ -2,7 +2,7 @@
   "name": "weposted",
   "version": "0.2.0",
   "private": true,
-  "description": "Open-source social media manager: create once, adapt for every platform with AI, publish everywhere.",
+  "description": "Your autonomous AI social media manager, open source. From strategy to publishing, with your approval on every post.",
   "license": "AGPL-3.0-only",
   "type": "module",
   "engines": {

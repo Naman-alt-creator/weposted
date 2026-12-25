@@ -1,8 +1,8 @@
 # WePosted
 
-**Create once. Adapt intelligently. Publish everywhere.**
+**Your autonomous AI social media manager.**
 
-WePosted is an open-source social media manager. Write one post, or have AI write it. WePosted rebuilds it for each platform in your voice, lets you review and edit every version, then schedules and publishes them.
+From strategy to publishing, WePosted manages your social media for you. Give it your website and it drafts a strategy and a first week of post ideas. It writes each post for every channel in your voice, and schedules and publishes the ones you approve. Nothing goes out without your approval, and the code is open source.
 
 > **Status: early.** The app, API, command line and MCP server all work with test accounts. Publishing to real accounts needs your own developer app on each platform.
 

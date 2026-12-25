@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WePosted: write once, publish everywhere</title>
-<meta name="description" content="Write one post. WePosted makes a version for every platform in your voice, then schedules and publishes them.">
+<title>WePosted: your autonomous AI social media manager</title>
+<meta name="description" content="From strategy to publishing, WePosted manages your social media for you. You approve every post before it goes out.">
 <!-- The public front page. next.config.ts shows it at "/" to people who aren't signed in. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -132,8 +132,8 @@ thead{display:none}tr{display:grid;gap:8px;padding:20px 0;border-top:1px solid v
 <main>
 <section class="hero" id="plan"><div>
  <div class="say">
-  <h1>Your socials should be working harder than you are.</h1>
-  <p>Write one post. WePosted makes a version for LinkedIn, X, Threads, Bluesky and Mastodon, and posts them once you’ve approved them.</p>
+  <h1>Your autonomous AI social media manager.</h1>
+  <p>From strategy to publishing, WePosted manages your social media for you. You approve every post before it goes out.</p>
   <div class="row start"><a class="b round ink" href="/signin">Start for free</a>
    <div class="prompt"><button type="button" class="copy" id="copy"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span class="swap" aria-live="polite"><span>Copy setup prompt</span><span hidden>Copied</span></span></button><i></i>
     <details class="menu who" id="helper"><summary aria-label="Choose your assistant"><span class="faces" aria-hidden="true"><span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg></span><span class="dark">&gt;_</span><span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg></span></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
@@ -207,8 +207,8 @@ thead{display:none}tr{display:grid;gap:8px;padding:20px 0;border-top:1px solid v
  <ol>
   <li><h3>Paste your website</h3><p>WePosted reads that one page and suggests how you sound. Change anything that’s off.</p></li>
   <li><h3>Connect a channel</h3><p>You sign in on the platform’s own page. Bluesky gives you an app password to paste instead, so WePosted never sees your real one. One is enough to start.</p></li>
-  <li><h3>Write one post</h3><p>You get a draft for each channel, and you can edit every one of them separately.</p></li>
-  <li><h3>Approve and schedule</h3><p>Pick a time, or let each version take the next free slot in your weekly queue.</p></li>
+  <li><h3>Approve a strategy</h3><p>WePosted reads your public pages and drafts who you’re for, what to be known for and a first week of post ideas. Change what’s off.</p></li>
+  <li><h3>Approve your posts</h3><p>You get a draft for each channel and can edit every one. Pick a time, or let each take the next free slot in your weekly queue.</p></li>
  </ol>
 </section>
 
@@ -218,10 +218,10 @@ thead{display:none}tr{display:grid;gap:8px;padding:20px 0;border-top:1px solid v
  <div class="open">
   <figure class="term"><figcaption>From the command line’s own help</figcaption><div tabindex="0" role="group" aria-label="Command line help"><p><b>$ weposted --help</b></p><p><span>weposted posts create</span><span>Save an original post as a draft</span></p><p><span>weposted posts adapt &lt;id&gt;</span><span>Write a native version of a post for each platform</span></p><p><span>weposted posts schedule &lt;id&gt;</span><span>Schedule, queue or publish a post’s versions</span></p><p><span>weposted versions retry &lt;id&gt;</span><span>Publish a failed version again</span></p><p><span>weposted media upload &lt;file&gt;</span><span>Upload an image, video or PDF</span></p></div></figure>
   <div class="log"><h3>Latest changes</h3><ul>
-   <li><a href="https://github.com/Naman-alt-creator/weposted/commit/82e213b">Redesign the app, onboarding and landing page</a><small><time datetime="2026-12-24">24 Dec 2026</time><code>82e213b</code></small></li>
-   <li><a href="https://github.com/Naman-alt-creator/weposted/commit/7355fa7">Use the real platform icons in the app and on the landing page</a><small><time datetime="2026-12-24">24 Dec 2026</time><code>7355fa7</code></small></li>
-   <li><a href="https://github.com/Naman-alt-creator/weposted/commit/0acd7d6">Work with Supabase</a><small><time datetime="2026-12-24">24 Dec 2026</time><code>0acd7d6</code></small></li>
-   <li><a href="https://github.com/Naman-alt-creator/weposted/commit/adcfded">First version: write once, adapt for every platform</a><small><time datetime="2026-12-24">24 Dec 2026</time><code>adcfded</code></small></li>
+   <li><a href="https://github.com/Naman-alt-creator/weposted/commit/585bc11">Add Bluesky, Mastodon and webhook channels, and drop the channel picker</a><small><time datetime="2026-12-25">25 Dec 2026</time><code>585bc11</code></small></li>
+   <li><a href="https://github.com/Naman-alt-creator/weposted/commit/6c36d61">Draft a content strategy from one link</a><small><time datetime="2026-12-25">25 Dec 2026</time><code>6c36d61</code></small></li>
+   <li><a href="https://github.com/Naman-alt-creator/weposted/commit/99ceec8">Find post ideas in what someone shipped</a><small><time datetime="2026-12-24">24 Dec 2026</time><code>99ceec8</code></small></li>
+   <li><a href="https://github.com/Naman-alt-creator/weposted/commit/2a1b404">Write with OpenAI or Claude, and measure page speed</a><small><time datetime="2026-12-24">24 Dec 2026</time><code>2a1b404</code></small></li>
   </ul></div>
  </div>
  <div class="row"><a class="b ink" href="https://github.com/Naman-alt-creator/weposted">See the code on GitHub</a><a class="b line" href="/api/v1/openapi.json">API reference</a><a class="b line" href="https://www.gnu.org/licenses/agpl-3.0.html">Read the licence</a></div>
@@ -236,7 +236,7 @@ thead{display:none}tr{display:grid;gap:8px;padding:20px 0;border-top:1px solid v
 </main>
 
 <footer class="panel"><div><div class="in">
- <div class="sum"><div><p>WePosted turns one post into a version for each platform, and posts the ones you approve.</p><h3>Want the short version?</h3><div class="row"><a class="b line" href="https://chatgpt.com/?q=Explain%20this%20product%20in%20three%20short%20sentences%3A%20WePosted%20is%20an%20open%20source%20social%20media%20web%20app.%20You%20write%20one%20post%2C%20it%20makes%20a%20version%20for%20LinkedIn%2C%20X%2C%20Threads%2C%20Bluesky%20and%20Mastodon%20in%20your%20voice%2C%20you%20check%20each%20one%2C%20and%20it%20schedules%20and%20publishes%20them%20and%20reports%20the%20results.">Ask ChatGPT</a><a class="b line" href="https://claude.ai/new?q=Explain%20this%20product%20in%20three%20short%20sentences%3A%20WePosted%20is%20an%20open%20source%20social%20media%20web%20app.%20You%20write%20one%20post%2C%20it%20makes%20a%20version%20for%20LinkedIn%2C%20X%2C%20Threads%2C%20Bluesky%20and%20Mastodon%20in%20your%20voice%2C%20you%20check%20each%20one%2C%20and%20it%20schedules%20and%20publishes%20them%20and%20reports%20the%20results.">Ask Claude</a><a class="b line" href="https://www.perplexity.ai/search?q=Explain%20this%20product%20in%20three%20short%20sentences%3A%20WePosted%20is%20an%20open%20source%20social%20media%20web%20app.%20You%20write%20one%20post%2C%20it%20makes%20a%20version%20for%20LinkedIn%2C%20X%2C%20Threads%2C%20Bluesky%20and%20Mastodon%20in%20your%20voice%2C%20you%20check%20each%20one%2C%20and%20it%20schedules%20and%20publishes%20them%20and%20reports%20the%20results.">Ask Perplexity</a></div></div><a class="b ink" href="/signin">Open WePosted</a></div>
+ <div class="sum"><div><p>WePosted drafts your strategy and your posts, then publishes the ones you approve.</p><h3>Want the short version?</h3><div class="row"><a class="b line" href="https://chatgpt.com/?q=Explain%20this%20product%20in%20three%20short%20sentences%3A%20WePosted%20is%20an%20open%20source%20AI%20social%20media%20manager.%20From%20your%20website%20it%20drafts%20a%20content%20strategy%20and%20a%20first%20week%20of%20post%20ideas.%20It%20writes%20each%20post%20for%20LinkedIn%2C%20X%2C%20Threads%2C%20Bluesky%20and%20Mastodon%20in%20your%20voice%2C%20you%20approve%20each%20one%2C%20and%20it%20schedules%20and%20publishes%20them%20and%20reports%20the%20results.">Ask ChatGPT</a><a class="b line" href="https://claude.ai/new?q=Explain%20this%20product%20in%20three%20short%20sentences%3A%20WePosted%20is%20an%20open%20source%20AI%20social%20media%20manager.%20From%20your%20website%20it%20drafts%20a%20content%20strategy%20and%20a%20first%20week%20of%20post%20ideas.%20It%20writes%20each%20post%20for%20LinkedIn%2C%20X%2C%20Threads%2C%20Bluesky%20and%20Mastodon%20in%20your%20voice%2C%20you%20approve%20each%20one%2C%20and%20it%20schedules%20and%20publishes%20them%20and%20reports%20the%20results.">Ask Claude</a><a class="b line" href="https://www.perplexity.ai/search?q=Explain%20this%20product%20in%20three%20short%20sentences%3A%20WePosted%20is%20an%20open%20source%20AI%20social%20media%20manager.%20From%20your%20website%20it%20drafts%20a%20content%20strategy%20and%20a%20first%20week%20of%20post%20ideas.%20It%20writes%20each%20post%20for%20LinkedIn%2C%20X%2C%20Threads%2C%20Bluesky%20and%20Mastodon%20in%20your%20voice%2C%20you%20approve%20each%20one%2C%20and%20it%20schedules%20and%20publishes%20them%20and%20reports%20the%20results.">Ask Perplexity</a></div></div><a class="b ink" href="/signin">Open WePosted</a></div>
  <div class="cols"><div><span>Product</span><a href="#demo">See the app</a><a href="#versions">Versions</a><a href="#how">How it works</a><a href="#overnight">Scheduling</a></div><div><span>Platforms</span><a href="#for-linkedin">LinkedIn</a><a href="#for-x">X</a><a href="#for-threads">Threads</a><a href="#for-bluesky">Bluesky</a><a href="#for-mastodon">Mastodon</a><a href="#for-webhook">Webhook</a></div><div><span>Get started</span><a href="/signin">Start free</a><a href="/signin">Log in</a></div><div><span>Developers</span><a href="https://github.com/Naman-alt-creator/weposted">GitHub</a><a href="/api/v1/openapi.json">API</a><a href="/settings/developer">API keys and MCP</a><a href="https://www.gnu.org/licenses/agpl-3.0.html">Licence</a></div></div>
  <div class="legal"><span>© 2026 WePosted</span><span>Open source under AGPL-3.0</span></div>
 </div></div></footer>

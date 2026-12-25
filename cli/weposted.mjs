@@ -163,7 +163,7 @@ function helpFor(o) {
   ].join("\n");
 }
 
-const GENERAL = `WePosted: create once, adapt for every platform, publish everywhere.
+const GENERAL = `WePosted: your autonomous AI social media manager.
 
   weposted login                        Save a server address and API key
   weposted logout                       Forget them
