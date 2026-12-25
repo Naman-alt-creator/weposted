@@ -5,6 +5,7 @@ import type { getBrand, present } from "@/core/versions";
 import type { fits, mediaSummary, usedIn } from "@/core/library";
 import type { Timing } from "@/db/schema";
 import type { showMedia } from "@/ops/content";
+import type { showStrategy } from "@/ops/strategy";
 import type { Field, Format } from "@/platforms/types";
 
 export type Json<T> = T extends Date ? string : T extends (infer U)[] ? Json<U>[] : T extends object ? { [K in keyof T]: Json<T[K]> } : T;
@@ -14,6 +15,7 @@ export type Version = Out<typeof present>[number];
 export type Media = Out<typeof showMedia>;
 export type Account = Out<typeof publicAccount>;
 export type Brand = Out<typeof getBrand>;
+export type Strategy = Out<typeof showStrategy>;
 export type Overview = Out<typeof overview>;
 export type TopPost = Out<typeof topPosts>[number];
 export type BestTimes = Out<typeof bestTimes>;

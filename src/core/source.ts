@@ -41,6 +41,49 @@ export function githubPlaces(link: string): Place[] | null {
   return null;
 }
 
+const PAGES = ["about", "product", "feature", "pricing", "customer", "case-studies", "blog", "changelog", "release", "update", "story", "mission", "doc", "faq"];
+
+/** Pages on the same site that say most about who someone is, best first. */
+export function worthReading(html: string, home: string, max = 4): string[] {
+  const at = new URL(home);
+  const found = new Map<string, { url: string; rank: number }>(); // by path, so /about and /about/ are one page
+  for (const [, href] of html.matchAll(/<a\b[^>]*\bhref=["']([^"'#]+)/gi)) {
+    let url: URL;
+    try { url = new URL(entities(href), at); } catch { continue; }
+    const path = url.pathname.replace(/\/$/, "").toLowerCase();
+    const parts = path.split("/").filter(Boolean);
+    if (url.origin !== at.origin || !parts.length || path === at.pathname.replace(/\/$/, "").toLowerCase() || /\.(pdf|png|jpe?g|svg|zip|xml|json)$/.test(path)) continue;
+    const rank = PAGES.findIndex((p) => new RegExp(`(^|-)${p}s?(-|$)`).test(parts[0]));
+    // A section's front page says more than one page deep inside it.
+    if (rank >= 0 && !found.has(path)) found.set(path, { url: url.origin + url.pathname, rank: rank + parts.length * 20 });
+  }
+  return [...found.values()].sort((a, b) => a.rank - b.rank).slice(0, max).map((p) => p.url);
+}
+
+/** Read the page behind a link and a few more on the same site. For a GitHub repository: its README and latest changes. */
+export async function research(link: string): Promise<{ url: string; pages: { url: string; text: string }[] }> {
+  const network = walled(link);
+  if (network) throw new AppError("invalid", `${network} doesn't let other apps read profiles. Use your website or a public GitHub repository instead.`);
+  const url = normalizeUrl(link).toString();
+  const quick = { maxBytes: 1_500_000, truncate: true, timeoutMs: 12_000 };
+  const read = (list: { url: string; from: () => Promise<string> }[]) => Promise.all(list.map(async (p) => ({ url: p.url, text: (await p.from().catch(() => "")).slice(0, 6000).trim() })));
+  let pages: { url: string; text: string }[];
+  const repo = githubPlaces(link)?.length === 2 ? new URL(url).pathname.split("/").filter(Boolean).slice(0, 2).join("/").replace(/\.git$/, "") : null;
+  if (repo) {
+    pages = await read([
+      { url: `https://github.com/${repo}`, from: async () => (await safeFetch(`https://raw.githubusercontent.com/${repo}/HEAD/README.md`, quick)).body.toString("utf8") },
+      { url: `https://github.com/${repo}/releases`, from: async () => (await readSource(`https://github.com/${repo}`)).text },
+    ]);
+  } else {
+    const home = await safeFetch(url, { ...quick, timeoutMs: 20_000 });
+    const html = home.body.toString("utf8");
+    pages = [{ url: home.url, text: htmlToText(html).slice(0, 9000) }, ...(await read(worthReading(html, home.url).map((u) => ({ url: u, from: async () => htmlToText((await safeFetch(u, quick)).body.toString("utf8")) }))))];
+  }
+  pages = pages.filter((p) => p.text.length >= ENOUGH);
+  if (pages.reduce((n, p) => n + p.text.length, 0) < 200) throw new AppError("invalid", repo ? "GitHub has nothing public at that address, or too little to read." : "There isn't enough text on that site to plan from. Try another page, such as your about page or a public GitHub repository.");
+  return { url: pages[0].url, pages };
+}
+
 const MAX = 15_000;
 const ENOUGH = 40;
 

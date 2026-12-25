@@ -82,7 +82,7 @@ export function publicRequest(url: URL, o: { method?: string; headers?: Record<s
 }
 
 /** Download a public URL. Refuses private and local addresses, including after redirects. */
-export async function safeFetch(input: string, opts: { maxBytes: number; truncate?: boolean }) {
+export async function safeFetch(input: string, opts: { maxBytes: number; truncate?: boolean; timeoutMs?: number }) {
   let url = normalizeUrl(input);
   for (let hop = 0; hop < 5; hop++) {
     const res = await publicRequest(url, opts).catch((e: Error) => {

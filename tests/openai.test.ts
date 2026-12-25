@@ -23,6 +23,7 @@ vi.mock("openai", () => {
 
 const { default: OpenAI } = await import("openai") as any;
 const { adapt, edit, generate, ideas } = await import("@/ai/writer");
+const { draftPlan } = await import("@/ai/strategy");
 const { aiMode } = await import("@/ai/ask");
 const { getBrand } = await import("@/core/versions");
 const { person } = await import("./helpers");
@@ -61,6 +62,16 @@ describe("writing with OpenAI", () => {
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({ title: "Big exports", lines: [line] });
     expect(found[0].prompt).not.toContain("love");
+  });
+  it("keeps a strategy to what the pages say", async () => {
+    const text = "Description: Payroll for bakeries. We started after a missed payday in 2019.";
+    answers.push({ json: { about: "Payroll for bakeries.", audience: "", tone: "", message: "m".repeat(400), perWeek: 3, topics: [{ name: "Payday", why: "It matters." }], ideas: [
+      { topic: "payday", title: "A missed payday started it", angle: "", lines: ["We started after a missed payday in 2019."] },
+      { topic: "Growth", title: "We doubled revenue", angle: "", lines: ["Revenue doubled"] },
+    ] } });
+    const plan = await draftPlan(brand, [{ url: "https://acme.test/", text }]);
+    expect(plan.ideas).toEqual([{ topic: "Payday", title: "A missed payday started it", angle: "", lines: ["We started after a missed payday in 2019."] }]);
+    expect(plan.message).toHaveLength(300);
   });
   const fails = (a: Prepared, message: RegExp) => { answers.push(a); return expect(edit(brand, { action: "improve", text: "Hi" })).rejects.toThrow(message); };
   it("never uses a declined or cut-off answer", async () => {

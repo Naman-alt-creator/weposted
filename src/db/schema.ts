@@ -54,6 +54,23 @@ export const brandVoices = pgTable("brand_voices", {
   updatedAt: updated(),
 });
 
+export type Plan = {
+  about: string; audience: string; tone: string; message: string; perWeek: number;
+  topics: { name: string; why: string }[];
+  ideas: { topic: string; title: string; angle: string; lines: string[]; postId?: string }[];
+};
+
+/** The content strategy drafted from someone's link. One per workspace. */
+export const strategies = pgTable("strategies", {
+  workspaceId: text("workspace_id").primaryKey().references(() => workspaces.id, { onDelete: "cascade" }),
+  link: text("link").notNull(),
+  pages: jsonb("pages").$type<string[]>().notNull().default([]),
+  plan: jsonb("plan").$type<Plan>().notNull(),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
 export const media = pgTable("media", {
   id: id(),
   workspaceId: ws(),

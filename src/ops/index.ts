@@ -5,9 +5,10 @@ import { accountOps } from "./accounts";
 import { contentOps } from "./content";
 import { libraryOps } from "./library";
 import type { Caller, Context, Operation } from "./define";
+import { strategyOps } from "./strategy";
 import { workspaceOps } from "./workspace";
 
-export const OPERATIONS: Operation[] = [...workspaceOps, ...accountOps, ...contentOps, ...libraryOps];
+export const OPERATIONS: Operation[] = [...workspaceOps, ...strategyOps, ...accountOps, ...contentOps, ...libraryOps];
 export type { Caller, Operation } from "./define";
 
 export const inputSchema = (o: Operation) => {

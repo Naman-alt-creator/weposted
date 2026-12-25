@@ -31,9 +31,10 @@ export async function getVersion(workspaceId: string, id: string): Promise<Versi
 
 export async function getBrand(workspaceId: string) {
   const db = await getDb();
-  const [row] = await db.select().from(schema.brandVoices).where(eq(schema.brandVoices.workspaceId, workspaceId));
+  const [row] = await db.select().from(schema.brandVoices).leftJoin(schema.strategies, eq(schema.strategies.workspaceId, schema.brandVoices.workspaceId)).where(eq(schema.brandVoices.workspaceId, workspaceId));
   if (!row) throw new AppError("not_found", "This workspace has no brand voice.");
-  return row;
+  // The one thing to be known for guides writing only once the strategy is approved.
+  return { ...row.brand_voices, message: row.strategies?.approvedAt ? row.strategies.plan.message : "" };
 }
 
 type Lookup = { bannedWords: string[]; accounts: (typeof schema.accounts.$inferSelect)[]; media: (typeof schema.media.$inferSelect)[]; posts: PostRow[] };

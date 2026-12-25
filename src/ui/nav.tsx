@@ -29,7 +29,7 @@ export function Sidebar({ workspace, timezone, user, counts, accounts, unread, n
         <Link className="btn primary" href="/compose" onClick={(e) => { if (path.startsWith("/compose") && !e.metaKey && !e.ctrlKey) { e.preventDefault(); location.assign("/compose"); } }}><Icon name="plus" size={16} />New post</Link>
         <div className="rest">
           <nav aria-label="Main">
-            {item("/compose", "Compose")}{item("/calendar", "Calendar")}{item("/queue", "Queue", counts.scheduled)}{item("/drafts", "Drafts", counts.drafts)}{item("/media", "Media")}{item("/templates", "Templates")}{item("/analytics", "Analytics")}
+            {item("/compose", "Compose")}{item("/strategy", "Strategy")}{item("/calendar", "Calendar")}{item("/queue", "Queue", counts.scheduled)}{item("/drafts", "Drafts", counts.drafts)}{item("/media", "Media")}{item("/templates", "Templates")}{item("/analytics", "Analytics")}
           </nav>
           <div>
             <Link href="/channels" className="label"><span>Channels</span><span>Manage</span></Link>

@@ -181,7 +181,11 @@ button.thumb[aria-pressed=true] { outline: 2px solid var(--accent); outline-offs
 .suggest { border: 1px solid var(--border); border-radius: 14px; background: var(--subtle); padding: 14px 16px; display: grid; gap: 12px; }
 .ideas { border-top: 1px solid var(--divider); padding: 16px; display: grid; gap: 16px; }
 .ideas form { display: grid; gap: 8px; }
-.ideas blockquote { margin: 0; border-left: 2px solid var(--border); padding-left: 12px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.topic { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: 8px; align-items: start; }
+.topic textarea, .card > textarea { min-height: 0; field-sizing: content; resize: none; }
+label.actions select { width: auto; }
+.narrow { max-width: 560px; }
+.ideas blockquote, .card blockquote { margin: 0; border-left: 2px solid var(--border); padding-left: 12px; display: grid; gap: 4px; overflow-wrap: anywhere; }
 .suggest li { display: grid; gap: 8px; } .suggest li + li { border-top: 1px solid var(--divider); padding-top: 12px; }
 
 /* Previews */
@@ -315,6 +319,8 @@ th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; }
   .charts, .templates-page.open { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
+  .topic { grid-template-columns: minmax(0, 1fr) auto; }
+  .topic textarea { grid-column: 1 / -1; grid-row: 2; }
   .app { display: block; }
   .side { border-right: 0; border-bottom: 1px solid var(--divider); }
   .side-in { position: static; height: auto; gap: 16px; padding: 10px 16px; }
