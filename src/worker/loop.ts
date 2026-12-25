@@ -19,7 +19,7 @@ const HANDLERS: Record<Job["type"], (job: Job) => Promise<unknown>> = {
 };
 
 export async function runNext(): Promise<boolean> {
-  const job = await claimJob();
+  const job = await claimJob(Object.keys(HANDLERS));
   if (!job) return false;
   const beat = setInterval(() => void heartbeat(job.id).catch(() => {}), 60_000);
   try {

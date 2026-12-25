@@ -12,15 +12,15 @@ export async function enqueue(workspaceId: string, type: JobType, payload: Recor
   await db.insert(schema.jobs).values({ workspaceId, type, payload, dedupeKey }).onConflictDoNothing();
 }
 
-/** Take the next due job, publishing before writing, which can wait. SKIP LOCKED lets several workers share one queue safely. */
-export async function claimJob(): Promise<Job | null> {
+/** Take the next due job of these types, publishing before writing, which can wait. Types this version doesn't know wait for one that does. SKIP LOCKED lets several workers share one queue safely. */
+export async function claimJob(types: string[]): Promise<Job | null> {
   const db = await getDb();
   // Workers refresh locked_at every minute, so a job untouched for 5 minutes belongs to a dead worker.
   await db.execute(sql`UPDATE jobs SET status = 'queued', locked_at = NULL WHERE status = 'running' AND locked_at < now() - interval '5 minutes'`);
   const rows = rowsOf<Job>(
     await db.execute(sql`
       UPDATE jobs SET status = 'running', locked_at = now(), attempts = attempts + 1
-      WHERE id = (SELECT id FROM jobs WHERE status = 'queued' AND run_at <= now() ORDER BY type IN ('plan_week', 'write_post', 'learn'), run_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+      WHERE id = (SELECT id FROM jobs WHERE status = 'queued' AND run_at <= now() AND type IN (${sql.join(types.map((t) => sql`${t}`), sql`, `)}) ORDER BY type IN ('plan_week', 'write_post', 'learn'), run_at LIMIT 1 FOR UPDATE SKIP LOCKED)
       RETURNING id, workspace_id, type, payload, attempts`),
   );
   return rows[0] ?? null;

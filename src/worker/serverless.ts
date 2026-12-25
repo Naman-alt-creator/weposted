@@ -39,7 +39,9 @@ export async function planWake(send: Send, now = Date.now()) {
 
 /** Do what is due now, then plan the next wake-up. */
 export async function wake({ sweep = false } = {}) {
-  const { send } = await import("@vercel/queue");
+  // By default a message returns to the deployment that sent it, so an old one would keep working with old code and old keys.
+  const { Queue } = await import("@vercel/queue");
+  const { send } = new Queue({ routing: "follow" });
   try {
     if (sweep) await hourly();
     await drain();

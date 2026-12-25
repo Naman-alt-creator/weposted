@@ -1,6 +1,6 @@
 import { beforeAll, expect, it, vi } from "vitest";
 import { getDb } from "@/db";
-import { drain, nextDue, planWake, TOPIC } from "@/worker/serverless";
+import { drain, nextDue, planWake, TOPIC, wake } from "@/worker/serverless";
 import { sql } from "drizzle-orm";
 import { ok, person } from "./helpers";
 
@@ -51,4 +51,23 @@ it("wakes for a job whose server stopped", async () => {
   const send = vi.fn(async () => {});
   await planWake(send);
   expect(send).toHaveBeenCalledWith(TOPIC, {}, expect.objectContaining({ delaySeconds: 1 }));
+});
+
+it("sends wake-ups to whichever version is live, not back to this one", async () => {
+  const made: unknown[] = [];
+  const send = vi.fn(async () => {});
+  vi.doMock("@vercel/queue", () => ({ Queue: class { send = send; constructor(o: unknown) { made.push(o); } } }));
+  await scheduleIn(3600_000);
+  await wake();
+  expect(made).toEqual([{ routing: "follow" }]);
+  expect(send).toHaveBeenCalledOnce();
+  vi.doUnmock("@vercel/queue");
+});
+
+it("leaves work it doesn't know to a version that does", async () => {
+  const db = await getDb();
+  await db.execute(sql`INSERT INTO jobs (id, workspace_id, type, payload) SELECT 'later', id, 'from_the_future', '{}' FROM workspaces LIMIT 1`);
+  await drain();
+  const [job] = ((await db.execute(sql`SELECT status, attempts FROM jobs WHERE id = 'later'`)) as unknown as { rows: unknown[] }).rows;
+  expect(job).toEqual({ status: "queued", attempts: 0 });
 });
