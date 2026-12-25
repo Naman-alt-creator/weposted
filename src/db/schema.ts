@@ -25,6 +25,7 @@ export const workspaces = pgTable("workspaces", {
   timezone: text("timezone").notNull().default("UTC"),
   pillars: jsonb("pillars").$type<string[]>().notNull().default([]), // the topics this workspace keeps coming back to
   signatures: jsonb("signatures").$type<Signature[]>().notNull().default([]),
+  autoPlan: boolean("auto_plan").notNull().default(true), // plan the next week once this one is approved
   createdAt: created(),
 });
 
@@ -295,4 +296,32 @@ export const postingSets = pgTable("posting_sets", {
   signature: text("signature").notNull().default(""), // the signature's name
   createdAt: created(),
   updatedAt: updated(),
+});
+
+/** One planned week, starting on a Monday in the workspace's timezone. */
+export const weeks = pgTable("weeks", {
+  workspaceId: ws(),
+  starts: date("starts").notNull(),
+  status: text("status").$type<"planning" | "planned" | "failed">().notNull().default("planning"),
+  note: text("note").notNull().default(""), // why it failed, or why it has fewer posts than asked for
+  approvedAt: ts("approved_at"),
+  toldAt: ts("told_at"), // when the person was notified, so it happens once
+  createdAt: created(),
+}, (t) => [primaryKey({ columns: [t.workspaceId, t.starts] })]);
+
+/** A place in a planned week: an idea, the time it should go out, and the post written from it. */
+export const weekPosts = pgTable("week_posts", {
+  id: id(),
+  workspaceId: ws(),
+  starts: date("starts").notNull(),
+  at: ts("at").notNull(),
+  topic: text("topic").notNull().default(""),
+  title: text("title").notNull(),
+  angle: text("angle").notNull().default(""),
+  lines: jsonb("lines").$type<string[]>().notNull().default([]),
+  status: text("status").$type<"writing" | "written" | "failed">().notNull().default("writing"),
+  error: text("error").notNull().default(""),
+  notes: jsonb("notes").$type<Issue[]>().notNull().default([]), // claims the source pages don't support
+  postId: text("post_id").references(() => posts.id, { onDelete: "cascade" }),
+  createdAt: created(),
 });

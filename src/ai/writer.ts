@@ -7,7 +7,7 @@ import { checkVersion } from "@/platforms/check";
 import type { MediaInfo } from "@/platforms/types";
 import { aiMode, ask } from "./ask";
 import { demoAdapt, demoEdit, demoIdeas, demoWrite } from "./demo";
-import { meaningIssues } from "./meaning";
+import { meaningIssues, unsupported } from "./meaning";
 
 export type Brand = typeof schema.brandVoices.$inferSelect & { message?: string };
 
@@ -38,13 +38,24 @@ export const writerSystem = (b: Brand) => `You write social media posts in one p
 const Draft = z.object({ title: z.string().describe("A short working title, under 80 characters."), body: z.string() });
 
 /** Write an original post from an idea or notes. */
-export async function generate(b: Brand, o: { prompt: string; length: "short" | "medium" | "long" }): Promise<z.infer<typeof Draft>> {
+export async function generate(b: Brand, o: { prompt: string; length: "short" | "medium" | "long"; avoid?: string[] }): Promise<z.infer<typeof Draft>> {
   if (aiMode() === "demo") return demoWrite(o.prompt);
   const words = { short: "40-80", medium: "60-200", long: "500-900" }[o.length];
   return ask({
     workspaceId: b.workspaceId, task: "generate", role: "writer", shape: Draft, system: writerSystem(b),
-    prompt: `Write one original post of ${words} words from this. It will be adapted for each platform later, so make it complete and platform-neutral: a strong opening, a clear point, no hashtags.\nIf there is little to say, write less. Make each point once, and stop when it's made: no closing summary, no lesson restated in other words.\nIf something essential is missing, write around it instead of making it up.\n<idea>\n${o.prompt}\n</idea>`,
+    prompt: `Write one original post of ${words} words from this. It will be adapted for each platform later, so make it complete and platform-neutral: a strong opening, a clear point, no hashtags.\nIf there is little to say, write less. Make each point once, and stop when it's made: no closing summary, no lesson restated in other words.\nIf something essential is missing, write around it instead of making it up.\n<idea>\n${o.prompt}\n</idea>${o.avoid?.length ? `\n\nA previous attempt had these problems. Write a new one without them:\n${o.avoid.map((a) => `- ${a}`).join("\n")}` : ""}`,
   });
+}
+
+/** Write an original nobody will read before it is adapted: checked against what it was written from, with one chance to fix what is wrong. */
+export async function generateChecked(b: Brand, prompt: string): Promise<z.infer<typeof Draft> & { notes: Issue[] }> {
+  const known = [b.about, b.audience, b.message, prompt].filter(Boolean).join("\n\n");
+  const write = async (avoid?: string[]) => { const d = await generate(b, { prompt, length: "medium", avoid }); return { ...d, notes: await unsupported(b.workspaceId, known, d.body) }; };
+  const wrong = (d: { notes: Issue[] }) => d.notes.filter((n) => n.code !== "unchecked");
+  const first = await write();
+  if (!wrong(first).length) return first;
+  const second = await write(wrong(first).map((n) => n.message)).catch(() => first);
+  return wrong(second).length <= wrong(first).length ? second : first;
 }
 
 const Ideas = z.object({

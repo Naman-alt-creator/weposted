@@ -44,9 +44,9 @@ export function demoWrite(topic: string): { title: string; body: string } {
 }
 
 /** Without AI, the longest lines stand in for the most interesting ones. */
-export function demoIdeas(notes: string): { title: string; angle: string; lines: string[] }[] {
+export function demoIdeas(notes: string, used: (title: string) => boolean = () => false): { title: string; angle: string; lines: string[] }[] {
   const lines = notes.split("\n").map((l) => l.replace(/^[\s\-*•#]+/, "").trim()).filter((l) => l.length > 15);
-  return [...new Set(lines)].sort((a, b) => b.length - a.length).slice(0, 5).map((l) => ({ title: fit(l, 90, (t) => [...t].length), angle: "", lines: [l] }));
+  return [...new Set(lines)].sort((a, b) => b.length - a.length).map((l) => ({ title: fit(l, 90, (t) => [...t].length), angle: "", lines: [l] })).filter((i) => !used(i.title)).slice(0, 5);
 }
 
 export function demoEdit(action: string, text: string): string[] {

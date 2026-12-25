@@ -4,12 +4,15 @@ import { StillProcessing } from "@/core/errors";
 import { claimJob, enqueue, finishJob, heartbeat, type Job } from "@/core/jobs";
 import { runPublish } from "@/core/publish";
 import { releaseDue } from "@/core/schedule";
+import { planAhead, runPlanWeek, runWritePost } from "@/core/week";
 
 const HANDLERS: Record<Job["type"], (job: Job) => Promise<unknown>> = {
   publish: runPublish,
   metrics: runMetrics,
   followers: runFollowers,
   refresh_token: (job) => freshAccount(String(job.payload.accountId)),
+  plan_week: runPlanWeek,
+  write_post: runWritePost,
 };
 
 export async function runNext(): Promise<boolean> {
@@ -31,6 +34,7 @@ export async function runNext(): Promise<boolean> {
 export async function hourly() {
   await sweepMetrics();
   for (const a of await accountsToRefresh()) await enqueue(a.workspaceId, "refresh_token", { accountId: a.id }, `refresh:${a.id}`);
+  await planAhead();
 }
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));

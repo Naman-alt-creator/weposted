@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { getDb, rowsOf, schema, type DB } from "@/db";
 import { StillProcessing, PlatformError } from "./errors";
 
-export type JobType = "publish" | "metrics" | "followers" | "refresh_token";
+export type JobType = "publish" | "metrics" | "followers" | "refresh_token" | "plan_week" | "write_post";
 export type Job = { id: string; workspace_id: string; type: JobType; payload: Record<string, unknown>; attempts: number };
 export const MAX_ATTEMPTS = 4;
 
@@ -12,7 +12,7 @@ export async function enqueue(workspaceId: string, type: JobType, payload: Recor
   await db.insert(schema.jobs).values({ workspaceId, type, payload, dedupeKey }).onConflictDoNothing();
 }
 
-/** Take the next due job. SKIP LOCKED lets several workers share one queue safely. */
+/** Take the next due job, publishing before writing, which can wait. SKIP LOCKED lets several workers share one queue safely. */
 export async function claimJob(): Promise<Job | null> {
   const db = await getDb();
   // Workers refresh locked_at every minute, so a job untouched for 5 minutes belongs to a dead worker.
@@ -20,7 +20,7 @@ export async function claimJob(): Promise<Job | null> {
   const rows = rowsOf<Job>(
     await db.execute(sql`
       UPDATE jobs SET status = 'running', locked_at = now(), attempts = attempts + 1
-      WHERE id = (SELECT id FROM jobs WHERE status = 'queued' AND run_at <= now() ORDER BY run_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+      WHERE id = (SELECT id FROM jobs WHERE status = 'queued' AND run_at <= now() ORDER BY type IN ('plan_week', 'write_post'), run_at LIMIT 1 FOR UPDATE SKIP LOCKED)
       RETURNING id, workspace_id, type, payload, attempts`),
   );
   return rows[0] ?? null;

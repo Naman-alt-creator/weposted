@@ -45,7 +45,7 @@ describe("strategy", () => {
     expect(seen).not.toContain("/login");
     expect(made.approvedAt).toBeNull();
     expect(made.ideas.length).toBeGreaterThan(0);
-    expect(made.ideas[0].weekday).toBe(1);
+
     expect(ok(await web("GET", "/brand")).about).toBe("");
 
     ok(await web("PATCH", "/strategy", { message: "Payroll built for bakeries", tone: "", audience: "Bakery owners", topics: [{ name: "Payday", why: "" }, { name: "Hiring", why: "" }] }));

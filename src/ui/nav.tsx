@@ -29,7 +29,7 @@ export function Sidebar({ workspace, timezone, user, counts, accounts, unread, n
         <Link className="btn primary" href="/compose" onClick={(e) => { if (path.startsWith("/compose") && !e.metaKey && !e.ctrlKey) { e.preventDefault(); location.assign("/compose"); } }}><Icon name="plus" size={16} />New post</Link>
         <div className="rest">
           <nav aria-label="Main">
-            {item("/compose", "Compose")}{item("/strategy", "Strategy")}{item("/calendar", "Calendar")}{item("/queue", "Queue", counts.scheduled)}{item("/drafts", "Drafts", counts.drafts)}{item("/media", "Media")}{item("/templates", "Templates")}{item("/analytics", "Analytics")}
+            {item("/compose", "Compose")}{item("/strategy", "Strategy")}{item("/week", "Week")}{item("/calendar", "Calendar")}{item("/queue", "Queue", counts.scheduled)}{item("/drafts", "Drafts", counts.drafts)}{item("/media", "Media")}{item("/templates", "Templates")}{item("/analytics", "Analytics")}
           </nav>
           <div>
             <Link href="/channels" className="label"><span>Channels</span><span>Manage</span></Link>
@@ -51,7 +51,7 @@ export function Sidebar({ workspace, timezone, user, counts, accounts, unread, n
   );
 }
 
-const target = (n: Notice) => (n.postId ? `/compose/${n.postId}` : "/channels");
+const target = (n: Notice) => (n.type.startsWith("week_") ? "/week" : n.postId ? `/compose/${n.postId}` : "/channels");
 
 function Notifications({ unread, notices, timezone }: { unread: number; notices: Notice[]; timezone: string }) {
   const router = useRouter();
@@ -72,7 +72,7 @@ function Notifications({ unread, notices, timezone }: { unread: number; notices:
               </li>
             ))}
           </ul>
-        ) : <p className="muted">Nothing yet. WePosted tells you here if a post fails or needs you.</p>}
+        ) : <p className="muted">Nothing yet. WePosted tells you here when your week is ready, or if a post fails or needs you.</p>}
       </div>
     </Menu>
   );

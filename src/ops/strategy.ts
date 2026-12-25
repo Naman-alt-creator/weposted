@@ -12,14 +12,11 @@ const s = schema.strategies;
 const b = schema.brandVoices;
 const w = schema.workspaces;
 
-/** Workdays for each number of posts a week. 0 is Sunday. */
-const DAYS: Record<number, number[]> = { 1: [2], 2: [2, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5] };
-
 const find = async (workspaceId: string) => (await (await getDb()).select().from(s).where(eq(s.workspaceId, workspaceId)))[0];
 
 export const showStrategy = ({ link, pages, plan, approvedAt, createdAt, updatedAt }: typeof s.$inferSelect) => ({
   link, pages, ...plan, approvedAt, createdAt, updatedAt,
-  ideas: plan.ideas.map((i, n) => ({ ...i, weekday: DAYS[plan.perWeek]?.[n] ?? null, prompt: ideaPrompt(i) })),
+  ideas: plan.ideas.map((i) => ({ ...i, prompt: ideaPrompt(i) })),
 });
 
 const missing = () => new AppError("not_found", "There's no strategy yet. Make one from a link first.");
@@ -28,7 +25,7 @@ const idea = z.object({ topic: z.string().max(60).default(""), title: z.string()
 
 export const strategyOps = [
   op({
-    name: "strategy.get", summary: "Get the content strategy: audience, message, topics, posts a week and the first ideas. Null until one is made. weekday 0 is Sunday; null means a spare idea.", scope: "read", method: "GET", path: "/strategy", input: z.object({}),
+    name: "strategy.get", summary: "Get the content strategy: audience, message, topics, posts a week and post ideas, best first. Null until one is made.", scope: "read", method: "GET", path: "/strategy", input: z.object({}),
     async run(ctx) { const row = await find(ctx.workspaceId); return { strategy: row ? showStrategy(row) : null }; },
   }),
   op({
@@ -55,7 +52,7 @@ export const strategyOps = [
     }),
   }),
   op({
-    name: "strategy.approve", summary: "Approve the content strategy. Puts its description, audience and tone in the brand voice and adds its topics to the content pillars. New drafts also follow its message. Publishes nothing.", scope: "write", method: "POST", path: "/strategy/approve", input: z.object({}),
+    name: "strategy.approve", summary: "Approve the content strategy. Puts its description, audience and tone in the brand voice and adds its topics to the content pillars. New drafts also follow its message. Publishes nothing. Next, use week.plan.", scope: "write", method: "POST", path: "/strategy/approve", input: z.object({}),
     run: async (ctx) => (await getDb()).transaction(async (tx) => {
       const [row] = await tx.select().from(s).where(eq(s.workspaceId, ctx.workspaceId)).for("update");
       if (!row) throw missing();

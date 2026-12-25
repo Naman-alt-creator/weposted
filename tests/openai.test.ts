@@ -22,8 +22,8 @@ vi.mock("openai", () => {
 });
 
 const { default: OpenAI } = await import("openai") as any;
-const { adapt, edit, generate, ideas } = await import("@/ai/writer");
-const { draftPlan } = await import("@/ai/strategy");
+const { adapt, edit, generate, generateChecked, ideas } = await import("@/ai/writer");
+const { draftPlan, moreIdeas } = await import("@/ai/strategy");
 const { aiMode } = await import("@/ai/ask");
 const { getBrand } = await import("@/core/versions");
 const { person } = await import("./helpers");
@@ -72,6 +72,26 @@ describe("writing with OpenAI", () => {
     const plan = await draftPlan(brand, [{ url: "https://acme.test/", text }]);
     expect(plan.ideas).toEqual([{ topic: "Payday", title: "A missed payday started it", angle: "", lines: ["We started after a missed payday in 2019."] }]);
     expect(plan.message).toHaveLength(300);
+  });
+  it("writes a planned post again when it claims something the pages don't say", async () => {
+    answers.push({ json: { title: "A", body: "We cut payroll time by 40%." } }, { json: { claims: ["Payroll time fell by 40%"] } }, { json: { title: "B", body: "We started after a missed payday." } }, { json: { claims: [] } });
+    expect(await generateChecked(brand, "We started after a missed payday.")).toEqual({ title: "B", body: "We started after a missed payday.", notes: [] });
+    expect(JSON.stringify(asked[2].input)).toContain("Payroll time fell by 40%");
+    expect(asked).toHaveLength(4);
+  });
+  it("tries a planned post twice at most, and keeps the warning when it's still wrong", async () => {
+    const bad = [{ json: { title: "A", body: "Customers love it." } }, { json: { claims: ["Customers love it"] } }];
+    answers.push(...bad, ...bad);
+    expect((await generateChecked(brand, "We started after a missed payday.")).notes.map((n) => n.message)).toEqual(["Not on your pages: Customers love it"]);
+    expect(asked).toHaveLength(4);
+  });
+  it("finds new ideas on the same pages, without the ones already written", async () => {
+    const line = "We started after a missed payday in 2019.";
+    const idea = (title: string, lines = [line]) => ({ topic: "payday", title, angle: "", lines });
+    answers.push({ json: { ideas: [idea("A missed payday started it!"), idea("Revenue doubled", ["Revenue doubled"]), idea("Why bakeries pay weekly")] } });
+    const plan = { about: "", audience: "", tone: "", message: "", perWeek: 3, topics: [{ name: "Payday", why: "" }], ideas: [] };
+    const found = await moreIdeas(brand, plan, [{ url: "https://acme.test/", text: line }], ["A missed payday started it"], 3);
+    expect(found).toEqual([{ topic: "Payday", title: "Why bakeries pay weekly", angle: "", lines: [line] }]);
   });
   const fails = (a: Prepared, message: RegExp) => { answers.push(a); return expect(edit(brand, { action: "improve", text: "Hi" })).rejects.toThrow(message); };
   it("never uses a declined or cut-off answer", async () => {

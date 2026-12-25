@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, ilike, inArray, lt, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { adapt, eachLimited, edit, EDIT_ACTIONS, generate, ideas, type EditAction } from "@/ai/writer";
-import { defaultAccount } from "@/core/accounts";
+import { edit, EDIT_ACTIONS, generate, ideas, type EditAction } from "@/ai/writer";
+import { adaptPost, pickAccount } from "@/core/adapt";
 import { bestTimes, overview, topPosts } from "@/core/analytics";
 import { AppError } from "@/core/errors";
 import { loadMedia, maxUploadBytes, saveMedia } from "@/core/media";
@@ -42,60 +42,6 @@ export function parseTime(input: string, timezone: string): Date {
     if (mo >= 1 && mo <= 12 && d >= 1 && d <= new Date(Date.UTC(y, mo, 0)).getUTCDate() && h < 24 && mi < 60) return fromZoned(y, mo, d, h, mi, timezone);
   } else if (/^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:?\d{2})$/i.test(input) && !Number.isNaN(Date.parse(input))) return new Date(input);
   throw new AppError("invalid", `"${input}" isn't a time. Use a form like 2027-01-05T09:00.`);
-}
-
-/** The account a version should go to: the one asked for, or the platform's first. */
-async function pickAccount(ctx: Context, platformId: string, accountId?: string | null) {
-  if (!accountId) return (await defaultAccount(ctx.workspaceId, platformId))?.id ?? null;
-  const [a] = await (await getDb()).select().from(schema.accounts).where(and(eq(schema.accounts.id, accountId), eq(schema.accounts.workspaceId, ctx.workspaceId), ne(schema.accounts.status, "disconnected")));
-  if (!a) throw new AppError("not_found", "Account not found.");
-  if (a.platform !== platformId) throw new AppError("invalid", `That account is on ${platform(a.platform).name}, not ${platform(platformId).name}.`);
-  return a.id;
-}
-
-async function adaptPost(ctx: Context, i: { id: string; platforms?: string[]; instruction?: string; overwrite: boolean }) {
-  const db = await getDb();
-  const post = await getPost(ctx.workspaceId, i.id);
-  if (!post.body.trim()) throw new AppError("invalid", "Write something first.");
-  const brand = await getBrand(ctx.workspaceId);
-  const media = await loadMedia(ctx.workspaceId, post.mediaIds);
-  let targets = [...new Set(i.platforms ?? [])];
-  if (!targets.length) {
-    const accounts = await db.select().from(schema.accounts).where(and(eq(schema.accounts.workspaceId, ctx.workspaceId), ne(schema.accounts.status, "disconnected")));
-    targets = [...new Set(accounts.map((a) => a.platform).filter(hasPlatform))];
-    if (!targets.length) throw new AppError("invalid", "Choose platforms, or connect an account first.");
-  }
-  targets.forEach(platform);
-  const existing = await db.select().from(v).where(and(eq(v.postId, post.id), eq(v.workspaceId, ctx.workspaceId))).orderBy(v.createdAt);
-  const skipped: { platform: string; reason: string }[] = [];
-  const work = targets.flatMap((p) => {
-    const mine = existing.filter((x) => x.platform === p);
-    const replace = mine.find((x) => x.status === "draft" && (i.overwrite || !x.edited));
-    if (!replace && mine.length) {
-      const why = mine.some((x) => x.status === "draft") ? "You edited this version. Set overwrite to replace it." : `This version is already ${mine.at(-1)!.status.replace("_", " ")}.`;
-      skipped.push({ platform: p, reason: why });
-      return [];
-    }
-    return [{ p, replace }];
-  });
-  const results = await eachLimited(work, 5, async ({ p, replace }) => {
-    const a = await adapt(brand, { platform: p, original: post, media, instruction: i.instruction });
-    const values = { format: a.format, content: a.content, notes: a.notes, mediaIds: post.mediaIds.slice(0, formatOf(platform(p), a.format).media.max), sourceHash: sourceHash(post), edited: false, updatedAt: new Date() };
-    if (replace) {
-      // Only replace the draft that was there when we started, in case the person edited it meanwhile.
-      const [row] = await db.update(v).set(values).where(and(eq(v.id, replace.id), eq(v.status, "draft"), i.overwrite ? undefined : eq(v.edited, false))).returning();
-      if (!row) throw new AppError("conflict", "This version changed while it was being written, so your changes were kept.");
-      return row;
-    }
-    const [row] = await db.insert(v).values({ ...values, workspaceId: ctx.workspaceId, postId: post.id, platform: p, accountId: await pickAccount(ctx, p) }).returning();
-    return row;
-  });
-  const failed = results.flatMap((r, n) => {
-    if (r.status === "fulfilled") return [];
-    if (!(r.reason instanceof AppError)) console.error("[adapt]", r.reason);
-    return [{ platform: work[n].p, reason: r.reason instanceof AppError ? r.reason.message : "Something went wrong. Try again." }];
-  });
-  return { versions: await present(ctx.workspaceId, results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []))), skipped, failed };
 }
 
 export const contentOps = [
@@ -200,7 +146,7 @@ export const contentOps = [
   op({
     name: "posts.adapt", summary: "Smart crossposting: write a native version of a post for each platform. Uses connected platforms unless you name some. Never replaces versions a person edited unless overwrite is true.", scope: "write", method: "POST", path: "/posts/{id}/adapt",
     input: z.object({ id, platforms: z.array(z.string()).max(50).optional(), instruction: z.string().max(2000).optional().describe("Extra direction, e.g. 'make the X version a thread'"), overwrite: z.boolean().default(false) }),
-    run: adaptPost,
+    run: (ctx, i) => adaptPost(ctx.workspaceId, i),
   }),
   op({
     name: "posts.schedule", summary: "Schedule, queue or publish a post's versions. Publishes for real, so only use it when the person has approved the content.", scope: "publish", method: "POST", path: "/posts/{id}/schedule",
@@ -253,7 +199,7 @@ export const contentOps = [
       await validateShape(ctx.workspaceId, { platform: p.id, format, mediaIds: files });
       const own = i.text !== undefined || i.parts !== undefined;
       const [row] = await (await getDb()).insert(v).values({
-        workspaceId: ctx.workspaceId, postId: post.id, platform: p.id, accountId: await pickAccount(ctx, p.id, i.accountId), format, mediaIds: files, settings: i.settings ?? {}, edited: own, sourceHash: sourceHash(post),
+        workspaceId: ctx.workspaceId, postId: post.id, platform: p.id, accountId: await pickAccount(ctx.workspaceId, p.id, i.accountId), format, mediaIds: files, settings: i.settings ?? {}, edited: own, sourceHash: sourceHash(post),
         content: { ...emptyContent(), title: i.title ?? post.title, text: i.text ?? (own ? "" : post.body), parts: i.parts ?? [] },
       }).returning();
       return one(ctx, row);
@@ -270,7 +216,7 @@ export const contentOps = [
       const next = {
         content: { title: i.title ?? row.content.title, text: i.text ?? row.content.text, parts: i.parts ?? row.content.parts },
         format: i.format ?? row.format, mediaIds: i.mediaIds ?? row.mediaIds, settings: i.settings ?? row.settings,
-        accountId: i.accountId ? await pickAccount(ctx, row.platform, i.accountId) : row.accountId,
+        accountId: i.accountId ? await pickAccount(ctx.workspaceId, row.platform, i.accountId) : row.accountId,
         edited: row.edited || wrote, notes: wrote ? [] : row.notes, // the notes described the text that was there before
       };
       await validateShape(ctx.workspaceId, { platform: row.platform, ...next });

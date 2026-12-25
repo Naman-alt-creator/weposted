@@ -36,6 +36,7 @@ img, video { display: block; max-width: 100%; }
 .link { color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--accent-mute); text-underline-offset: 3px; transition: text-decoration-color 150ms ease; }
 .link.quiet { color: var(--muted); }
 .clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prose.fold { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden; }
 .two { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

@@ -57,10 +57,11 @@ export const workspaceOps = [
     input: z.object({}), run: (ctx) => getWorkspace(ctx.workspaceId),
   }),
   op({
-    name: "workspace.update", summary: "Change the workspace's name, timezone, content pillars or signatures. Posts already scheduled keep their exact time.", scope: "write", method: "PATCH", path: "/workspace",
+    name: "workspace.update", summary: "Change the workspace's name, timezone, content pillars, signatures or automatic weekly planning. Posts already scheduled keep their exact time.", scope: "write", method: "PATCH", path: "/workspace",
     input: z.object({ name: z.string().trim().min(1).max(80).optional(), timezone: timezone.optional(),
       pillars: z.array(z.string().trim().min(1).max(60)).max(20).optional().describe("Content pillars: the topics you keep coming back to"),
       signatures: z.array(z.object({ name: z.string().trim().min(1).max(60), text: z.string().trim().min(1).max(500) })).max(20).optional().describe("Sign-offs to add to posts"),
+      autoPlan: z.boolean().optional().describe("Plan and write the next week by itself once this one is approved. Nothing is scheduled until week.approve"),
     }),
     async run(ctx, i) {
       if (Object.values(i).some((v) => v !== undefined)) await (await getDb()).update(schema.workspaces).set(i).where(eq(schema.workspaces.id, ctx.workspaceId));

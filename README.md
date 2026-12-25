@@ -2,7 +2,7 @@
 
 **Your autonomous AI social media manager.**
 
-From strategy to publishing, WePosted manages your social media for you. Give it your website and it drafts a strategy and a first week of post ideas. It writes each post for every channel in your voice, and schedules and publishes the ones you approve. Nothing goes out without your approval, and the code is open source.
+From strategy to publishing, WePosted manages your social media for you. Give it your website and it drafts a strategy. Once you approve that, it plans your week: it picks the ideas and times and writes each post for every channel in your voice. It schedules and publishes what you approve. Nothing goes out without your approval, and the code is open source.
 
 > **Status: early.** The app, API, command line and MCP server all work with test accounts. Publishing to real accounts needs your own developer app on each platform.
 
@@ -13,7 +13,8 @@ From strategy to publishing, WePosted manages your social media for you. Give it
 | **Smart crossposting** | One original becomes a native version per platform, with its own format, length, hook and call to action. Numbers, links, mentions or claims that aren't in your original are flagged |
 | **AI writing** | Generate, rewrite, improve, shorten, expand, hooks, captions, hashtags, in your brand voice |
 | **Ideas from your work** | Paste release notes, or link a changelog or public GitHub repository, and get up to 5 post ideas. Each shows the lines it came from; ideas whose lines aren't in the source are dropped |
-| **Strategy from one link** | Reads up to 5 public pages of a website, or a public GitHub repository, and drafts who you're for, what to be known for, topics and a first week of post ideas. You change and approve it before it guides any writing |
+| **Strategy from one link** | Reads up to 5 public pages of a website, or a public GitHub repository, and drafts who you're for, what to be known for, topics and post ideas. You change and approve it before it guides any writing |
+| **A planned week** | Picks ideas from the approved strategy, writes each one for every connected channel and gives it a time from your queue. You read the week and approve it in one go. After that it writes the next week each Friday, until you switch it off or leave a week unapproved |
 | **Scheduling** | A set time, a weekly queue, or now. One calendar for everything |
 | **Reliable publishing** | Interrupted posts continue where they stopped. If WePosted can't tell whether a post went out, it asks you instead of posting twice |
 | **Analytics** | Views, likes, comments, shares, followers, platform comparison, top posts, and best times once you have at least 20 measured posts |

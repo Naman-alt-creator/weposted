@@ -4,7 +4,6 @@ import { useState } from "react";
 import { api, messageOf } from "./api";
 import { useAutosave } from "./editor/autosave";
 import { Confirm, Dialog, useAction, useToast } from "./feedback";
-import { WEEKDAYS } from "./format";
 import { Head } from "./head";
 import { Icon } from "./icons";
 import type { Strategy } from "./types";
@@ -46,8 +45,7 @@ function Plan({ strategy, onReplace }: { strategy: Strategy; onReplace: (s: Stra
       ...(patch.topics ? { topics: patch.topics.filter((t) => t.name.trim()) } : {}),
       ...(patch.ideas ? { ideas: patch.ideas.map((i) => ({ ...i, title: i.title.trim() || "Untitled idea" })) } : {}),
     });
-    // Which day each idea falls on is worked out in one place, on the server.
-    setV((x) => ({ ...x, approvedAt: s.approvedAt, ideas: x.ideas.map((i, n) => ({ ...i, weekday: s.ideas[n]?.weekday ?? null })) }));
+    setV((x) => ({ ...x, approvedAt: s.approvedAt }));
   });
   const set = (patch: Partial<Editable>) => { setV((x) => ({ ...x, ...patch })); save.change(patch); };
   const area = (key: "about" | "audience" | "tone" | "message", label: string, placeholder: string, max: number) => (
@@ -71,7 +69,7 @@ function Plan({ strategy, onReplace }: { strategy: Strategy; onReplace: (s: Stra
       <Head title="Strategy" meta={v.approvedAt ? "Approved" : "Draft"}>
         {save.state === "failed" ? <button type="button" className="link err" onClick={() => save.flush().catch((e) => toast(messageOf(e), true))}>Not saved. Try again</button> : <span className="meta" role="status">{save.state === "saved" ? "Saved" : "Saving…"}</span>}
         <button type="button" className="btn" onClick={() => setAgain(true)}>Start from another link</button>
-        {!v.approvedAt && <button type="button" className="btn primary" onClick={() => setApproving(true)}>Approve</button>}
+        {v.approvedAt ? <a className="btn primary" href="/week">Plan my week</a> : <button type="button" className="btn primary" onClick={() => setApproving(true)}>Approve</button>}
       </Head>
       <div className="page mid"><div className="stack">
         <section className="section">
@@ -96,12 +94,12 @@ function Plan({ strategy, onReplace }: { strategy: Strategy; onReplace: (s: Stra
           ))}
         </section>
         <section className="section">
-          <div className="between"><div><h2>First week</h2><p className="meta">Suggested days. Nothing is scheduled until you do it.</p></div>
+          <div className="between"><div><h2>Post ideas</h2><p className="meta">Your week is planned from these, top first. After that, WePosted finds new ones on your pages.</p></div>
             <label className="actions meta">Posts a week<select value={v.perWeek} onChange={(e) => set({ perWeek: Number(e.target.value) })}>{[1, 2, 3, 4, 5].map((n) => <option key={n}>{n}</option>)}</select></label></div>
-          {!v.ideas.length && <div className="empty"><b>No ideas left</b><p>Paste what you shipped or finished this week on the New post page to find more.</p><a className="btn" href="/compose">New post</a></div>}
+          {!v.ideas.length && <div className="empty"><b>No ideas left</b><p>That&apos;s fine: WePosted looks for new ones on your pages when it plans your week.</p></div>}
           <div className="section">{v.ideas.map((idea, n) => (
             <article className="card" key={n}>
-              <div className="between"><span className="actions"><b>{idea.weekday === null ? "Spare" : WEEKDAYS[idea.weekday]}</b>{idea.topic && <span className="tag plain">{idea.topic}</span>}</span>
+              <div className="between"><span className="actions"><span className="tag plain">{idea.topic || "No topic"}</span></span>
                 <button type="button" className="btn ghost icon small" aria-label={`Remove idea ${n + 1}`} disabled={!!busy} onClick={() => set({ ideas: v.ideas.filter((_, i) => i !== n) })}><Icon name="close" size={16} /></button></div>
               <textarea aria-label={`Idea ${n + 1}`} rows={1} maxLength={300} value={idea.title} onChange={(e) => set({ ideas: v.ideas.map((x, i) => (i === n ? { ...x, title: e.target.value } : x)) })} />
               {idea.angle && <p className="muted">{idea.angle}</p>}
@@ -114,7 +112,7 @@ function Plan({ strategy, onReplace }: { strategy: Strategy; onReplace: (s: Stra
       {again && <Dialog title="Start from another link" onClose={() => setAgain(false)}><p className="muted">This replaces the strategy on this page. Drafts you already wrote stay.</p><LinkForm website={v.link} onDone={onReplace} /></Dialog>}
       {approving && <Confirm title="Approve this strategy?" confirm="Approve" onClose={() => setApproving(false)}
         body={<p>Who you are, who it&apos;s for and how you sound replace what&apos;s in your brand voice, so new drafts follow them. The topics become content pillars. Nothing is published.</p>}
-        action={async () => { await save.flush(); const { strategy: s } = await api<Reply>("POST", "/strategy/approve"); setV((x) => ({ ...x, approvedAt: s.approvedAt })); toast("Approved. New drafts will follow it."); }} />}
+        action={async () => { await save.flush(); const { strategy: s } = await api<Reply>("POST", "/strategy/approve"); setV((x) => ({ ...x, approvedAt: s.approvedAt })); toast("Approved. Next, plan your week."); }} />}
     </>
   );
 }

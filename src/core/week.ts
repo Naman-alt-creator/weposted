@@ -1,0 +1,341 @@
+// A week of posts, planned from the approved strategy: ideas, times and drafts. Nothing is scheduled until a person approves the week.
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { moreIdeas, sameIdea } from "@/ai/strategy";
+import { generateChecked, ideaPrompt } from "@/ai/writer";
+import { getDb, schema, type DB } from "@/db";
+import type { Plan } from "@/db/schema";
+import { platform } from "@/platforms";
+import { adaptPost, connectedPlatforms } from "./adapt";
+import { AppError } from "./errors";
+import { canRetry, enqueue, type Job } from "./jobs";
+import { notify } from "./notify";
+import { scheduleVersion } from "./schedule";
+import { research } from "./source";
+import { addDays, dayKey, dayStart, monday, upcomingSlots, type Slot } from "./time";
+import { getBrand, getPost, present, type VersionRow } from "./versions";
+
+const w = schema.weeks;
+const wp = schema.weekPosts;
+const st = schema.strategies;
+const v = schema.versions;
+export type WeekPost = typeof wp.$inferSelect;
+
+const HOUR = 3600_000;
+/** Workdays for each number of posts a week. 0 is Sunday. */
+const DAYS: Record<number, number[]> = { 1: [2], 2: [2, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5] };
+
+/** When to post: spread over the workdays, at the queue's times. With other queue days, those win. */
+export function postingTimes(perWeek: number, slots: (Slot & { platform: string | null })[]): Slot[] {
+  const days = DAYS[perWeek] ?? DAYS[3];
+  if (!slots.length) return days.map((weekday) => ({ weekday, time: "09:00" }));
+  const sorted = [...slots].sort((a, b) => Number(!!a.platform) - Number(!!b.platform) || a.time.localeCompare(b.time));
+  const first = (list: number[]) => list.flatMap((d) => sorted.find((s) => s.weekday === d) ?? []);
+  const best = [...first(days), ...first([1, 2, 3, 4, 5, 6, 0].filter((d) => !days.includes(d)))];
+  const more = sorted.filter((s) => !best.some((b) => b.weekday === s.weekday && b.time === s.time));
+  return [...best, ...more].slice(0, perWeek).map(({ weekday, time }) => ({ weekday, time }));
+}
+
+async function setup(workspaceId: string) {
+  const db = await getDb();
+  const [[workspace], [strategy], slots, channels] = await Promise.all([
+    db.select().from(schema.workspaces).where(eq(schema.workspaces.id, workspaceId)),
+    db.select().from(st).where(eq(st.workspaceId, workspaceId)),
+    db.select().from(schema.queueSlots).where(eq(schema.queueSlots.workspaceId, workspaceId)),
+    connectedPlatforms(workspaceId),
+  ]);
+  /** What has to happen before a week can be planned. */
+  const needs = !strategy ? "strategy" as const : !strategy.approvedAt ? "approval" as const : !channels.length ? "channel" as const : null;
+  return { workspace, strategy, times: postingTimes(strategy?.plan.perWeek ?? 3, slots), channels, needs };
+}
+type Setup = Awaited<ReturnType<typeof setup>>;
+const NEEDS = { strategy: "Make a strategy first. The week is planned from it.", approval: "Approve your strategy first. The week is planned from it.", channel: "Connect a channel first, so WePosted knows where the posts go." };
+
+/** Days that already have something going out. Another post there would be one too many. */
+async function busyDays(workspaceId: string, tz: string, from: Date, to: Date): Promise<Set<string>> {
+  const at = sql<string>`coalesce(${v.publishedAt}, ${v.scheduledAt})`;
+  const rows = await (await getDb()).select({ at }).from(v).where(and(eq(v.workspaceId, workspaceId), inArray(v.status, ["scheduled", "publishing", "published"]), sql`${at} >= ${from.toISOString()}::timestamptz`, sql`${at} < ${to.toISOString()}::timestamptz`));
+  return new Set(rows.map((r) => dayKey(r.at, tz)));
+}
+
+/** The free posting times in a week, at least an hour away. */
+async function openTimes(x: Setup, starts: string, now: Date): Promise<Date[]> {
+  const tz = x.workspace.timezone;
+  const [from, to] = [dayStart(starts, tz), dayStart(addDays(starts, 7), tz)];
+  const busy = await busyDays(x.workspace.id, tz, from, to);
+  const start = new Date(Math.max(+from - 1, +now + HOUR));
+  return [...upcomingSlots(x.times, tz, start, 7)].filter((at) => at < to && !busy.has(dayKey(at, tz)));
+}
+
+const thisWeek = (tz: string, now: Date) => monday(dayKey(now, tz));
+const rowsOfWeek = async (workspaceId: string, starts: string) => (await getDb()).select().from(wp).where(and(eq(wp.workspaceId, workspaceId), eq(wp.starts, starts))).orderBy(asc(wp.at), asc(wp.id));
+const findWeek = async (workspaceId: string, starts: string) => (await (await getDb()).select().from(w).where(and(eq(w.workspaceId, workspaceId), eq(w.starts, starts))))[0];
+
+/** The week someone means: the one asked for, else the one waiting for them, else the first with enough days left. */
+async function pickWeek(x: Setup, asked: string | undefined, now: Date): Promise<string> {
+  if (asked) return monday(asked);
+  const [a, b] = [thisWeek(x.workspace.timezone, now), addDays(thisWeek(x.workspace.timezone, now), 7)];
+  const [first, second] = [await findWeek(x.workspace.id, a), await findWeek(x.workspace.id, b)];
+  if (first && !first.approvedAt) return a;
+  if (second) return b;
+  if (first) return a;
+  return (await openTimes(x, a, now)).length * 2 >= x.times.length ? a : b;
+}
+
+export type WeekState = "none" | "writing" | "ready" | "approved" | "failed";
+
+/** A week with everything needed to read, change and approve it. */
+export async function showWeek(workspaceId: string, asked?: string, now = new Date()) {
+  const x = await setup(workspaceId);
+  const starts = await pickWeek(x, asked, now);
+  const [week, items] = [await findWeek(workspaceId, starts), await rowsOfWeek(workspaceId, starts)];
+  const ids = items.flatMap((i) => i.postId ?? []);
+  const rows = ids.length ? await (await getDb()).select().from(v).where(and(eq(v.workspaceId, workspaceId), inArray(v.postId, ids))).orderBy(v.createdAt) : [];
+  const shown = await present(workspaceId, rows);
+  const posts = items.map((i) => {
+    const versions = shown.filter((s) => s.postId === i.postId);
+    return { id: i.id, at: versions.find((s) => s.status !== "draft")?.scheduledAt ?? i.at, topic: i.topic, title: i.title, status: i.status, error: i.error, notes: i.notes, postId: i.postId, versions };
+  }).sort((a, b) => +a.at - +b.at);
+  const drafts = posts.some((p) => p.versions.some((s) => s.status === "draft"));
+  const state: WeekState = !week || (week.status === "planned" && !posts.length) ? "none"
+    : week.status === "planning" || posts.some((p) => p.status === "writing") ? "writing"
+    : drafts ? "ready" : week.approvedAt ? "approved" : posts.some((p) => p.versions.length) ? "approved" : "failed";
+  const current = thisWeek(x.workspace.timezone, now);
+  return {
+    week: starts, ends: addDays(starts, 6), current, state, note: week?.note ?? "", approvedAt: week?.approvedAt ?? null, needs: x.needs,
+    channels: x.channels.map((id) => ({ id, name: platform(id).name })), timezone: x.workspace.timezone, autoPlan: x.workspace.autoPlan,
+    openTimes: state === "none" && [current, addDays(current, 7)].includes(starts) ? await openTimes(x, starts, now) : [],
+    posts,
+  };
+}
+
+/** Start planning a week in the background. On a week with failed posts, tries only those again. */
+export async function planWeek(workspaceId: string, asked?: string, now = new Date()): Promise<string> {
+  const x = await setup(workspaceId);
+  if (x.needs) throw new AppError("invalid", NEEDS[x.needs]);
+  const starts = await pickWeek(x, asked, now);
+  const current = thisWeek(x.workspace.timezone, now);
+  if (![current, addDays(current, 7)].includes(starts)) throw new AppError("invalid", "Only this week and next week can be planned.");
+  if (!(await rowsOfWeek(workspaceId, starts)).length && !(await openTimes(x, starts, now)).length) throw new AppError("conflict", "That week has no free posting times left.");
+  await (await getDb()).transaction(async (t) => {
+    const tx = t as unknown as DB;
+    await tx.insert(w).values({ workspaceId, starts }).onConflictDoNothing();
+    await tx.select().from(w).where(and(eq(w.workspaceId, workspaceId), eq(w.starts, starts))).for("update");
+    const items = await tx.select().from(wp).where(and(eq(wp.workspaceId, workspaceId), eq(wp.starts, starts)));
+    if (!items.length) {
+      await tx.update(w).set({ status: "planning", note: "", approvedAt: null, toldAt: null }).where(and(eq(w.workspaceId, workspaceId), eq(w.starts, starts)));
+      return enqueue(workspaceId, "plan_week", { starts }, `week:${workspaceId}:${starts}`, tx);
+    }
+    const failed = items.filter((i) => i.status === "failed");
+    if (failed.length) await tx.update(wp).set({ status: "writing", error: "" }).where(inArray(wp.id, failed.map((i) => i.id)));
+    for (const i of items) if (i.status !== "written") await enqueue(workspaceId, "write_post", { id: i.id }, `write:${i.id}`, tx);
+  });
+  return starts;
+}
+
+/** Run a step. A passing problem is retried later; once that's pointless, the reason is kept for the person instead. */
+async function orTell(job: Job, work: () => Promise<unknown>, tell: (reason: string) => Promise<unknown>) {
+  try {
+    await work();
+  } catch (e) {
+    const passing = !(e instanceof AppError) || e.code === "unavailable";
+    if (passing && canRetry(job, e)) throw e;
+    if (!(e instanceof AppError)) console.error("[week]", e);
+    await tell(e instanceof AppError ? e.message : "Something went wrong. Try again.");
+  }
+}
+
+/** Unused ideas from the strategy first, then new ones from the same pages. */
+async function chooseIdeas(workspaceId: string, strategy: typeof st.$inferSelect, want: number): Promise<{ ideas: Plan["ideas"]; note: string }> {
+  const db = await getDb();
+  const [planned, written] = await Promise.all([
+    db.select({ title: wp.title }).from(wp).where(eq(wp.workspaceId, workspaceId)).orderBy(desc(wp.createdAt)).limit(200),
+    db.select({ title: schema.posts.title }).from(schema.posts).where(and(eq(schema.posts.workspaceId, workspaceId), ne(schema.posts.title, ""))).orderBy(desc(schema.posts.createdAt)).limit(100),
+  ]);
+  const past = [...new Set([...planned, ...written, ...strategy.plan.ideas.filter((i) => i.postId)].map((p) => p.title))];
+  const ideas = strategy.plan.ideas.filter((i) => !i.postId && !past.some((t) => sameIdea(t, i.title))).slice(0, want);
+  if (ideas.length >= want) return { ideas, note: "" };
+  let problem = "";
+  const more = await research(strategy.link)
+    .then(async (found) => moreIdeas(await getBrand(workspaceId), strategy.plan, found.pages, [...ideas.map((i) => i.title), ...past], want - ideas.length))
+    // With some ideas in hand, a page that can't be read shouldn't stop the week.
+    .catch((e) => { if (!(e instanceof AppError) || !ideas.length) throw e; problem = e.message; return []; });
+  const all = [...ideas, ...more];
+  if (!all.length) throw new AppError("invalid", "There was nothing new to write about on your pages. Add ideas on the Strategy page, or start from another link.");
+  const note = all.length < want ? `Planned ${all.length} of ${want} posts. ${problem || "There was nothing else new to write about on your pages."}` : "";
+  return { ideas: all, note };
+}
+
+export async function runPlanWeek(job: Job) {
+  const { workspace_id: workspaceId } = job;
+  const starts = String(job.payload.starts);
+  const mine = and(eq(w.workspaceId, workspaceId), eq(w.starts, starts));
+  await orTell(job, async () => {
+    const week = await findWeek(workspaceId, starts);
+    if (week?.status !== "planning") return;
+    const x = await setup(workspaceId);
+    if (x.needs) throw new AppError("invalid", NEEDS[x.needs]);
+    const times = await openTimes(x, starts, new Date());
+    if (!times.length) throw new AppError("conflict", "That week has no free posting times left.");
+    const { ideas, note } = await chooseIdeas(workspaceId, x.strategy, times.length);
+    await (await getDb()).transaction(async (t) => {
+      const tx = t as unknown as DB;
+      const [row] = await tx.update(w).set({ status: "planned", note }).where(and(mine, eq(w.status, "planning"))).returning();
+      if (!row) return;
+      const items = await tx.insert(wp).values(ideas.map((i, n) => ({ workspaceId, starts, at: times[n], topic: i.topic, title: i.title, angle: i.angle, lines: i.lines }))).returning();
+      for (const i of items) await enqueue(workspaceId, "write_post", { id: i.id }, `write:${i.id}`, tx);
+    });
+  }, async (reason) => {
+    await (await getDb()).update(w).set({ status: "failed", note: reason }).where(mine);
+    await tellOnce(workspaceId, starts);
+  });
+}
+
+/** Write one planned post and a version for each connected channel. Safe to run again: finished parts are kept. */
+export async function runWritePost(job: Job) {
+  const db = await getDb();
+  const find = async () => (await db.select().from(wp).where(eq(wp.id, String(job.payload.id))))[0];
+  const item = await find();
+  if (!item || item.status === "written") return; // taken out of the week meanwhile
+  const { workspaceId } = item;
+  await orTell(job, async () => {
+    const postId = item.postId ?? (await writeOriginal(item));
+    if (!postId) return;
+    const has = await db.select({ platform: v.platform }).from(v).where(eq(v.postId, postId));
+    const channels = await connectedPlatforms(workspaceId);
+    if (!channels.length) throw new AppError("invalid", NEEDS.channel);
+    const missing = channels.filter((c) => !has.some((h) => h.platform === c));
+    if (missing.length) {
+      const { failed } = await adaptPost(workspaceId, { id: postId, platforms: missing, overwrite: false });
+      if (failed.length) throw new AppError("unavailable", failed.map((f) => f.reason).filter((r, n, all) => all.indexOf(r) === n).join(" "));
+    }
+    await db.update(wp).set({ status: "written", error: "" }).where(eq(wp.id, item.id));
+  }, (reason) => db.update(wp).set({ status: "failed", error: reason }).where(eq(wp.id, item.id)));
+  await tellOnce(workspaceId, item.starts);
+}
+
+async function writeOriginal(item: WeekPost): Promise<string | null> {
+  const draft = await generateChecked(await getBrand(item.workspaceId), ideaPrompt(item));
+  return (await getDb()).transaction(async (tx) => {
+    const [now] = await tx.select().from(wp).where(eq(wp.id, item.id)).for("update");
+    if (!now || now.postId) return now?.postId ?? null;
+    const [post] = await tx.insert(schema.posts).values({ workspaceId: item.workspaceId, title: item.title, body: draft.body, pillar: item.topic.slice(0, 60) }).returning();
+    await tx.update(wp).set({ postId: post.id, notes: draft.notes }).where(eq(wp.id, item.id));
+    // The strategy shows which of its ideas are written.
+    const [row] = await tx.select().from(st).where(eq(st.workspaceId, item.workspaceId)).for("update");
+    if (row?.plan.ideas.some((i) => !i.postId && sameIdea(i.title, item.title))) {
+      await tx.update(st).set({ plan: { ...row.plan, ideas: row.plan.ideas.map((i) => (!i.postId && sameIdea(i.title, item.title) ? { ...i, postId: post.id } : i)) } }).where(eq(st.workspaceId, item.workspaceId));
+    }
+    return post.id;
+  });
+}
+
+const some = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+/** One notification when nothing in a week is being written any more. */
+async function tellOnce(workspaceId: string, starts: string) {
+  const [week] = await (await getDb()).update(w).set({ toldAt: new Date() }).where(and(eq(w.workspaceId, workspaceId), eq(w.starts, starts), isNull(w.toldAt), ne(w.status, "planning"),
+    sql`NOT EXISTS (SELECT 1 FROM week_posts p WHERE p.workspace_id = ${workspaceId} AND p.starts = ${starts} AND p.status = 'writing')`)).returning();
+  if (!week) return;
+  const items = await rowsOfWeek(workspaceId, starts);
+  if (!items.length && week.status === "planned") return; // everything was taken out
+  const written = items.filter((i) => i.status === "written").length;
+  if (!written) return notify(workspaceId, { type: "week_failed", title: "Your week couldn't be planned", body: week.note || items.find((i) => i.error)?.error || "" });
+  await notify(workspaceId, { type: "week_ready", title: "Your week is ready to approve", body: written === items.length ? `${some(written, "post")} written. Nothing goes out until you approve.` : `${written} of ${some(items.length, "post")} written. Open the week to try the rest again.` });
+}
+
+async function itemToChange(workspaceId: string, id: string) {
+  const db = await getDb();
+  const [item] = await db.select().from(wp).where(and(eq(wp.id, id), eq(wp.workspaceId, workspaceId)));
+  if (!item) throw new AppError("not_found", "That post isn't in a planned week.");
+  const out = item.postId ? await db.select({ id: v.id }).from(v).where(and(eq(v.postId, item.postId), ne(v.status, "draft"))).limit(1) : [];
+  if (out.length) throw new AppError("conflict", "This post is already scheduled. Change it in the queue.");
+  return item;
+}
+
+export async function moveWeekPost(workspaceId: string, id: string, at: Date) {
+  if (+at < Date.now() + 60_000) throw new AppError("invalid", "Choose a time in the future.");
+  const item = await itemToChange(workspaceId, id);
+  await (await getDb()).update(wp).set({ at }).where(eq(wp.id, item.id));
+  return item.starts;
+}
+
+/** Take a post out of the week. What was written stays in the drafts. */
+export async function dropWeekPost(workspaceId: string, id: string) {
+  const item = await itemToChange(workspaceId, id);
+  await (await getDb()).delete(wp).where(eq(wp.id, item.id));
+  await tellOnce(workspaceId, item.starts);
+  return item.starts;
+}
+
+/** The next posting time on a day with nothing else. */
+function nextFree(x: Setup, taken: Set<string>, now: Date): Date {
+  const tz = x.workspace.timezone;
+  for (const at of upcomingSlots(x.times, tz, new Date(+now + HOUR), 60)) if (!taken.has(dayKey(at, tz))) return at;
+  throw new AppError("conflict", "Your queue has no free time in the next two months. Choose new times first.");
+}
+
+/** Schedule every draft in the week at its planned time. A post whose time has passed takes the next free one. */
+export async function approveWeek(workspaceId: string, starts: string, now = new Date()) {
+  const db = await getDb();
+  const [week, items] = [await findWeek(workspaceId, monday(starts)), await rowsOfWeek(workspaceId, monday(starts))];
+  if (!week) throw new AppError("not_found", "That week isn't planned yet.");
+  if (week.status === "planning" || items.some((i) => i.status === "writing")) throw new AppError("conflict", "This week is still being written. Approve it once you can read every post.");
+  const ids = items.flatMap((i) => i.postId ?? []);
+  const drafts = ids.length ? await db.select().from(v).where(and(eq(v.workspaceId, workspaceId), eq(v.status, "draft"), inArray(v.postId, ids))).orderBy(v.createdAt) : [];
+  if (!drafts.length) throw new AppError("conflict", "There's nothing left to approve in this week.");
+
+  const x = await setup(workspaceId);
+  const tz = x.workspace.timezone;
+  const taken = await busyDays(workspaceId, tz, now, new Date(+now + 60 * 24 * HOUR));
+  for (const i of items) if (+i.at > +now) taken.add(dayKey(i.at, tz));
+
+  const scheduled: VersionRow[] = [];
+  const failed: { postId: string; versionId: string; platform: string; reason: string }[] = [];
+  const moved: { id: string; postId: string; at: Date }[] = [];
+  for (const item of items) {
+    const mine = drafts.filter((d) => d.postId === item.postId);
+    if (!mine.length) continue;
+    let at = item.at;
+    if (+at < +now + 60_000) {
+      at = nextFree(x, taken, now);
+      taken.add(dayKey(at, tz));
+    }
+    const before = scheduled.length;
+    for (const row of mine) {
+      try {
+        scheduled.push(await scheduleVersion(row, { mode: "at", at }));
+      } catch (e) {
+        if (!(e instanceof AppError)) throw e;
+        failed.push({ postId: row.postId, versionId: row.id, platform: row.platform, reason: e.message });
+      }
+    }
+    if (at !== item.at && scheduled.length > before) {
+      await db.update(wp).set({ at }).where(eq(wp.id, item.id));
+      moved.push({ id: item.id, postId: item.postId!, at });
+    }
+  }
+  if (!scheduled.length) throw new AppError("invalid", failed.map((f) => f.reason).join(" "), failed);
+  await db.update(w).set({ approvedAt: week.approvedAt ?? new Date() }).where(and(eq(w.workspaceId, workspaceId), eq(w.starts, week.starts)));
+  return { scheduled: scheduled.length, posts: new Set(scheduled.map((s) => s.postId)).size, moved, failed };
+}
+
+/** From the Friday before, plan the week after one that was approved. A week nobody approved stops it, so it never writes for no one. */
+export async function planAhead(now = new Date()) {
+  const db = await getDb();
+  const rows = await db.select({ workspaceId: w.workspaceId, starts: w.starts, tz: schema.workspaces.timezone }).from(w).innerJoin(schema.workspaces, eq(schema.workspaces.id, w.workspaceId))
+    .where(and(eq(schema.workspaces.autoPlan, true), sql`${w.approvedAt} IS NOT NULL`, sql`${w.starts} >= ${dayKey(new Date(+now - 9 * 24 * HOUR), "UTC")}::date`,
+      sql`NOT EXISTS (SELECT 1 FROM weeks n WHERE n.workspace_id = ${w.workspaceId} AND n.starts = ${w.starts} + 7)`));
+  let started = 0;
+  for (const r of rows) {
+    const next = addDays(r.starts, 7);
+    const today = dayKey(now, r.tz);
+    if (today < addDays(next, -3) || today > next) continue;
+    try {
+      await planWeek(r.workspaceId, next, now);
+      started++;
+    } catch (e) {
+      // Usually something the person has to do first, which the week's page tells them.
+      if (!(e instanceof AppError)) console.error("[week]", e);
+    }
+  }
+  return started;
+}

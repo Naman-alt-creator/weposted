@@ -1,0 +1,70 @@
+import { and, eq, ne } from "drizzle-orm";
+import { adapt, eachLimited } from "@/ai/writer";
+import { getDb, schema } from "@/db";
+import { formatOf, hasPlatform, platform } from "@/platforms";
+import { defaultAccount } from "./accounts";
+import { AppError } from "./errors";
+import { loadMedia } from "./media";
+import { getBrand, getPost, present, sourceHash } from "./versions";
+
+const v = schema.versions;
+
+/** The account a version should go to: the one asked for, or the platform's first. */
+export async function pickAccount(workspaceId: string, platformId: string, accountId?: string | null) {
+  if (!accountId) return (await defaultAccount(workspaceId, platformId))?.id ?? null;
+  const [a] = await (await getDb()).select().from(schema.accounts).where(and(eq(schema.accounts.id, accountId), eq(schema.accounts.workspaceId, workspaceId), ne(schema.accounts.status, "disconnected")));
+  if (!a) throw new AppError("not_found", "Account not found.");
+  if (a.platform !== platformId) throw new AppError("invalid", `That account is on ${platform(a.platform).name}, not ${platform(platformId).name}.`);
+  return a.id;
+}
+
+/** The platforms with a connected account. */
+export async function connectedPlatforms(workspaceId: string): Promise<string[]> {
+  const accounts = await (await getDb()).select().from(schema.accounts).where(and(eq(schema.accounts.workspaceId, workspaceId), ne(schema.accounts.status, "disconnected")));
+  return [...new Set(accounts.map((a) => a.platform).filter(hasPlatform))];
+}
+
+/** Write a version of a post for each platform, all at once. Reports what was skipped and what failed. */
+export async function adaptPost(workspaceId: string, i: { id: string; platforms?: string[]; instruction?: string; overwrite: boolean }) {
+  const db = await getDb();
+  const post = await getPost(workspaceId, i.id);
+  if (!post.body.trim()) throw new AppError("invalid", "Write something first.");
+  const brand = await getBrand(workspaceId);
+  const media = await loadMedia(workspaceId, post.mediaIds);
+  let targets = [...new Set(i.platforms ?? [])];
+  if (!targets.length) {
+    targets = await connectedPlatforms(workspaceId);
+    if (!targets.length) throw new AppError("invalid", "Choose platforms, or connect an account first.");
+  }
+  targets.forEach(platform);
+  const existing = await db.select().from(v).where(and(eq(v.postId, post.id), eq(v.workspaceId, workspaceId))).orderBy(v.createdAt);
+  const skipped: { platform: string; reason: string }[] = [];
+  const work = targets.flatMap((p) => {
+    const mine = existing.filter((x) => x.platform === p);
+    const replace = mine.find((x) => x.status === "draft" && (i.overwrite || !x.edited));
+    if (!replace && mine.length) {
+      const why = mine.some((x) => x.status === "draft") ? "You edited this version. Set overwrite to replace it." : `This version is already ${mine.at(-1)!.status.replace("_", " ")}.`;
+      skipped.push({ platform: p, reason: why });
+      return [];
+    }
+    return [{ p, replace }];
+  });
+  const results = await eachLimited(work, 5, async ({ p, replace }) => {
+    const a = await adapt(brand, { platform: p, original: post, media, instruction: i.instruction });
+    const values = { format: a.format, content: a.content, notes: a.notes, mediaIds: post.mediaIds.slice(0, formatOf(platform(p), a.format).media.max), sourceHash: sourceHash(post), edited: false, updatedAt: new Date() };
+    if (replace) {
+      // Only replace the draft that was there when we started, in case the person edited it meanwhile.
+      const [row] = await db.update(v).set(values).where(and(eq(v.id, replace.id), eq(v.status, "draft"), i.overwrite ? undefined : eq(v.edited, false))).returning();
+      if (!row) throw new AppError("conflict", "This version changed while it was being written, so your changes were kept.");
+      return row;
+    }
+    const [row] = await db.insert(v).values({ ...values, workspaceId, postId: post.id, platform: p, accountId: await pickAccount(workspaceId, p) }).returning();
+    return row;
+  });
+  const failed = results.flatMap((r, n) => {
+    if (r.status === "fulfilled") return [];
+    if (!(r.reason instanceof AppError)) console.error("[adapt]", r.reason);
+    return [{ platform: work[n].p, reason: r.reason instanceof AppError ? r.reason.message : "Something went wrong. Try again." }];
+  });
+  return { versions: await present(workspaceId, results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []))), skipped, failed };
+}
