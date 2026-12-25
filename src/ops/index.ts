@@ -2,15 +2,17 @@ import { z } from "zod";
 import { AppError } from "@/core/errors";
 import { getDb, schema } from "@/db";
 import { accountOps } from "./accounts";
+import { billingOps } from "./billing";
 import { contentOps } from "./content";
 import { lessonOps } from "./lessons";
 import { libraryOps } from "./library";
 import type { Caller, Context, Operation } from "./define";
 import { strategyOps } from "./strategy";
+import { teamOps } from "./team";
 import { weekOps } from "./week";
 import { workspaceOps } from "./workspace";
 
-export const OPERATIONS: Operation[] = [...workspaceOps, ...strategyOps, ...weekOps, ...lessonOps, ...accountOps, ...contentOps, ...libraryOps];
+export const OPERATIONS: Operation[] = [...workspaceOps, ...strategyOps, ...weekOps, ...lessonOps, ...accountOps, ...contentOps, ...libraryOps, ...teamOps, ...billingOps];
 export type { Caller, Operation } from "./define";
 
 export const inputSchema = (o: Operation) => {
@@ -31,7 +33,7 @@ export async function runOperation(o: Operation, caller: Caller, rawInput: unkno
   }
   const result = await o.run(caller as Context, parsed.data as never);
   const workspaceId = caller.workspaceId ?? (result as { id?: string } | null)?.id;
-  if (o.scope !== "read" && o.method !== "GET" && workspaceId) {
+  if (o.scope !== "read" && o.method !== "GET" && workspaceId && o.name !== "workspace.delete") {
     const target = (parsed.data as { id?: string }).id ?? (result as { id?: string } | null)?.id;
     await (await getDb()).insert(schema.auditLog).values({ workspaceId, userId: caller.userId, via: caller.via, action: o.name, target });
   }

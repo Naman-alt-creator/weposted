@@ -6,6 +6,7 @@ import type { MediaKind } from "@/platforms/types";
 import { defaultAccount } from "./accounts";
 import { AppError } from "./errors";
 import { loadMedia } from "./media";
+import { takeDraft } from "./plans";
 import { getBrand, getPost, present, sourceHash } from "./versions";
 
 const v = schema.versions;
@@ -65,6 +66,8 @@ export async function adaptPost(workspaceId: string, i: { id: string; platforms?
     }
     return [{ p, replace }];
   });
+  const written = new Set([...existing.filter((x) => x.written).map((x) => x.id), ...work.map((x, n) => x.replace?.id ?? `new-${n}`)]);
+  const giveBack = work.length ? await takeDraft(workspaceId, { id: post.id, channels: written.size }) : null;
   const results = await eachLimited(work, 5, async ({ p, replace }) => {
     const a = await adapt(brand, { platform: p, original: post, media, instruction: i.instruction });
     const values = { format: a.format, content: a.content, written: a.content, learnedAt: null, notes: a.notes, mediaIds: filesFor(p, a.format, media), sourceHash: sourceHash(post), edited: false, updatedAt: new Date() };
@@ -78,6 +81,7 @@ export async function adaptPost(workspaceId: string, i: { id: string; platforms?
     const [row] = await db.insert(v).values({ ...values, workspaceId, postId: post.id, platform: p, accountId, settings: await usualSettings(workspaceId, p, accountId) }).returning();
     return row;
   });
+  if (giveBack && results.every((r) => r.status === "rejected")) await giveBack();
   const failed = results.flatMap((r, n) => {
     if (r.status === "fulfilled") return [];
     if (!(r.reason instanceof AppError)) console.error("[adapt]", r.reason);

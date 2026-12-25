@@ -3,15 +3,15 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "./api";
-import { useAction } from "./feedback";
+import { Dialog, useAction } from "./feedback";
 import { date } from "./format";
 import { Glyph, Icon } from "./icons";
 import { Menu } from "./menu";
-import type { Account, Counts, Notice } from "./types";
+import type { Account, BrandRow, Counts, Notice } from "./types";
 
-type Props = { workspace: string; timezone: string; user: string; counts: Counts; accounts: (Pick<Account, "id" | "platform" | "handle" | "status"> & { platformName: string })[]; unread: number; notices: Notice[]; signOut: () => Promise<void> };
+type Props = { brands: BrandRow[]; workspace: string; timezone: string; user: string; counts: Counts; accounts: (Pick<Account, "id" | "platform" | "handle" | "status"> & { platformName: string })[]; unread: number; notices: Notice[]; signOut: () => Promise<void> };
 
-export function Sidebar({ workspace, timezone, user, counts, accounts, unread, notices, signOut }: Props) {
+export function Sidebar({ brands, workspace, timezone, user, counts, accounts, unread, notices, signOut }: Props) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
@@ -22,7 +22,7 @@ export function Sidebar({ workspace, timezone, user, counts, accounts, unread, n
     <aside className={`side${open ? " open" : ""}`}>
       <div className="side-in">
         <div className="first">
-          <div className="who"><span className="tile-mark" aria-hidden>{workspace.slice(0, 1).toUpperCase()}</span><span className="clip">{workspace}</span></div>
+          <Brands brands={brands} name={workspace} />
           <button type="button" className="btn icon menu-btn" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"} /></button>
         </div>
         {/* A new post always starts on an empty page, also when one was just begun at this address. */}
@@ -48,6 +48,33 @@ export function Sidebar({ workspace, timezone, user, counts, accounts, unread, n
         </div>
       </div>
     </aside>
+  );
+}
+
+/** The brand that is open, and the way to another one. */
+function Brands({ brands, name }: { brands: BrandRow[]; name: string }) {
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState("");
+  const { busy, run } = useAction();
+  // Everything on screen belongs to the brand, so switching starts from a fresh page.
+  const go = (to: string) => { window.location.assign(to); return new Promise(() => {}); };
+  return (
+    <>
+      <Menu className="item who" name={`${name}. Switch brand`} label={<><span className="tile-mark" aria-hidden>{name.slice(0, 1).toUpperCase()}</span><span className="clip grow">{name}</span><Icon name="down" size={14} /></>}>
+        {brands.map((b) => (
+          <button key={b.id} type="button" className="opt" aria-current={b.open || undefined} disabled={!!busy || !b.canOpen} onClick={() => { if (!b.open) run(b.id, async () => { await api("POST", `/brands/${b.id}/open`); await go("/"); }); }}>
+            <span className="tile-mark face" aria-hidden>{b.name.slice(0, 1).toUpperCase()}</span><span className="clip grow">{b.name}</span>{!b.canOpen ? <span className="meta">No access</span> : !b.covered && <span className="meta">No plan</span>}
+          </button>
+        ))}
+        <button type="button" className="opt" onClick={() => setAdding(true)}><Icon name="plus" size={16} />Add a brand</button>
+      </Menu>
+      {adding && <Dialog title="Add a brand" onClose={() => setAdding(false)}>
+        <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); run("add", async () => { await api("POST", "/workspace", { name: title, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" }); await go("/strategy"); }); }}>
+          <div className="field"><label htmlFor="brand-name">Its name</label><input id="brand-name" autoFocus required maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} /><span className="help">It gets its own strategy, voice, channels and posts.</span></div>
+          <div className="foot"><button type="button" className="btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Cancel</button><button className="btn primary" disabled={!!busy || !title.trim()}>{busy ? "Adding…" : "Add brand"}</button></div>
+        </form>
+      </Dialog>}
+    </>
   );
 }
 

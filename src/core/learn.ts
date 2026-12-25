@@ -8,6 +8,7 @@ import { hasPlatform, platform } from "@/platforms";
 import { AppError } from "./errors";
 import { enqueue, type Job } from "./jobs";
 import { notify } from "./notify";
+import { accessOf } from "./plans";
 
 const l = schema.lessons;
 const v = schema.versions;
@@ -29,7 +30,7 @@ export async function sweepEdits() {
     WHERE edited AND written IS NOT NULL AND learned_at IS NULL AND written <> content AND status IN ('scheduled', 'publishing', 'published')
       AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.workspace_id = v.workspace_id AND j.type = 'learn' AND j.status = 'failed' AND j.created_at > now() - interval '1 day')
     GROUP BY workspace_id HAVING count(*) >= ${MIN_EDITS}`));
-  for (const r of rows) await enqueue(r.workspace_id, "learn", {}, `learn:${r.workspace_id}`);
+  for (const r of rows) if ((await accessOf(r.workspace_id)).plan?.learning) await enqueue(r.workspace_id, "learn", {}, `learn:${r.workspace_id}`);
 }
 
 export async function runLearn(job: Job) {

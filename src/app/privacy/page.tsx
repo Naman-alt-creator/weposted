@@ -1,0 +1,32 @@
+import type { Metadata } from "next";
+import { Contact, Legal } from "@/ui/legal";
+
+export const metadata: Metadata = { title: "Privacy" };
+export const dynamic = "force-dynamic";
+
+export default function Page() {
+  return (
+    <Legal at="privacy" title="Privacy" intro="What the WePosted we host keeps about you, who else sees it and how to have it deleted. If you run the code yourself, your data stays with you.">
+      <section><h2>What we keep</h2><ul>
+        <li><b>From your Google sign-in:</b> your name and email address. We don&apos;t ask for your mail, files or contacts.</li>
+        <li><b>What you put in:</b> your website address, strategy, brand voice, posts, images and videos.</li>
+        <li><b>For each channel you connect:</b> its name, and the key that lets us post to it. Keys are stored encrypted.</li>
+        <li><b>Results:</b> the views, likes, comments and follower counts a network shares about your own posts.</li>
+        <li><b>For paid plans:</b> which plan you have and when it renews. Your card number goes to Dodo Payments, and we never see it.</li>
+        <li><b>From clients on an approval link:</b> the name they type and what they answer.</li>
+      </ul></section>
+      <section><h2>What we do with it</h2><p>We use it to write, schedule and publish your posts and to show you how they did. We don&apos;t sell it, show ads or use your posts to train AI.</p></section>
+      <section><h2>Who else handles it</h2><ul>
+        <li><b>OpenAI or Anthropic</b> get your posts, strategy and the public pages we read, so they can write for you.</li>
+        <li><b>The networks you connect</b> get the posts you approve.</li>
+        <li><b>Dodo Payments</b> handles payments, tax and invoices.</li>
+        <li><b>Vercel</b> runs the app and stores files, and measures how fast pages load. <b>Supabase</b> stores the database. Both may do so outside your country.</li>
+        <li><b>Google</b> signs you in and serves the font on our front page.</li>
+      </ul></section>
+      <section><h2>Information from Google</h2><p>If you connect YouTube or a Google Business Profile, we use that access only to publish what you approve and show its results. Our use of information from Google APIs follows the <a className="link" href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use rules. You can remove access in your <a className="link" href="https://myaccount.google.com/permissions">Google account</a>. YouTube&apos;s <a className="link" href="https://www.youtube.com/t/terms">terms</a> and Google&apos;s <a className="link" href="https://policies.google.com/privacy">privacy policy</a> apply there too.</p></section>
+      <section><h2>Cookies</h2><p>One cookie keeps you signed in, and a few short-lived ones protect the sign-in itself. We use none for ads or for following you around.</p></section>
+      <section><h2>How long we keep it</h2><p>Until you delete it. Disconnecting a channel removes its key. Deleting a brand in Settings removes its posts, files, strategy and results right away. Copies in backups go when those backups expire. Dodo Payments keeps invoices for as long as tax law asks.</p></section>
+      <section><h2>Your choices</h2><p>You can ask for a copy of your data, have it corrected or have your whole account deleted. Write to <Contact />. We answer within 30 days.</p></section>
+    </Legal>
+  );
+}

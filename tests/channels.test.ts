@@ -29,7 +29,7 @@ it("offers all 30 channels, and says which ones need an app registered first", a
   const listed = ok(await me.web("GET", "/platforms"));
   const list = (listed.platforms ?? listed) as { id: string; group: string; connected: boolean; connect: { available: boolean } }[];
   // Everything else works with nothing from whoever runs the server.
-  expect(list.filter((p) => !p.connect.available).map((p) => p.id).sort()).toEqual(["dribbble", "facebook", "googlebusiness", "instagram", "linkedin", "linkedinpages", "pinterest", "threads", "tiktok", "tumblr", "x", "youtube"]);
+  expect(list.filter((p) => !p.connect.available).map((p) => p.id).sort()).toEqual(["dribbble", "facebook", "googlebusiness", "instagram", "linkedin", "linkedinpages", "pinterest", "threads", "tiktok", "tumblr", "youtube"]); // X can always go through an app of your own
   expect(new Set(list.map((p) => p.group))).toEqual(new Set(["social", "blog", "community", "other"]));
   expect(list.some((p) => p.connected)).toBe(false);
 });

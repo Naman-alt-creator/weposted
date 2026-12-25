@@ -10,6 +10,7 @@ import { provenTimes, topicResults } from "./analytics";
 import { AppError } from "./errors";
 import { canRetry, enqueue, type Job } from "./jobs";
 import { notify } from "./notify";
+import { accessOf, planFor, takeDraft } from "./plans";
 import { scheduleVersion } from "./schedule";
 import { research } from "./source";
 import { addDays, dayKey, dayStart, monday, upcomingSlots, type Slot } from "./time";
@@ -128,6 +129,7 @@ export async function showWeek(workspaceId: string, asked?: string, now = new Da
 export async function planWeek(workspaceId: string, asked?: string, now = new Date()): Promise<string> {
   const x = await setup(workspaceId);
   if (x.needs) throw new AppError("invalid", NEEDS[x.needs]);
+  await planFor(workspaceId); // say so now, not once it is writing
   const starts = await pickWeek(x, asked, now);
   const current = thisWeek(x.workspace.timezone, now);
   if (![current, addDays(current, 7)].includes(starts)) throw new AppError("invalid", "Only this week and next week can be planned.");
@@ -231,7 +233,8 @@ export async function runWritePost(job: Job) {
 }
 
 async function writeOriginal(item: WeekPost): Promise<string | null> {
-  const draft = await generateChecked(await getBrand(item.workspaceId), ideaPrompt(item));
+  const giveBack = await takeDraft(item.workspaceId);
+  const draft = await getBrand(item.workspaceId).then((b) => generateChecked(b, ideaPrompt(item))).catch(async (e) => { await giveBack(); throw e; });
   return (await getDb()).transaction(async (tx) => {
     const [now] = await tx.select().from(wp).where(eq(wp.id, item.id)).for("update");
     if (!now || now.postId) return now?.postId ?? null;
@@ -346,6 +349,7 @@ export async function planAhead(now = new Date()) {
     const next = addDays(r.starts, 7);
     const today = dayKey(now, r.tz);
     if (today < addDays(next, -3) || today > next) continue;
+    if (!(await accessOf(r.workspaceId)).plan) continue; // nobody pays for it any more
     try {
       await planWeek(r.workspaceId, next, now);
       started++;

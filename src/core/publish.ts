@@ -8,6 +8,7 @@ import { AppError, PlatformError, StillProcessing } from "./errors";
 import { canRetry, type Job } from "./jobs";
 import { loadMedia, publishable } from "./media";
 import { notify } from "./notify";
+import { assertCanPublish } from "./plans";
 import { progressTracker } from "./progress";
 import { assertReady, getPost, type VersionRow } from "./versions";
 
@@ -39,6 +40,7 @@ export async function runPublish(job: Job) {
       });
       return;
     }
+    await assertCanPublish(v, new Date(), true);
     const account = await freshAccount(v.accountId!);
     const ctx: PublishContext = {
       ...sessionFor(account), ...progressTracker(v), format: v.format, content: v.content, settings: p.settings ? (p.settings.parse(v.settings) as Record<string, unknown>) : {}, media: (await loadMedia(v.workspaceId, v.mediaIds)).map(publishable),
@@ -49,7 +51,7 @@ export async function runPublish(job: Job) {
     await attempt(v, "published");
   } catch (e) {
     if (e instanceof StillProcessing) throw e;
-    const kind = e instanceof PlatformError ? e.kind : e instanceof AppError ? "invalid" : "temporary";
+    const kind = e instanceof PlatformError ? e.kind : e instanceof AppError ? (e.code === "plan" ? "plan" : "invalid") : "temporary";
     const known = e instanceof PlatformError || e instanceof AppError;
     if (!known) console.error(`[publish] ${v.id}`, e);
     const message = known ? (e as Error).message : "WePosted hit an unexpected error while publishing this. Look at the channel first, then retry if the post isn't there.";

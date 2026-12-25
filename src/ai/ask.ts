@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { AppError } from "@/core/errors";
+import { aiModel } from "@/core/plans";
 import { claude } from "./claude";
 import { openai } from "./openai";
 
@@ -43,9 +44,10 @@ export async function ask<T extends z.ZodType>(o: {
   const mode = aiMode();
   if (mode === "demo") throw new AppError("unavailable", "Writing help isn't switched on yet.");
   const service = SERVICES[mode];
+  const best = (await aiModel(o.workspaceId, o.task)) === "best" && o.role === "writer";
   const a = await service.ask({
-    model: (o.role === "writer" ? process.env.WEPOSTED_MODEL_WRITER : process.env.WEPOSTED_MODEL_CHECKER) || service[o.role],
-    effort: o.role === "writer" ? ((process.env.WEPOSTED_WRITER_EFFORT || "high") as Effort) : "low",
+    model: (best ? process.env.WEPOSTED_MODEL_WRITER : process.env.WEPOSTED_MODEL_CHECKER) || service[best ? "writer" : "checker"],
+    effort: best ? ((process.env.WEPOSTED_WRITER_EFFORT || "high") as Effort) : o.role === "writer" ? "medium" : "low",
     system: o.system, prompt: o.prompt, schema: toOutputSchema(o.shape),
   });
   const db = await getDb();

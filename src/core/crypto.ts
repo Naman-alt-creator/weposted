@@ -25,6 +25,12 @@ export function decrypt(sealed: string): string {
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 export const token = (bytes = 32) => randomBytes(bytes).toString("base64url");
 export const sign = (s: string) => createHmac("sha256", key("urls")).update(s).digest("base64url");
+/** A secret link made from a row's id, so it can be shown again without storing it. Deleting the row turns it off. */
+export const linkToken = (kind: string, id: string) => `${id}.${sign(`${kind}:${id}`)}`;
+export function readLinkToken(kind: string, link: string): string | null {
+  const [id, sig = ""] = link.split(".");
+  return id && verifySignature(`${kind}:${id}`, sig) ? id : null;
+}
 export function verifySignature(s: string, sig: string): boolean {
   const a = Buffer.from(sign(s));
   const b = Buffer.from(sig);

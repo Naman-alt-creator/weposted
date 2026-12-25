@@ -3,9 +3,10 @@ export class ApiError extends Error { constructor(message: string, readonly code
 /** Call WePosted's own API from a screen. Throws an ApiError whose message can be shown as it is. */
 export async function api<T = unknown>(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
   const form = body instanceof FormData;
+  const brand = document.querySelector<HTMLElement>("[data-brand]")?.dataset.brand; // the brand this page shows
   let res: Response;
   try {
-    res = await fetch(`/api/v1${path}`, { method, headers: form || body === undefined ? {} : { "content-type": "application/json" }, body: form ? body : body === undefined ? undefined : JSON.stringify(body) });
+    res = await fetch(`/api/v1${path}`, { method, headers: { ...(brand ? { "x-weposted-brand": brand } : {}), ...(form || body === undefined ? {} : { "content-type": "application/json" }) }, body: form ? body : body === undefined ? undefined : JSON.stringify(body) });
   } catch {
     throw new ApiError("Can't reach WePosted. Check your connection and try again.", "network");
   }

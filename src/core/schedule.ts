@@ -3,6 +3,7 @@ import { getDb, rowsOf, schema, type DB } from "@/db";
 import { platform } from "@/platforms";
 import { AppError } from "./errors";
 import { enqueue } from "./jobs";
+import { assertCanPublish } from "./plans";
 import { progressForRetry } from "./progress";
 import { upcomingSlots } from "./time";
 import { assertReady, type VersionRow } from "./versions";
@@ -27,6 +28,7 @@ export async function scheduleVersion(v: VersionRow, when: When): Promise<Versio
   if (v.errorCode === "uncertain") throw new AppError("conflict", "This post may already be live. Check the platform, then mark it as published or retry it.");
   if (when.mode === "at" && +when.at < Date.now() - 60_000) throw new AppError("invalid", "Choose a time in the future.");
   await assertReady(v.workspaceId, v);
+  await assertCanPublish(v, when.mode === "at" ? when.at : new Date());
   const db = await getDb();
   return db.transaction(async (t) => {
     const tx = t as unknown as DB;

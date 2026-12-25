@@ -14,6 +14,7 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   name: text("name"),
   image: text("image"),
+  workspaceId: text("workspace_id"), // the brand they have open
   createdAt: created(),
 });
 
@@ -337,5 +338,67 @@ export const weekPosts = pgTable("week_posts", {
   error: text("error").notNull().default(""),
   notes: jsonb("notes").$type<Issue[]>().notNull().default([]), // claims the source pages don't support
   postId: text("post_id").references(() => posts.id, { onDelete: "cascade" }),
+  createdAt: created(),
+});
+
+/** What someone pays for. It covers every brand they own. Kept in step with the payment service, which has the last word. */
+export const subscriptions = pgTable("subscriptions", {
+  userId: text("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  providerId: text("provider_id").notNull().unique(),
+  customerId: text("customer_id").notNull(),
+  plan: text("plan").notNull(),
+  nextPlan: text("next_plan"), // a smaller plan that starts at the next payment
+  status: text("status").notNull(),
+  startsAt: ts("starts_at").notNull(), // the paid month: allowances start again with it
+  endsAt: ts("ends_at").notNull(),
+  cancelAtEnd: boolean("cancel_at_end").notNull().default(false),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+/** Messages from the payment service that were handled, so a repeat does nothing. */
+export const billingEvents = pgTable("billing_events", { id: text("id").primaryKey(), type: text("type").notNull(), createdAt: created() });
+
+/** What counts towards a plan's monthly limits: AI drafts, and posts a network charges for. */
+export const usage = pgTable("usage", {
+  id: id(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }), // the brand's owner
+  workspaceId: text("workspace_id").references(() => workspaces.id, { onDelete: "set null" }),
+  kind: text("kind").$type<"draft" | "paid_post" | "paid_link">().notNull(),
+  ref: text("ref"), // the post or version it was for, counted once
+  amount: integer("amount").notNull().default(1),
+  createdAt: created(),
+});
+
+/** A link that adds one teammate to a brand. The link itself is signed from the id, not stored. */
+export const invites = pgTable("invites", {
+  id: id(),
+  workspaceId: ws(),
+  createdBy: text("created_by").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(), // who it is for
+  expiresAt: ts("expires_at").notNull(),
+  createdAt: created(),
+});
+
+/** A link where a client reads posts and approves them without an account. */
+export const approvalLinks = pgTable("approval_links", {
+  id: id(),
+  workspaceId: ws(),
+  createdBy: text("created_by").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  postIds: jsonb("post_ids").$type<string[]>().notNull(),
+  expiresAt: ts("expires_at").notNull(),
+  createdAt: created(),
+});
+
+/** The client's last answer for each version. It stops counting when the text changes. */
+export const approvals = pgTable("approvals", {
+  versionId: text("version_id").primaryKey().references(() => versions.id, { onDelete: "cascade" }),
+  workspaceId: ws(),
+  linkId: text("link_id").references(() => approvalLinks.id, { onDelete: "set null" }),
+  decision: text("decision").$type<"approved" | "changes">().notNull(),
+  byName: text("by_name").notNull(),
+  note: text("note").notNull().default(""),
+  seen: text("seen").notNull(), // a hash of what they read
   createdAt: created(),
 });

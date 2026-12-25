@@ -15,7 +15,7 @@ import { Words } from "./words";
 const go = (step: string) => `/onboarding?step=${step}`;
 
 /** Makes the workspace with sensible answers, so nobody starts with a form. Both can be changed in step 4. */
-export function Begin({ name }: { name: string }) {
+export function Begin({ name, next }: { name: string; next?: string }) {
   const router = useRouter();
   const [wrong, setWrong] = useState("");
   const started = useRef(false);
@@ -24,8 +24,8 @@ export function Begin({ name }: { name: string }) {
     started.current = true;
     api("POST", "/workspace", { name, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" })
       .catch(() => api("POST", "/workspace", { name, timezone: "UTC" })) // the browser's name for its timezone may be unknown to the server
-      .then(() => router.replace(go("channels")), (e) => setWrong(messageOf(e)));
-  }, [name, router]);
+      .then(() => router.replace(next ?? go("channels")), (e) => setWrong(messageOf(e)));
+  }, [name, next, router]);
   return wrong ? <div className="banner failed" role="alert"><span>{wrong}</span><button type="button" className="btn small" onClick={() => location.reload()}>Try again</button></div> : <p className="muted" role="status">Setting up your workspace…</p>;
 }
 

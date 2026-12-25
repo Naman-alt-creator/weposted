@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { and, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
-import { getDb, schema } from "@/db";
+import { and, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { getDb, schema, type DB } from "@/db";
 import { hasPlatform, oauthApp, platform } from "@/platforms";
 import { sandboxEnabled } from "@/platforms/sandbox";
 import type { Field, Meta, OAuthApp, Profile, Session, Tokens } from "@/platforms/types";
@@ -8,6 +8,7 @@ import { decrypt, encrypt, token } from "./crypto";
 import { AppError, PlatformError } from "./errors";
 import { baseUrl } from "./media";
 import { notify } from "./notify";
+import { accessOf, assertRoomForChannel, billingOn, lockOwner, ownApp, planFor } from "./plans";
 
 export type AccountRow = typeof schema.accounts.$inferSelect;
 
@@ -17,7 +18,7 @@ const renewsItself = (a: AccountRow) => {
   return c?.type !== "oauth" || Boolean(c.refresh && (!c.usesRefreshToken || a.refreshToken));
 };
 export const publicAccount = (a: AccountRow) => ({
-  id: a.id, platform: a.platform, handle: a.handle, name: a.name, avatar: a.avatar, status: a.status, sandbox: a.sandbox, connectedAt: a.createdAt,
+  id: a.id, platform: a.platform, handle: a.handle, name: a.name, avatar: a.avatar, status: a.status, sandbox: a.sandbox, ownApp: ownApp(a), connectedAt: a.createdAt,
   /** When access ends and the person must reconnect. Null when WePosted renews it. */
   endsAt: a.sandbox || !a.expiresAt || renewsItself(a) ? null : a.expiresAt,
 });
@@ -40,18 +41,28 @@ function answers(fields: Field[], values: Record<string, string>) {
 
 export type ConnectResult = { status: "sign_in"; url: string } | { status: "connected"; account: ReturnType<typeof publicAccount> };
 
-/** Start connecting. Platforms with a sign-in return its address; the others connect straight away from the given answers. */
-export async function startConnect(workspaceId: string, userId: string, platformId: string, values: Record<string, string>): Promise<ConnectResult> {
+/**
+ * Start connecting. Platforms with a sign-in return its address; the others connect straight away from the given answers.
+ * With `ownKeys`, the sign-in goes through the person's own app on that network instead of this server's.
+ */
+export async function startConnect(workspaceId: string, userId: string, platformId: string, values: Record<string, string>, ownKeys?: OAuthApp): Promise<ConnectResult> {
   const p = platform(platformId);
+  if (billingOn()) {
+    const { plan } = await planFor(workspaceId);
+    // Say so before sending someone away to sign in. Reconnecting an account that is already here is always fine.
+    if (!(await defaultAccount(workspaceId, p.id))) await assertRoomForChannel(workspaceId);
+    if (plan.ownAppOnly && p.charges && !ownKeys) throw new AppError("plan", `On ${plan.name}, ${p.name} works with your own ${p.name} app. Add your app's client ID and secret to connect.`);
+  }
   if (p.connect.type === "fields") {
     const { profile, secret } = await p.connect.connect(answers(p.connect.fields, values));
     return { status: "connected", account: publicAccount(await saveAccount(workspaceId, p.id, profile, secret ? { accessToken: secret } : undefined)) };
   }
   const per = p.connect.perServer;
   const own = per ? await per.register(answers(per.fields, values), callbackUrl(p.id)) : null;
-  const app = own?.app ?? oauthApp(p);
+  if (ownKeys && per) throw new AppError("invalid", `${p.name} doesn't need an app of your own.`);
+  const app = own?.app ?? ownKeys ?? oauthApp(p);
   if (!app) throw new AppError("unavailable", `${p.name} isn't set up on this server. Add ${p.connect.envPrefix}_CLIENT_ID and ${p.connect.envPrefix}_CLIENT_SECRET.`);
-  const pending: Pending = { verifier: token(48), meta: own?.meta ?? {}, ...(own ? { app: own.app } : {}) };
+  const pending: Pending = { verifier: token(48), meta: own?.meta ?? {}, ...(own || ownKeys ? { app } : {}) };
   const state = token();
   const db = await getDb();
   await db.delete(schema.oauthStates).where(lt(schema.oauthStates.expiresAt, new Date()));
@@ -122,21 +133,29 @@ const tokenColumns = (t: Tokens) => ({
 });
 
 export async function saveAccount(workspaceId: string, platformId: string, profile: Profile, tokens?: Tokens, extra: { sandbox?: boolean; app?: OAuthApp } = {}): Promise<AccountRow> {
-  const db = await getDb();
   const values = {
     handle: profile.handle, name: profile.name, avatar: profile.avatar ?? null, status: "active" as const, sandbox: extra.sandbox ?? false,
     meta: profile.meta ?? {}, app: extra.app ? encrypt(JSON.stringify(extra.app)) : null,
     ...(tokens ? { ...tokenColumns(tokens), scopes: tokens.scopes ?? "" } : {}), updatedAt: new Date(),
   };
-  const [row] = await db
-    .insert(schema.accounts)
-    .values({ workspaceId, platform: platformId, externalId: profile.externalId, ...values })
-    .onConflictDoUpdate({ target: [schema.accounts.workspaceId, schema.accounts.platform, schema.accounts.externalId], set: values })
-    .returning();
-  // Versions written before an account existed, or left by a removed one, now have somewhere to go.
-  await db.update(schema.versions).set({ accountId: row.id })
-    .where(and(eq(schema.versions.workspaceId, workspaceId), eq(schema.versions.platform, platformId), isNull(schema.versions.accountId)));
-  return row;
+  return (await getDb()).transaction(async (t) => {
+    const tx = t as unknown as DB;
+    if (billingOn()) {
+      await lockOwner(tx, (await accessOf(workspaceId, tx)).ownerId);
+      const a = schema.accounts;
+      const [here] = await tx.select({ id: a.id }).from(a).where(and(eq(a.workspaceId, workspaceId), eq(a.platform, platformId), eq(a.externalId, profile.externalId), ne(a.status, "disconnected")));
+      if (!here) await assertRoomForChannel(workspaceId, tx);
+    }
+    const [row] = await tx
+      .insert(schema.accounts)
+      .values({ workspaceId, platform: platformId, externalId: profile.externalId, ...values })
+      .onConflictDoUpdate({ target: [schema.accounts.workspaceId, schema.accounts.platform, schema.accounts.externalId], set: values })
+      .returning();
+    // Versions written before an account existed, or left by a removed one, now have somewhere to go.
+    await tx.update(schema.versions).set({ accountId: row.id })
+      .where(and(eq(schema.versions.workspaceId, workspaceId), eq(schema.versions.platform, platformId), isNull(schema.versions.accountId)));
+    return row;
+  });
 }
 
 export async function addSandboxAccount(workspaceId: string, platformId: string, name?: string) {

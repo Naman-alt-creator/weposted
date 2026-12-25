@@ -94,6 +94,9 @@ export async function handleApi(req: Request, path: string[], signedInUser: () =
     if (at === "GET /openapi.json") return json(openapi());
 
     const caller = await getCaller(req, signedInUser);
+    // Someone who opened another brand in a second tab must not write into it from the first.
+    const brand = req.headers.get("x-weposted-brand");
+    if (caller.via === "web" && brand && brand !== caller.workspaceId) throw new AppError("conflict", "You opened another brand in a different tab. Reload this page first.");
     if (["POST /media", "POST /media/uploads", "POST /media/uploads/finish"].includes(at)) {
       if (!caller.scopes.includes("write")) throw new AppError("forbidden", "This API key doesn't have the write permission.");
       if (!caller.workspaceId) throw new AppError("conflict", "Create a workspace first.");

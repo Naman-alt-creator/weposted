@@ -14,6 +14,8 @@
     "start": "next start",
     "worker": "tsx --env-file-if-exists=.env src/worker/main.ts",
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate-cli.ts",
+    "billing:setup": "tsx --env-file-if-exists=.env scripts/billing-setup.ts",
+    "margins": "tsx --env-file-if-exists=.env scripts/margins.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "cli": "node cli/weposted.mjs"

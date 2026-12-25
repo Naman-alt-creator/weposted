@@ -3,12 +3,13 @@ import { z } from "zod";
 import { learnVoice } from "@/ai/writer";
 import { sha256, token } from "@/core/crypto";
 import { AppError } from "@/core/errors";
+import { assertRoomForBrand, lockOwner, ownedBrands } from "@/core/plans";
 import { htmlToText, safeFetch } from "@/core/safe-fetch";
 import { walled } from "@/core/source";
 import { isTimeZone, upcomingSlots } from "@/core/time";
 import { getBrand, present } from "@/core/versions";
 import { DEFAULT_SLOTS } from "@/core/week";
-import { getDb, schema } from "@/db";
+import { getDb, schema, type DB } from "@/db";
 import { platform } from "@/platforms";
 import { KEY_SCOPES, op } from "./define";
 
@@ -35,17 +36,19 @@ export async function getWorkspace(id: string) {
 
 export const workspaceOps = [
   op({
-    name: "workspace.create", summary: "Create your workspace. The first step of onboarding.", scope: "account", method: "POST", path: "/workspace", withoutWorkspace: true,
+    name: "workspace.create", summary: "Create a workspace for a brand and open it. Your first one is the first step of onboarding.", scope: "account", method: "POST", path: "/workspace", withoutWorkspace: true,
     input: z.object({ name: z.string().trim().min(1).max(80), timezone: timezone.default("UTC") }),
     async run(ctx, i) {
       const db = await getDb();
-      return db.transaction(async (tx) => {
-        // Locking the person's row means pressing the button twice can't make two workspaces.
-        await tx.select().from(schema.users).where(eq(schema.users.id, ctx.userId)).for("update");
-        const [has] = await tx.select().from(schema.members).where(eq(schema.members.userId, ctx.userId));
-        if (has) throw new AppError("conflict", "You already have a workspace.");
+      return db.transaction(async (t) => {
+        const tx = t as unknown as DB;
+        // Locking the person's row means pressing the button twice can't go past the plan, or make the same brand twice.
+        await lockOwner(tx, ctx.userId);
+        if ((await ownedBrands(ctx.userId, tx)).some((b) => b.name.toLowerCase() === i.name.toLowerCase())) throw new AppError("conflict", `You already have a brand named ${i.name}.`);
+        await assertRoomForBrand(ctx.userId, tx);
         const [w] = await tx.insert(schema.workspaces).values(i).returning();
         await tx.insert(schema.members).values({ workspaceId: w.id, userId: ctx.userId });
+        await tx.update(schema.users).set({ workspaceId: w.id }).where(eq(schema.users.id, ctx.userId));
         await tx.insert(schema.brandVoices).values({ workspaceId: w.id });
         await tx.insert(schema.queueSlots).values(DEFAULT_SLOTS.map((s) => ({ ...s, workspaceId: w.id })));
         return w;

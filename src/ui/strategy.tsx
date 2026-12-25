@@ -1,11 +1,12 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, messageOf } from "./api";
 import { useAutosave } from "./editor/autosave";
 import { Confirm, Dialog, useAction, useToast } from "./feedback";
 import { Head } from "./head";
 import { Icon } from "./icons";
+import { takeLink } from "./idea";
 import type { Strategy } from "./types";
 
 type Reply = { strategy: Strategy };
@@ -21,8 +22,11 @@ export function StrategyPage({ strategy, website }: { strategy: Strategy | null;
 function LinkForm({ website, onDone }: { website: string; onDone: (s: Strategy) => void }) {
   const [link, setLink] = useState(website);
   const { busy, run } = useAction();
+  const make = (from: string) => run("make", async () => onDone((await api<Reply>("POST", "/strategy", { link: from })).strategy));
+  // A page pasted on the landing page: they already asked for it to be read.
+  useEffect(() => { const pasted = takeLink(); if (pasted) { setLink(pasted); make(pasted); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <form className="section narrow" onSubmit={(e) => { e.preventDefault(); run("make", async () => onDone((await api<Reply>("POST", "/strategy", { link })).strategy)); }}>
+    <form className="section narrow" onSubmit={(e) => { e.preventDefault(); make(link); }}>
       <div className="field"><label htmlFor="link">Your website or public GitHub repository</label>
         <input id="link" autoFocus maxLength={500} value={link} placeholder="yoursite.com" onChange={(e) => setLink(e.target.value)} />
         <span className="help">WePosted reads up to five public pages there. It drafts who you&apos;re for, what to talk about and your first posts. You can change all of it before you approve.</span></div>

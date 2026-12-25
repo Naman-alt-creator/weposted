@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/auth";
+import { billingOn } from "@/core/plans";
 import { callerFromUser } from "@/server/caller";
 import { load } from "@/server/page";
 import { AiOff } from "@/ui/ai-off";
@@ -35,7 +36,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
       <header><span className="brand"><Mark />WePosted</span><Trail at={n} /><span className="meta">{left}</span></header>
       <main className={id === "first-post" ? "wide" : undefined}>
         <div><h1>{title}</h1><p>{text}</p></div>
-        {!accounts || !info || !brand || !workspace ? <Begin name={first ? `${first}'s workspace` : "My workspace"} />
+        {!accounts || !info || !brand || !workspace ? <Begin name={first ? `${first}'s workspace` : "My workspace"} next={billingOn() ? "/strategy" : undefined} />
           : id === "channels" ? <><Connect accounts={accounts} {...info} /><div className="foot stay"><span className="meta">Nothing is published until you say so.</span><Link className={`btn${accounts.length ? " primary" : ""}`} href="/onboarding?step=website">{accounts.length ? `Continue with ${accounts.length} ${accounts.length === 1 ? "channel" : "channels"}` : "Skip for now"}</Link></div></>
           : id === "website" ? <WebsiteStep brand={brand} pillars={workspace.pillars} />
           : id === "preferences" ? <PreferencesStep brand={brand} workspace={workspace} slots={(await load<{ slots: Slot[] }>("queue.get")).slots} />

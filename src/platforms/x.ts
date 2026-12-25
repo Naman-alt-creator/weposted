@@ -93,6 +93,8 @@ Prefer a single post when the idea fits; use a thread when the original has seve
     },
   },
   firstComment: true,
+  charges: { post: 1.5, link: 20, read: 0.5, followers: 1,
+    ownApp: { help: "In the X developer portal, create an app and turn on user authentication with read and write access, as a web app. X bills that app for each post.", url: "https://developer.x.com/en/portal/dashboard" } }, // docs.x.com/x-api/getting-started/pricing, December 2026
   async publish(c) {
     const mediaIds: string[] = [];
     for (const [i, m] of c.media.entries()) {

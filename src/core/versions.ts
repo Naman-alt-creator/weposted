@@ -38,12 +38,16 @@ export async function getBrand(workspaceId: string) {
   return { ...row.brand_voices, lessons: lessons.map((l) => l.rule), message: row.strategies?.approvedAt ? row.strategies.plan.message : "" };
 }
 
-type Lookup = { bannedWords: string[]; accounts: (typeof schema.accounts.$inferSelect)[]; media: (typeof schema.media.$inferSelect)[]; posts: PostRow[] };
+/** What someone approves: exactly this text, format, files and first comment. A change makes it something else. */
+const seenHash = (v: VersionRow, comment: string) => sha256(JSON.stringify([v.format, v.content, v.mediaIds, comment])).slice(0, 24);
+
+type Lookup = { approvals: (typeof schema.approvals.$inferSelect)[];  bannedWords: string[]; accounts: (typeof schema.accounts.$inferSelect)[]; media: (typeof schema.media.$inferSelect)[]; posts: PostRow[] };
 async function lookups(workspaceId: string, rows: VersionRow[]): Promise<Lookup> {
   const db = await getDb();
   const mediaIds = [...new Set(rows.flatMap((r) => r.mediaIds))];
   const postIds = [...new Set(rows.map((r) => r.postId))];
   return {
+    approvals: rows.length ? await db.select().from(schema.approvals).where(inArray(schema.approvals.versionId, rows.map((r) => r.id))) : [],
     bannedWords: (await getBrand(workspaceId)).bannedWords,
     accounts: await db.select().from(schema.accounts).where(eq(schema.accounts.workspaceId, workspaceId)),
     media: mediaIds.length ? await db.select().from(schema.media).where(and(eq(schema.media.workspaceId, workspaceId), inArray(schema.media.id, mediaIds))) : [],
@@ -76,6 +80,8 @@ export async function present(workspaceId: string, rows: VersionRow[]) {
     const p = platform(v.platform);
     const post = l.posts.find((x) => x.id === v.postId);
     const issues = [...c.issues, ...c.setup, ...v.notes];
+    const seen = seenHash(v, c.comment);
+    const said = l.approvals.find((a) => a.versionId === v.id && a.seen === seen);
     return {
       id: v.id, postId: v.postId, postTitle: post?.title ?? "", platform: v.platform, platformName: p.name, format: v.format, body: formatOf(p, v.format).body,
       account: c.account ? { id: c.account.id, handle: c.account.handle, name: c.account.name, avatar: c.account.avatar, status: c.account.status, sandbox: c.account.sandbox } : null,
@@ -83,6 +89,7 @@ export async function present(workspaceId: string, rows: VersionRow[]) {
       media: c.media.map((m) => ({ id: m.id, kind: m.kind, mime: m.mime, width: m.width, height: m.height, alt: m.alt, url: `/api/media/${m.id}` })),
       settings: v.settings, firstComment: c.comment, lengths: c.counts, issues, ready: !blocked(issues),
       edited: v.edited, outdated: Boolean(post && v.sourceHash && v.sourceHash !== sourceHash(post)),
+      seen, approval: said ? { decision: said.decision, by: said.byName, note: said.note, at: said.createdAt } : null,
       status: v.status, scheduledAt: v.scheduledAt, publishedAt: v.publishedAt, url: v.externalUrl,
       composeUrl: v.status === "needs_action" && c.account && p.composeUrl ? p.composeUrl(c.account, v.format) : null,
       error: v.errorMessage ? { code: v.errorCode, message: v.errorMessage } : null,

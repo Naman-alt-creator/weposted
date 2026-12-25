@@ -1,5 +1,6 @@
 import { runFollowers, runMetrics, sweepMetrics } from "@/core/analytics";
 import { accountsToRefresh, freshAccount } from "@/core/accounts";
+import { sweepSubscriptions } from "@/core/billing";
 import { StillProcessing } from "@/core/errors";
 import { claimJob, enqueue, finishJob, heartbeat, type Job } from "@/core/jobs";
 import { runLearn, sweepEdits } from "@/core/learn";
@@ -35,6 +36,7 @@ export async function runNext(): Promise<boolean> {
 }
 
 export async function hourly() {
+  await sweepSubscriptions();
   await sweepMetrics();
   for (const a of await accountsToRefresh()) await enqueue(a.workspaceId, "refresh_token", { accountId: a.id }, `refresh:${a.id}`);
   await sweepEdits();

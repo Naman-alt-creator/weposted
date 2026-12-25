@@ -8,6 +8,7 @@ import { Assist } from "./assist";
 import { SAVE_TEXT, useAutosave } from "./autosave";
 import { MediaPicker, type File_ } from "./media";
 import { Preview } from "./preview";
+import { Said } from "../team";
 import { SettingsForm } from "./settings-form";
 
 type Patch = { title?: string; text?: string; parts?: string[]; format?: string; mediaIds?: string[]; accountId?: string; settings?: Record<string, unknown> };
@@ -85,6 +86,7 @@ export function VersionPane({ v, original, platform, accounts, timezone, rewriti
 
         <Preview v={{ platform: v.platform, platformName: platform.name, body: format.body, content, files, comment: v.firstComment, account: v.account && account ? { ...v.account, ...account } : v.account, folds: max > 500, mediaFirst: format.media.min > 0, article: format.needsTitle && format.body === "single" }}
           under={<><span>{v.scheduledAt && v.status === "scheduled" ? when(v.scheduledAt, timezone) : format.name}</span><span className="num">{total}</span></>} />
+        <Said v={v} />
         {!locked && v.issues.length > 0 && <ul className="issues" aria-label="Checks">{v.issues.map((i, n) => <li key={n} className={i.level === "block" ? "err" : "warn"}>{i.level === "block" ? "Fix first: " : "Check: "}{i.message}</li>)}</ul>}
         {!editing && (
           <div className="note"><span><b>What changed for {platform.name}</b><br />{changes({ ...v, content }, original, format)}</span>

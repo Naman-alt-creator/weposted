@@ -1,6 +1,8 @@
 // What the API sends to the screens: the server's own types after a trip through JSON.
 import type { bestTimes, overview, topPosts } from "@/core/analytics";
 import type { publicAccount } from "@/core/accounts";
+import type { showBilling } from "@/core/billing";
+import type { listBrands, listLinks, readForClient, showTeam } from "@/core/team";
 import type { getBrand, present } from "@/core/versions";
 import type { listLessons } from "@/core/learn";
 import type { weekSummary } from "@/core/summary";
@@ -18,6 +20,12 @@ export type Version = Out<typeof present>[number];
 export type Media = Out<typeof showMedia>;
 export type Account = Out<typeof publicAccount>;
 export type Brand = Out<typeof getBrand>;
+export type Billing = Out<typeof showBilling>;
+export type PaidPlan = Extract<Billing, { on: true }>["plans"][number];
+export type BrandRow = Out<typeof listBrands>[number];
+export type Team = Out<typeof showTeam>;
+export type ApprovalLink = Out<typeof listLinks>[number];
+export type ForClient = NonNullable<Out<typeof readForClient>>;
 export type Strategy = Out<typeof showStrategy>;
 export type Week = Out<typeof showWeek>;
 export type Summary = Out<typeof weekSummary>;
@@ -32,7 +40,7 @@ export type PostSummary = { id: string; title: string; body: string; pillar: str
 export type SettingSchema = { properties?: Record<string, { type?: string; enum?: string[]; title?: string; description?: string; default?: unknown }>; required?: string[] };
 export type PlatformInfo = {
   id: string; name: string; group: "social" | "blog" | "community" | "other"; connected: boolean; publishing: "api" | "assisted"; maxText: number; formats: (Format & { needsTitle: boolean })[]; metrics: string[]; tracksFollowers: boolean; firstComment: boolean;
-  settings: SettingSchema | null; settingsWithChoices: string[]; connect: { type: "sign_in" | "fields"; fields: Field[]; available: boolean };
+  settings: SettingSchema | null; settingsWithChoices: string[]; connect: { type: "sign_in" | "fields"; fields: Field[]; available: boolean; ownApp: { needed: boolean; callback: string; help: string; url: string } | null };
 };
 export type Platforms = { sandbox: boolean; platforms: PlatformInfo[] };
 export type Workspace = { id: string; name: string; timezone: string; pillars: string[]; signatures: { name: string; text: string }[] };

@@ -4,29 +4,34 @@ import { hasPlatform, platform } from "@/platforms";
 import { sandboxFollowers, sandboxMetrics } from "@/platforms/sandbox";
 import { freshAccount, sessionFor } from "./accounts";
 import { enqueue, type Job } from "./jobs";
+import { billingOn, ownApp } from "./plans";
 import { zoned, type Slot } from "./time";
 
 const HOUR = 3600_000;
 /** When to look at a post's numbers, in hours after publishing. Few and spread out because some platforms charge per read. */
 export const CHECKPOINTS = [1, 6, 24, 72, 168, 336, 672];
+/** On a server with paying customers, for a network that charges us for each read: after a day, for the week's summary, and after a week. */
+export const PAID_CHECKPOINTS = [24, 168];
+const paidByUs = (a: { platform: string; app: string | null }) => billingOn() && hasPlatform(a.platform) && Boolean(platform(a.platform).charges) && !ownApp(a);
 
 /** Queue a metrics read for each post that passed a checkpoint since its last read, and a daily follower count. */
 export async function sweepMetrics() {
   const db = await getDb();
-  const rows = rowsOf<{ id: string; workspace_id: string; platform: string; published_at: string; last: string | null }>(await db.execute(sql`
-    SELECT v.id, v.workspace_id, v.platform, v.published_at, (SELECT max(captured_at) FROM metrics m WHERE m.version_id = v.id) AS last
+  const rows = rowsOf<{ id: string; workspace_id: string; platform: string; app: string | null; published_at: string; last: string | null }>(await db.execute(sql`
+    SELECT v.id, v.workspace_id, v.platform, a.app, v.published_at, (SELECT max(captured_at) FROM metrics m WHERE m.version_id = v.id) AS last
     FROM versions v JOIN accounts a ON a.id = v.account_id AND a.status = 'active'
     WHERE v.status = 'published' AND v.external_id IS NOT NULL AND v.published_at > now() - interval '30 days'`));
   for (const v of rows) {
     if (!hasPlatform(v.platform) || !platform(v.platform).metrics.length) continue;
     const start = +new Date(v.published_at);
-    const due = CHECKPOINTS.map((h) => start + h * HOUR).filter((t) => t <= Date.now()).pop();
+    const due = (paidByUs(v) ? PAID_CHECKPOINTS : CHECKPOINTS).map((h) => start + h * HOUR).filter((t) => t <= Date.now()).pop();
     if (due && (!v.last || +new Date(v.last) < due)) await enqueue(v.workspace_id, "metrics", { versionId: v.id }, `metrics:${v.id}`);
   }
   const accounts = await db.select().from(schema.accounts).where(eq(schema.accounts.status, "active"));
   const day = new Date().toISOString().slice(0, 10);
   const counted = new Set((await db.select({ id: schema.followerCounts.accountId }).from(schema.followerCounts).where(eq(schema.followerCounts.day, day))).map((r) => r.id));
-  for (const a of accounts) if (hasPlatform(a.platform) && platform(a.platform).tracksFollowers && !counted.has(a.id)) await enqueue(a.workspaceId, "followers", { accountId: a.id }, `followers:${a.id}`);
+  const monday = new Date().getUTCDay() === 1;
+  for (const a of accounts) if (hasPlatform(a.platform) && platform(a.platform).tracksFollowers && !counted.has(a.id) && (monday || !paidByUs(a))) await enqueue(a.workspaceId, "followers", { accountId: a.id }, `followers:${a.id}`);
 }
 
 export async function runMetrics(job: Job) {

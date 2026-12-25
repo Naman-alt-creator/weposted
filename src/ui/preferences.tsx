@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "./api";
-import { useAction, useToast } from "./feedback";
+import { Dialog, useAction, useToast } from "./feedback";
 import { WEEKDAYS } from "./format";
 import { Icon } from "./icons";
 import type { Slot, Workspace } from "./types";
@@ -33,6 +33,26 @@ export function WorkspaceForm({ workspace }: { workspace: Workspace }) {
         <span className="help">Every time in WePosted uses this. Posts already scheduled keep their exact moment.</span></div>
       <div><button className="btn primary" disabled={!!busy || !name.trim()}>{busy ? "Saving…" : "Save"}</button></div>
     </form>
+  );
+}
+
+/** Asks for the name, because this can't be undone. */
+export function DeleteBrand({ name }: { name: string }) {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const { busy, run } = useAction();
+  return (
+    <section className="section">
+      <div><h2>Delete this brand</h2><p className="muted">Its posts, strategy, files and numbers are deleted for good. What is already published stays up. A paid plan isn&apos;t cancelled by this.</p></div>
+      <div><button type="button" className="btn err" onClick={() => { setTyped(""); setOpen(true); }}>Delete {name}…</button></div>
+      {open && <Dialog title={`Delete ${name}?`} onClose={() => setOpen(false)}>
+        <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); run("delete", async () => { await api("POST", "/workspace/delete", { name: typed }); window.location.assign("/"); await new Promise(() => {}); }); }}>
+          <p className="muted">Everything in this brand is deleted, and scheduled posts won&apos;t go out. This can&apos;t be undone.</p>
+          <div className="field"><label htmlFor="sure-name">Type {name} to confirm</label><input id="sure-name" autoFocus autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} /></div>
+          <div className="foot"><button type="button" className="btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Cancel</button><button className="btn primary" disabled={!!busy || typed.trim() !== name.trim()}>{busy ? "Deleting…" : "Delete for good"}</button></div>
+        </form>
+      </Dialog>}
+    </section>
   );
 }
 

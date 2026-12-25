@@ -18,6 +18,8 @@ From strategy to publishing, WePosted manages your social media for you. Give it
 | **Learns from your edits** | Once you've changed and approved three posts, it looks for what your changes have in common and follows that from then on. A preference needs at least two edits behind it. You can reword or remove any of them |
 | **Learns from results** | Compares each post with your own average on that channel. With enough measured posts it leans toward the topics and times that did better. Until then it says there isn't enough to go on |
 | **Weekly summary** | On Monday: what went out, its numbers next to the week before, the post with the most engagement and what didn't go out. In the app, not by email |
+| **Several brands** | Each has its own strategy, voice, channels, posts and teammates. Invite people with a link |
+| **Client approval** | Send a client a link. They read each post as it will look, and approve it or ask for changes, without an account. If the text changes, the approval no longer counts |
 | **Scheduling** | A set time, a weekly queue, or now. One calendar for everything |
 | **Reliable publishing** | Interrupted posts continue where they stopped. If WePosted can't tell whether a post went out, it asks you instead of posting twice |
 | **Analytics** | Views, likes, comments, shares, followers, platform comparison, top posts, and best times once you have at least 20 measured posts |
@@ -105,7 +107,9 @@ Set a real `WEPOSTED_URL`, Google sign-in, who may sign in (`WEPOSTED_ALLOWED_EM
 
 To host it on Vercel instead, see [Hosting on Vercel](docs/VERCEL.md).
 
-**Not built yet:** billing, teams and approvals, email notifications, file storage other than disk and Vercel Blob, request rate limits, and signing in to the MCP server without a key.
+To charge people for it, see [Billing](docs/BILLING.md).
+
+**Not built yet:** email notifications, file storage other than disk and Vercel Blob, request rate limits, and signing in to the MCP server without a key.
 
 ## How it's built
 

@@ -2,6 +2,9 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PLATFORMS } from "@/platforms";
+import { publicPlan } from "@/core/billing";
+import { PLANS } from "@/core/plans";
+import { includes } from "@/ui/plan-list";
 
 const read = (file: string) => readFileSync(file, "utf8");
 const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
@@ -32,6 +35,11 @@ describe("the landing page tells the truth", () => {
     expect(row).toContain(p.publishing === "assisted" ? "You paste it" : "WePosted posts it");
     const numbers = p.metrics.length ? p.metrics.join(", ") : "Not shared";
     expect(row.toLowerCase()).toContain(`>${numbers.toLowerCase()}</td>`);
+  });
+  it.each(PLANS.map((p) => [p.id, p] as const))("has the real price and limits of %s", (id, p) => {
+    const card = landing.match(new RegExp(`<li id="plan-${id}">.*`))![0];
+    expect(card).toContain(`<b>$${p.price / 100}</b>`);
+    for (const line of includes(publicPlan(p))) expect(card).toContain(`<li>${line}</li>`);
   });
   it("shows the same launch post as the demo pictures", async () => {
     // @ts-expect-error A plain script without types.

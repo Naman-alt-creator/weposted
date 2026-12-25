@@ -1,0 +1,296 @@
+// Plans, limits and payments, against a pretend Dodo Payments.
+import { createHmac } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { POST as webhook } from "@/app/api/billing/webhook/route";
+import { sweepSubscriptions } from "@/core/billing";
+import { aiCents, aiModel, assertCanPublish, charged, LATE, monthAt, PLANS, takeDraft } from "@/core/plans";
+import { getDb, schema } from "@/db";
+import { platform } from "@/platforms";
+import { runPublish } from "@/core/publish";
+import { asKey, asUser, mockNetwork, ok, person } from "./helpers";
+
+const DAY = 86400_000;
+const SECRET = Buffer.from("a-secret-for-pretend-payments").toString("base64");
+type Pretend = { subscription_id: string; status: string; product_id: string; customer: { customer_id: string }; metadata: Record<string, string>; previous_billing_date: string; next_billing_date: string; cancel_at_next_billing_date: boolean; scheduled_change: { product_id: string } | null };
+const subs = new Map<string, Pretend>();
+const products = PLANS.map((p) => ({ product_id: `pdt_${p.id}`, price: p.price, metadata: { weposted_plan: p.id } }));
+let down = false;
+let net: ReturnType<typeof mockNetwork>;
+
+beforeAll(() => {
+  Object.assign(process.env, { DODO_PAYMENTS_API_KEY: "test-key", DODO_PAYMENTS_WEBHOOK_KEY: `whsec_${SECRET}` });
+  net = mockNetwork((r) => {
+    const url = new URL(r.url);
+    if (url.origin !== "https://test.dodopayments.com" || down) return down ? { status: 503, json: { message: "down" } } : undefined;
+    const body = r.body ? JSON.parse(r.body) : {};
+    const at = `${r.method} ${url.pathname}`;
+    if (at === "GET /products") return { json: { items: products } };
+    if (at === "POST /checkouts") return { json: { session_id: "cks_1", checkout_url: "https://test.checkout.dodopayments.com/session/cks_1" } };
+    if (/^POST \/customers\/.+\/customer-portal\/session$/.test(at)) return { json: { link: "https://test.customer.dodopayments.com/session/1" } };
+    const s = subs.get(url.pathname.split("/")[2]);
+    if (!s) return { status: 404, json: {} };
+    if (at.startsWith("GET /subscriptions/")) return { json: s };
+    if (at.endsWith("/change-plan/scheduled")) { s.scheduled_change = null; return { json: {} }; }
+    if (at.endsWith("/change-plan")) { if (body.effective_at === "next_billing_date") s.scheduled_change = { product_id: body.product_id }; else s.product_id = body.product_id; return { json: {} }; }
+    if (r.method === "PATCH") { Object.assign(s, body); return { json: s }; }
+    return undefined;
+  });
+});
+afterAll(() => { net.restore(); delete process.env.DODO_PAYMENTS_API_KEY; });
+beforeEach(() => { down = false; net.sent.length = 0; });
+
+let n = 0;
+async function tell(type: string, id: string, o: { event?: string; key?: string; age?: number } = {}) {
+  const body = JSON.stringify({ type, data: { subscription_id: id } });
+  const [event, time] = [o.event ?? `evt_${++n}`, String(Math.floor(Date.now() / 1000) - (o.age ?? 0))];
+  const sig = createHmac("sha256", Buffer.from(o.key ?? SECRET, "base64")).update(`${event}.${time}.${body}`).digest("base64");
+  return webhook(new Request("https://weposted.example.com/api/billing/webhook", { method: "POST", body, headers: { "webhook-id": event, "webhook-timestamp": time, "webhook-signature": `v1,AAAA v1,${sig}` } }));
+}
+/** Someone who paid for a plan a week ago. */
+async function customer(name: string, plan: string, start = Date.now() - 7 * DAY) {
+  const p = await person(name);
+  const id = `sub_${name}`;
+  subs.set(id, { subscription_id: id, status: "active", product_id: `pdt_${plan}`, customer: { customer_id: `cus_${name}` }, metadata: { weposted_user: p.userId }, previous_billing_date: new Date(start).toISOString(), next_billing_date: new Date(start + 30 * DAY).toISOString(), cancel_at_next_billing_date: false, scheduled_change: null });
+  expect((await tell("subscription.active", id)).status).toBe(200);
+  return { ...p, sub: subs.get(id)!, id };
+}
+const connect = (web: Awaited<ReturnType<typeof person>>["web"], id: string) => web("POST", "/accounts/sandbox", { platform: id });
+const billing = async (web: Awaited<ReturnType<typeof person>>["web"]) => ok(await web("GET", "/billing"));
+
+describe("margins", () => {
+  // Dodo's dearest usual case: a card from outside the US on a subscription.
+  const fee = (price: number) => price * (0.04 + 0.015 + 0.005) + 40;
+  const x = platform("x").charges!;
+  it.each(PLANS.map((p) => [p.name, p] as const))("%s keeps at least 80% when every limit is used up", (_, p) => {
+    const posts = (p.paidPosts - p.paidLinks) * x.post + p.paidLinks * x.link;
+    // Each post's numbers are read twice, and followers once a week for each connected account of that network.
+    const reads = p.paidPosts * 2 * x.read + (p.paidPosts ? 5 * p.brands * x.followers : 0);
+    const cost = fee(p.price) + p.costs.ai + p.costs.hosting + posts + reads;
+    expect((p.price - cost) / p.price).toBeGreaterThanOrEqual(0.8);
+  });
+  it("prices the models we use", () => {
+    expect(aiCents("gpt-6.1-terra", 1_000_000, 0)).toBe(100);
+    expect(aiCents("gpt-6-luna", 0, 1_000_000)).toBe(50);
+    expect(aiCents("something-new", 1_000_000, 0)).toBe(500);
+  });
+});
+
+it("starts each month on the day someone began paying", () => {
+  const from = new Date("2026-01-31T10:00:00Z");
+  expect(monthAt(from, new Date("2026-02-15T00:00:00Z"))).toEqual({ from, to: new Date("2026-02-28T10:00:00Z") });
+  expect(monthAt(from, new Date("2026-02-28T10:00:00Z"))).toEqual({ from: new Date("2026-02-28T10:00:00Z"), to: new Date("2026-03-31T10:00:00Z") });
+});
+
+describe("without a plan", () => {
+  it("can look around, but not write, connect or schedule", async () => {
+    const { web, workspaceId } = await person("Nora");
+    expect(ok(await web("GET", "/posts"))).toBeTruthy();
+    for (const r of [await web("POST", "/ai/generate", { prompt: "Our launch" }), await connect(web, "linkedin"), await web("POST", "/workspace", { name: "Second" })])
+      expect(r).toMatchObject({ status: 402, data: { error: { code: "plan", message: expect.stringContaining("Choose a plan") } } });
+    // A strategy for their own website is the taste they get, until it has cost its share.
+    expect(await aiModel(workspaceId, "strategy")).toBe("best");
+    await expect(aiModel(workspaceId, "generate")).rejects.toMatchObject({ code: "plan" });
+    await (await getDb()).insert(schema.aiCalls).values({ workspaceId, task: "strategy", model: "gpt-6.1-terra", inputTokens: 100_000, outputTokens: 20_000 });
+    await expect(aiModel(workspaceId, "strategy")).rejects.toMatchObject({ code: "plan" });
+  });
+  it("is not limited when the owner of the server exempts an address", async () => {
+    const { web, workspaceId } = await person("Omar");
+    process.env.WEPOSTED_UNLIMITED_EMAILS = "someone@else.com, omar@example.com";
+    const [u] = await (await getDb()).select().from(schema.users).where(eq(schema.users.name, "Omar"));
+    process.env.WEPOSTED_UNLIMITED_EMAILS += `,${u.email.toUpperCase()}`;
+    expect(await aiModel(workspaceId, "generate")).toBe("best");
+    expect((await connect(web, "linkedin")).status).toBe(200);
+    delete process.env.WEPOSTED_UNLIMITED_EMAILS;
+  });
+});
+
+describe("paying", () => {
+  it("opens Dodo's page, then the plan starts when Dodo says it is paid", async () => {
+    const p = await person("Pia");
+    expect(await p.web("POST", "/billing/checkout", { plan: "gold" })).toMatchObject({ status: 400 });
+    expect(ok(await p.web("POST", "/billing/checkout", { plan: "pro" })).url).toContain("dodopayments.com");
+    const sent = JSON.parse(net.sent.find((r) => r.url.endsWith("/checkouts"))!.body);
+    expect(sent).toMatchObject({ product_cart: [{ product_id: "pdt_pro", quantity: 1 }], metadata: { weposted_user: p.userId }, return_url: "https://weposted.example.com/settings/plan?paid=1" });
+    expect((await billing(p.web)).plan).toBeNull();
+    const id = "sub_Pia";
+    subs.set(id, { subscription_id: id, status: "pending", product_id: "pdt_pro", customer: { customer_id: "cus_Pia" }, metadata: { weposted_user: p.userId }, previous_billing_date: new Date().toISOString(), next_billing_date: new Date(Date.now() + 30 * DAY).toISOString(), cancel_at_next_billing_date: false, scheduled_change: null });
+    expect(ok(await p.web("POST", "/billing/refresh", { subscriptionId: id })).plan).toBeNull();
+    subs.get(id)!.status = "active";
+    // Coming back from the payment page shows the plan, even before Dodo's message arrives.
+    expect(ok(await p.web("POST", "/billing/refresh", { subscriptionId: id }))).toMatchObject({ plan: { id: "pro", channels: 15 }, subscription: { state: "active" }, test: true });
+    expect(await p.web("POST", "/billing/checkout", { plan: "pro" })).toMatchObject({ status: 409 });
+    expect(ok(await p.web("POST", "/billing/portal")).url).toContain("customer.dodopayments.com");
+  });
+  it("only believes messages signed by Dodo, once each", async () => {
+    const c = await customer("Quinn", "starter");
+    c.sub.product_id = "pdt_agency";
+    expect((await tell("subscription.plan_changed", c.id, { key: Buffer.from("wrong").toString("base64") })).status).toBe(401);
+    expect((await tell("subscription.plan_changed", c.id, { age: 3600 })).status).toBe(401);
+    expect((await billing(c.web)).plan.id).toBe("starter");
+    down = true; // a failure isn't written down, so the next try works
+    expect((await tell("subscription.plan_changed", c.id, { event: "evt_again" })).status).toBe(500);
+    down = false;
+    expect((await tell("subscription.plan_changed", c.id, { event: "evt_again" })).status).toBe(200);
+    expect((await billing(c.web)).plan.id).toBe("agency");
+    net.sent.length = 0;
+    expect((await tell("subscription.plan_changed", c.id, { event: "evt_again" })).status).toBe(200);
+    expect(net.sent).toHaveLength(0);
+  });
+  it("moves up now, down at the next payment, and can change its mind", async () => {
+    const c = await customer("Remy", "pro");
+    expect(ok(await c.web("POST", "/billing/plan", { plan: "agency" })).plan.id).toBe("agency");
+    expect(JSON.parse(net.sent.find((r) => r.url.endsWith("/change-plan"))!.body)).toMatchObject({ proration_billing_mode: "prorated_immediately", on_payment_failure: "prevent_change" });
+    expect(ok(await c.web("POST", "/billing/plan", { plan: "starter" }))).toMatchObject({ plan: { id: "agency" }, subscription: { nextPlan: "starter" } });
+    expect(ok(await c.web("POST", "/billing/plan", { plan: "agency" })).subscription.nextPlan).toBeNull();
+    expect(ok(await c.web("POST", "/billing/cancel"))).toMatchObject({ plan: { id: "agency" }, subscription: { state: "ending" } });
+    expect(await c.web("POST", "/billing/plan", { plan: "pro" })).toMatchObject({ status: 409 });
+    expect(ok(await c.web("POST", "/billing/resume")).subscription.state).toBe("active");
+  });
+  it("ends with the paid month, after a few days' grace, and says so when a payment fails", async () => {
+    const c = await customer("Sol", "pro");
+    c.sub.status = "past_due";
+    await tell("subscription.past_due", c.id);
+    expect(await billing(c.web)).toMatchObject({ plan: { id: "pro" }, subscription: { state: "unpaid" } });
+    c.sub.status = "on_hold";
+    await tell("subscription.on_hold", c.id);
+    expect(await billing(c.web)).toMatchObject({ plan: null, subscription: { state: "unpaid" } });
+    // A lost renewal message: the sweep asks Dodo before anyone loses their plan.
+    c.sub.status = "active";
+    const start = Date.now() - 31 * DAY;
+    Object.assign(c.sub, { previous_billing_date: new Date(start).toISOString(), next_billing_date: new Date(start + 30 * DAY).toISOString() });
+    await tell("subscription.updated", c.id);
+    expect((await billing(c.web)).plan?.id).toBe("pro");
+    Object.assign(c.sub, { previous_billing_date: new Date(start + 30 * DAY).toISOString(), next_billing_date: new Date(start + 60 * DAY).toISOString() });
+    await sweepSubscriptions();
+    expect(+new Date((await billing(c.web)).subscription.endsAt)).toBe(start + 60 * DAY);
+    Object.assign(c.sub, { next_billing_date: new Date(Date.now() - LATE - DAY).toISOString() });
+    await tell("subscription.updated", c.id);
+    expect(await billing(c.web)).toMatchObject({ plan: null, subscription: { state: "ended" } });
+  });
+  it("never bills someone twice who paid in two tabs", async () => {
+    const c = await customer("Tess", "starter");
+    subs.set("sub_twice", { ...c.sub, subscription_id: "sub_twice", product_id: "pdt_pro" });
+    await tell("subscription.active", "sub_twice");
+    expect(subs.get("sub_twice")!.cancel_at_next_billing_date).toBe(true);
+    expect((await billing(c.web)).plan.id).toBe("starter");
+  });
+  it("keeps money away from API keys", async () => {
+    const c = await customer("Uma", "starter");
+    const { key } = ok(await c.web("POST", "/keys", { name: "Agent", scopes: ["read", "write", "publish"] }));
+    expect(ok(await asKey(key)("GET", "/billing")).plan.id).toBe("starter");
+    for (const path of ["/billing/checkout", "/billing/plan"]) expect((await asKey(key)("POST", path, { plan: "pro" })).status).toBe(403);
+  });
+});
+
+describe("limits", () => {
+  it("counts connected channels across brands, and keeps the oldest after moving down", async () => {
+    const c = await customer("Vera", "starter");
+    const five = ["linkedin", "bluesky", "threads", "mastodon", "reddit"];
+    for (const id of five) expect((await connect(c.web, id)).status).toBe(200);
+    expect(await connect(c.web, "x")).toMatchObject({ status: 402, data: { error: { message: expect.stringContaining("5 connected channels") } } });
+    expect((await billing(c.web)).used.channels).toBe(5);
+    c.sub.product_id = "pdt_pro";
+    await tell("subscription.plan_changed", c.id);
+    expect((await connect(c.web, "x")).status).toBe(200);
+    c.sub.product_id = "pdt_starter";
+    await tell("subscription.plan_changed", c.id);
+    const post = ok(await c.web("POST", "/posts", { body: "We shipped the new editor today." }));
+    const { versions } = ok(await c.web("POST", `/posts/${post.id}/adapt`, { platforms: ["linkedin", "x"] }));
+    const r = ok(await c.web("POST", `/posts/${post.id}/schedule`, { versionIds: versions.map((v: { id: string }) => v.id), mode: "queue" }));
+    expect(r.scheduled.map((v: { platform: string }) => v.platform)).toEqual(["linkedin"]);
+    expect(r.failed[0].reason).toContain("isn't one of them");
+  });
+  it("counts a post once, however often it is rewritten, and gives back what failed", async () => {
+    const c = await customer("Will", "starter");
+    await connect(c.web, "linkedin");
+    ok(await c.web("POST", "/ai/generate", { prompt: "Our launch" }));
+    const post = ok(await c.web("POST", "/posts", { body: "We shipped the new editor today." }));
+    for (let i = 0; i < 3; i++) ok(await c.web("POST", `/posts/${post.id}/adapt`, { platforms: ["linkedin"], force: true }));
+    expect((await billing(c.web)).used.drafts).toBe(1);
+    const back = await takeDraft(c.workspaceId);
+    expect((await billing(c.web)).used.drafts).toBe(2);
+    await back();
+    expect((await billing(c.web)).used.drafts).toBe(1);
+    // Two at once can't both take the last one.
+    const db = await getDb();
+    await db.insert(schema.usage).values({ userId: c.userId, workspaceId: c.workspaceId, kind: "draft", ref: "other", amount: 58 });
+    const both = await Promise.allSettled([takeDraft(c.workspaceId), takeDraft(c.workspaceId)]);
+    expect(both.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect((both.find((r) => r.status === "rejected") as PromiseRejectedResult).reason.message).toMatch(/60 AI drafts in Starter this month\. They start again on \d+ \w+/);
+    // Last month's drafts don't count.
+    await db.update(schema.usage).set({ createdAt: new Date(Date.now() - 20 * DAY) }).where(eq(schema.usage.userId, c.userId));
+    expect((await billing(c.web)).used.drafts).toBe(0);
+  });
+  it("counts a post for many channels as more than one draft", async () => {
+    const c = await customer("Xena", "agency");
+    await takeDraft(c.workspaceId, { id: "wide", channels: 3 });
+    await takeDraft(c.workspaceId, { id: "wide", channels: 21 });
+    expect((await billing(c.web)).used.drafts).toBe(3);
+  });
+  it("moves to the light model in a heavy month, and still writes every draft", async () => {
+    const c = await customer("Yan", "starter");
+    const spend = async (cents: number) => (await getDb()).insert(schema.aiCalls).values({ workspaceId: c.workspaceId, task: "adapt:x", model: "gpt-6.1-terra", inputTokens: cents * 10_000, outputTokens: 0 });
+    expect(await aiModel(c.workspaceId, "adapt:linkedin")).toBe("best");
+    await spend(120);
+    expect(await aiModel(c.workspaceId, "adapt:linkedin")).toBe("light");
+    expect(await aiModel(c.workspaceId, "generate")).toBe("best");
+    await spend(60);
+    expect(await aiModel(c.workspaceId, "generate")).toBe("light");
+    expect(await aiModel(c.workspaceId, "check")).toBe("light");
+    await expect(aiModel(c.workspaceId, "edit:shorten")).rejects.toMatchObject({ code: "plan" });
+  });
+  it("spots what X charges more for", () => {
+    const v = (text: string, parts: string[] = []) => ({ platform: "x", format: parts.length ? platform("x").formats.find((f) => f.body === "thread")!.id : platform("x").formats[0].id, content: { title: "", text, parts } });
+    expect(charged(v("Out now"))).toEqual({ posts: 1, links: 0 });
+    expect(charged(v("Out now: weposted.app/new"), "Read https://a.co")).toEqual({ posts: 2, links: 2 });
+    expect(charged(v("", ["One", "Two https://a.co", "3.5 times"]))).toEqual({ posts: 3, links: 1 });
+    expect(charged({ ...v("Out now"), platform: "linkedin" })).toBeNull();
+  });
+  it("stops at the month's X posts, counting what is already scheduled", async () => {
+    const c = await customer("Zed", "starter");
+    await connect(c.web, "x");
+    const db = await getDb();
+    const make = async (body: string) => {
+      const post = ok(await c.web("POST", "/posts", { body }));
+      return ok(await c.web("POST", `/posts/${post.id}/adapt`, { platforms: ["x"] })).versions[0] as { id: string; postId: string };
+    };
+    const schedule = (v: { id: string; postId: string }) => c.web("POST", `/posts/${v.postId}/schedule`, { versionIds: [v.id], mode: "queue" });
+    await db.insert(schema.usage).values({ userId: c.userId, workspaceId: c.workspaceId, kind: "paid_post", ref: "earlier", amount: 38 });
+    const [a, b, d] = [await make("First thing we shipped."), await make("Second thing we shipped."), await make("Third thing we shipped.")];
+    ok(await schedule(a));
+    ok(await schedule(b));
+    expect(await schedule(d)).toMatchObject({ status: 400, data: { error: { message: expect.stringContaining("40 X posts a month") } } });
+    // Going out counts it once, also when it is tried again.
+    const [row] = await db.select().from(schema.versions).where(eq(schema.versions.id, a.id));
+    await assertCanPublish(row, new Date(), true);
+    await assertCanPublish(row, new Date(), true);
+    expect((await billing(c.web)).used.paidPosts).toBe(39);
+    // Their own app on X has no limit here.
+    await db.update(schema.accounts).set({ app: "own" }).where(eq(schema.accounts.workspaceId, c.workspaceId));
+    ok(await schedule(d));
+  });
+  it("asks Agency customers for their own X app", async () => {
+    const c = await customer("Abe", "agency");
+    const r = await c.web("POST", "/accounts/connect", { platform: "x" });
+    expect(r).toMatchObject({ status: 402, data: { error: { message: expect.stringContaining("your own X app") } } });
+    const own = ok(await c.web("POST", "/accounts/connect", { platform: "x", ownApp: { clientId: "my-app", clientSecret: "my-secret" } }));
+    expect(new URL(own.url).searchParams.get("client_id")).toBe("my-app");
+    const x = ok(await c.web("GET", "/platforms")).platforms.find((p: { id: string }) => p.id === "x");
+    expect(x.connect).toMatchObject({ available: true, ownApp: { needed: true, callback: "https://weposted.example.com/api/connect/x/callback" } });
+  });
+  it("holds back posts that come due after the plan ended, and says why", async () => {
+    const c = await customer("Bea", "pro");
+    await connect(c.web, "linkedin");
+    const post = ok(await c.web("POST", "/posts", { body: "We shipped the new editor today." }));
+    const { versions } = ok(await c.web("POST", `/posts/${post.id}/adapt`, { platforms: ["linkedin"] }));
+    ok(await c.web("POST", `/posts/${post.id}/schedule`, { versionIds: [versions[0].id], mode: "queue" }));
+    c.sub.status = "cancelled";
+    await tell("subscription.cancelled", c.id);
+    const db = await getDb();
+    await db.update(schema.versions).set({ status: "publishing" }).where(eq(schema.versions.id, versions[0].id));
+    await runPublish({ id: "job", workspaceId: c.workspaceId, type: "publish", payload: { versionId: versions[0].id }, attempts: 1 } as never);
+    const after = ok(await c.web("GET", `/posts/${post.id}`)).versions[0];
+    expect(after).toMatchObject({ status: "failed", error: { code: "plan", message: expect.stringContaining("Choose a plan") } });
+  });
+});

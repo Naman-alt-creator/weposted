@@ -5,6 +5,7 @@ import { adaptPost, filesFor, pickAccount, usualSettings } from "@/core/adapt";
 import { bestTimes, overview, topPosts } from "@/core/analytics";
 import { AppError } from "@/core/errors";
 import { loadMedia, maxUploadBytes, saveMedia } from "@/core/media";
+import { takeDraft } from "@/core/plans";
 import { safeFetch } from "@/core/safe-fetch";
 import { scheduleVersion, unschedule, type When } from "@/core/schedule";
 import { isLink, readSource } from "@/core/source";
@@ -49,7 +50,10 @@ export const contentOps = [
   op({
     name: "ai.generate", summary: "Write an original post in the brand voice from an idea or notes. Saves nothing: pass the result to posts.create.", scope: "write", method: "POST", path: "/ai/generate",
     input: z.object({ prompt: z.string().trim().min(3).max(20_000), length: z.enum(["short", "medium", "long"]).default("medium") }),
-    run: async (ctx, i) => generate(await getBrand(ctx.workspaceId), i),
+    async run(ctx, i) {
+      const giveBack = await takeDraft(ctx.workspaceId);
+      try { return await generate(await getBrand(ctx.workspaceId), i); } catch (e) { await giveBack(); throw e; }
+    },
   }),
   op({
     name: "ai.ideas", summary: "Find up to 5 post ideas in what someone shipped or finished: release notes, a changelog, or a link to one. Each idea lists the lines it came from. To write one, pass its prompt to ai.generate. Saves nothing.", scope: "write", method: "POST", path: "/ai/ideas",

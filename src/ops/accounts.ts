@@ -1,8 +1,9 @@
 import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
-import { addSandboxAccount, chooseDestinations, listDestinations, publicAccount, settingChoices, startConnect } from "@/core/accounts";
+import { addSandboxAccount, callbackUrl, chooseDestinations, listDestinations, publicAccount, settingChoices, startConnect } from "@/core/accounts";
 import { connectedPlatforms } from "@/core/adapt";
 import { AppError } from "@/core/errors";
+import { accessOf, billingOn } from "@/core/plans";
 import { getDb, schema } from "@/db";
 import { isConfigured, PLATFORMS } from "@/platforms";
 import { sandboxEnabled } from "@/platforms/sandbox";
@@ -20,12 +21,15 @@ export const accountOps = [
     input: z.object({}),
     run: async (ctx) => {
       const connected = await connectedPlatforms(ctx.workspaceId);
+      const { plan } = billingOn() ? await accessOf(ctx.workspaceId) : { plan: null };
       return {
       sandbox: sandboxEnabled(),
       platforms: PLATFORMS.map((p) => ({
         id: p.id, name: p.name, group: p.group ?? "social", connected: connected.includes(p.id), publishing: p.publishing, maxText: p.maxText, maxHashtags: p.maxHashtags ?? null, formats: p.formats.map((f) => ({ ...f, needsTitle: p.titleRequired?.includes(f.id) ?? false })), mediaRules: p.mediaRules, metrics: p.metrics, tracksFollowers: p.tracksFollowers, firstComment: p.firstComment ?? false,
         settings: p.settings ? z.toJSONSchema(p.settings, { io: "input" }) : null, settingsWithChoices: Object.keys(p.choices ?? {}),
-        connect: { type: p.connect.type === "oauth" ? "sign_in" : "fields", fields: p.connect.type === "fields" ? p.connect.fields : (p.connect.perServer?.fields ?? []), available: isConfigured(p) },
+        connect: { type: p.connect.type === "oauth" ? "sign_in" : "fields", fields: p.connect.type === "fields" ? p.connect.fields : (p.connect.perServer?.fields ?? []), available: isConfigured(p) || Boolean(p.charges),
+          /** For a network that charges per post: connect through an app of your own. Its callback address goes in that app's settings. */
+          ownApp: p.charges ? { needed: Boolean(plan?.ownAppOnly) || !isConfigured(p), callback: callbackUrl(p.id), ...p.charges.ownApp } : null },
       })),
       };
     },
@@ -36,8 +40,11 @@ export const accountOps = [
   }),
   op({
     name: "accounts.connect", summary: "Connect an account. Returns a sign-in address to open, or the connected account for platforms that use an address or key.", scope: "account", method: "POST", path: "/accounts/connect",
-    input: z.object({ platform: z.string(), fields: z.record(z.string(), z.string().max(4000)).default({}).describe("Answers to the platform's connect fields") }),
-    run: (ctx, i) => startConnect(ctx.workspaceId, ctx.userId, i.platform, i.fields),
+    input: z.object({
+      platform: z.string(), fields: z.record(z.string(), z.string().max(4000)).default({}).describe("Answers to the platform's connect fields"),
+      ownApp: z.object({ clientId: z.string().trim().min(1).max(500), clientSecret: z.string().trim().min(1).max(1000) }).optional().describe("Your own app on the network, to connect through it instead of this server's. Stored encrypted"),
+    }),
+    run: (ctx, i) => startConnect(ctx.workspaceId, ctx.userId, i.platform, i.fields, i.ownApp),
   }),
   op({
     name: "accounts.destinations", summary: "After a sign-in that reaches several places (pages, channels, locations), list them.", scope: "account", method: "GET", path: "/accounts/choose/{state}",

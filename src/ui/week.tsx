@@ -8,6 +8,7 @@ import { addDays, clock, date, dayKey, dayName, dayText, localInput, plural, whe
 import { Head } from "./head";
 import { Glyph, Icon } from "./icons";
 import { State } from "./state";
+import { AskClient, Said } from "./team";
 import type { Version, Week, WeekApproval } from "./types";
 import { WeekTabs } from "./week-tabs";
 
@@ -18,6 +19,7 @@ const waiting = (p: Planned) => p.versions.some((v) => v.status === "draft");
 /** One week to read through, change and approve in one go. */
 export function WeekPage({ week }: { week: Week }) {
   const [approving, setApproving] = useState(false);
+  const [asking, setAsking] = useState(false);
   const { busy, run } = useAction();
   const toast = useToast();
   const router = useRouter();
@@ -37,6 +39,7 @@ export function WeekPage({ week }: { week: Week }) {
     <>
       <Head title="Week" meta={`${dayText(week.week)} – ${dayText(week.ends)}`}>
         <WeekTabs week={week.week} current={week.current} />
+        {open.length > 0 && state === "ready" && <button type="button" className="btn for-clients" onClick={() => setAsking(true)}>Ask a client</button>}
         {approve}
       </Head>
       <div className="page mid"><div className="stack">
@@ -50,6 +53,7 @@ export function WeekPage({ week }: { week: Week }) {
         {open.length > 1 && approve && <div className="between"><p className="meta">Times are in {timezone.replaceAll("_", " ")}. Nothing goes out until you approve.</p>{approve}</div>}
         {!week.needs && <AutoPlan on={week.autoPlan} />}
       </div></div>
+      {asking && <AskClient postIds={open.flatMap((p) => p.postId ?? [])} title={`Posts for ${dayText(week.week)} – ${dayText(week.ends)}`} onClose={() => setAsking(false)} />}
       {approving && <Approve week={week} open={open} onClose={() => setApproving(false)} onDone={(r) => {
         toast(`${plural(r.posts, "post")} scheduled.${r.moved.length ? ` ${r.moved.map((m) => `One moved to ${when(m.at, timezone)} because its time had passed.`).join(" ")}` : ""}`);
         r.failed.forEach((f) => toast(f.reason, true));
@@ -106,6 +110,7 @@ function Item({ post: p, timezone }: { post: Planned; timezone: string }) {
       </div>
       {v ? <div><p style={{ maxWidth: "72ch" }} className={`prose${long && !all ? " fold" : ""}`}>{text}</p>{long && <button type="button" className="link" onClick={() => setAll(!all)}>{all ? "Show less" : "Read all of it"}</button>}</div>
         : <p className="muted">{p.title}{p.status === "writing" ? " · Writing…" : ""}</p>}
+      {v && <Said v={v} />}
       {v && checks.length > 0 && <ul className="issues">{checks.map((i, n) => <li key={n} className={i.level === "block" ? "err" : "warn"}>{i.message}</li>)}</ul>}
       {!settled && p.status !== "writing" && <div className="actions">
         {p.postId && <Link className="btn small" href={`/compose/${p.postId}${v ? `?version=${v.id}` : ""}`}>Edit</Link>}

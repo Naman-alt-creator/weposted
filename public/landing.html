@@ -99,6 +99,9 @@ table+.fine,.more+.fine{margin-top:28px;max-width:640px}.more{border-top:1px sol
 .split{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:48px;align-items:start}.split+.split{padding-top:0}
 .split dl>div,.split li{padding:20px 0;border-top:1px solid var(--border)}.split dl>div:first-child,.split li:first-child{border:0;padding-top:8px}
 .split dt{font-size:var(--t-lead);font-weight:600}.split h3{font-size:var(--t-lead)}.split dd,.split li p{margin-top:4px;color:var(--text-2);max-width:520px}
+/* Pricing */
+.plans{margin-top:56px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.plans>li{display:grid;grid-template-rows:auto auto 1fr auto;gap:16px;padding:24px;border:1px solid var(--border);border-radius:14px}.plans h3{font-size:var(--t-lead)}
+.price{color:var(--muted)}.price b{display:block;font-size:var(--t-title);line-height:1.2;font-weight:600;letter-spacing:-.02em;color:var(--text)}.plans ul{display:grid;gap:8px;align-content:start;color:var(--text-2)}.plans+.fine{margin-top:28px;max-width:760px}
 .split ol{counter-reset:n}.split li{counter-increment:n;position:relative;padding-left:56px}.split li::before{content:counter(n);position:absolute;left:0;font-size:var(--t-lead);font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 /* Open source */
 .open{margin:56px 0 40px;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px;align-items:start}
@@ -112,9 +115,9 @@ footer.panel>div{padding:56px 48px 28px}.sum{display:flex;flex-wrap:wrap;justify
 .cols{margin-top:48px;padding-top:28px;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:24px;font-size:var(--t-small)}.cols div{display:grid;gap:8px;align-content:start;justify-items:start}.cols span{color:var(--muted)}
 .legal{margin-top:40px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:var(--t-small);color:var(--muted)}
 @media(hover:hover) and (pointer:fine){.b.ink:hover,.send:hover{background:var(--accent-hover)}.b.line:hover,.arrow:hover:not(:disabled),.copy:hover,.who summary:hover,.who button:hover{background:var(--hover)}.top nav a:hover{color:var(--text)}.u:hover{text-decoration-color:currentColor}.cols a:hover,.log a:hover{text-decoration:underline;text-underline-offset:3px}.kinds label:hover input:not(:checked)+span{color:var(--text);background:var(--hover)}}
-@media(max-width:900px){.pair,.split,.open{grid-template-columns:minmax(0,1fr);gap:32px}.version{min-height:0}.fan.wait .version{transform:translateY(-80px)}.fan.wait .kinds label{transform:translateY(-60px)}}
-@media(max-width:700px){:root{--t-h1:40px;--t-h2:32px;--gap:72px}.top{padding:14px 16px}.top nav{order:3;width:100%;gap:0;justify-content:space-between}.plain{padding-left:16px;padding-right:16px}.panel{padding:0 8px 8px}.hero{padding:0 8px}.hero>div{padding:56px 16px 16px}.panel>div,footer.panel>div{padding:56px 20px}
-.b,.top nav a,.cols a{min-height:44px;display:inline-flex;align-items:center}.arrow{width:44px;height:44px}.ask{margin-top:36px;border-radius:24px}.ask textarea{padding:20px 20px 4px}.ask>div{padding:8px 10px 10px}.kinds label span,.after .kinds label span{height:44px}.prompt .copy{padding:0 10px}.who button{min-height:44px}
+@media(max-width:900px){.pair,.split,.open{grid-template-columns:minmax(0,1fr);gap:32px}.plans{grid-template-columns:repeat(2,minmax(0,1fr))}.version{min-height:0}.fan.wait .version{transform:translateY(-80px)}.fan.wait .kinds label{transform:translateY(-60px)}}
+@media(max-width:700px){:root{--t-h1:40px;--t-h2:32px;--gap:72px}.top{padding:14px 16px}.top nav{order:3;width:100%;flex-wrap:nowrap;gap:0;justify-content:space-between;white-space:nowrap;font-size:var(--t-small)}.plain{padding-left:16px;padding-right:16px}.panel{padding:0 8px 8px}.hero{padding:0 8px}.hero>div{padding:56px 16px 16px}.panel>div,footer.panel>div{padding:56px 20px}
+.plans{margin-top:40px;grid-template-columns:minmax(0,1fr)}.b,.top nav a,.cols a{min-height:44px;display:inline-flex;align-items:center}.arrow{width:44px;height:44px}.ask{margin-top:36px;border-radius:24px}.ask textarea{padding:20px 20px 4px}.ask>div{padding:8px 10px 10px}.kinds label span,.after .kinds label span{height:44px}.prompt .copy{padding:0 10px}.who button{min-height:44px}
 .player{margin-top:48px}.screen{aspect-ratio:390/640}.screen>svg{display:none}.player figcaption{flex-wrap:wrap}.player #step{flex:1}.player small{width:100%;margin:0}.pair{margin-top:40px}.paper,.version{padding:20px}
 thead{display:none}tr{display:grid;gap:8px;padding:20px 0;border-top:1px solid var(--border)}th,td{border:0;padding:0}td{display:grid;grid-template-columns:128px 1fr;gap:12px}td::before{content:attr(data-label);color:var(--muted)}
 .term p{grid-template-columns:minmax(0,1fr)}.log small{flex-wrap:wrap}.cols{grid-template-columns:1fr 1fr}.cols div{gap:0}}
@@ -125,8 +128,8 @@ thead{display:none}tr{display:grid;gap:8px;padding:20px 0;border-top:1px solid v
 <div class="promo">WePosted is open source. <a class="u" href="https://github.com/Naman-alt-creator/weposted">Read the code</a></div>
 <header class="top">
  <a class="brand" href="#"><span><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 9h2M6 5v8M10 2v14M14 6v6"/></svg></span>WePosted</a>
- <nav aria-label="Main"><a href="#versions">Versions</a><a href="#platforms">Platforms</a><a href="#how">How it works</a><a href="#open-source">Open source</a></nav>
- <div class="row"><a class="b line" href="/signin">Log in</a><a class="b ink" href="/signin">Start free</a></div>
+ <nav aria-label="Main"><a href="#versions">Versions</a><a href="#platforms">Platforms</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#open-source">Open source</a></nav>
+ <div class="row"><a class="b line" href="/signin">Log in</a><a class="b ink" href="/signin">Get started</a></div>
 </header>
 
 <main>
@@ -134,7 +137,7 @@ thead{display:none}tr{display:grid;gap:8px;padding:20px 0;border-top:1px solid v
  <div class="say">
   <h1>Your autonomous AI social media manager.</h1>
   <p>From strategy to publishing, WePosted manages your social media for you. You approve every post before it goes out.</p>
-  <div class="row start"><a class="b round ink" href="/signin">Start for free</a>
+  <div class="row start"><a class="b round ink" href="/signin">Get started</a>
    <div class="prompt"><button type="button" class="copy" id="copy"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span class="swap" aria-live="polite"><span>Copy setup prompt</span><span hidden>Copied</span></span></button><i></i>
     <details class="menu who" id="helper"><summary aria-label="Choose your assistant"><span class="faces" aria-hidden="true"><span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg></span><span class="dark">&gt;_</span><span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg></span></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
      <div role="group" aria-label="Copy the prompt for"><button type="button" data-for="claude" aria-pressed="true"><span class="face"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg></span>Claude</button><button type="button" data-for="terminal" aria-pressed="false"><span class="face dark">&gt;_</span>Command line</button><button type="button" data-for="other" aria-pressed="false"><span class="face"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg></span>Any MCP assistant</button></div></details></div></div>
@@ -232,10 +235,22 @@ thead{display:none}tr{display:grid;gap:8px;padding:20px 0;border-top:1px solid v
  <h2 class="h2">Set it up in four steps</h2>
  <ol>
   <li><h3>Paste your website</h3><p>WePosted reads that one page and suggests how you sound. Change anything that’s off.</p></li>
-  <li><h3>Connect a channel</h3><p>You sign in on the platform’s own page. Bluesky gives you an app password to paste instead, so WePosted never sees your real one. One is enough to start.</p></li>
   <li><h3>Approve a strategy</h3><p>WePosted reads your public pages and drafts who you’re for, what to be known for and post ideas. Change what’s off.</p></li>
+  <li><h3>Connect a channel</h3><p>You sign in on the platform’s own page. Bluesky gives you an app password to paste instead, so WePosted never sees your real one. One is enough to start.</p></li>
   <li><h3>Approve your week</h3><p>WePosted writes the week’s posts for each channel and picks the times. Read them, change any of them, then approve them all at once.</p></li>
  </ol>
+</section>
+
+<section class="plain" id="pricing">
+ <h2 class="h2">Pricing</h2>
+ <p class="lede">Run it yourself for free, or let us run it for you.</p>
+ <ul class="plans">
+  <li id="plan-self"><h3>Self-hosted</h3><p class="price"><b>$0</b> on your own server</p><ul><li>Every feature, no limits</li><li>All 30 channels, with your own API keys</li><li>Your own AI key</li><li>Open source under AGPL-3.0</li></ul><a class="b line" href="https://github.com/Naman-alt-creator/weposted#quick-start">Get the code</a></li>
+  <li id="plan-starter"><h3>Starter</h3><p class="price"><b>$39</b> a month</p><ul><li>1 brand</li><li>Up to 5 connected channels</li><li>60 AI drafts a month</li><li>40 X posts a month, 5 with a link</li></ul><a class="b line" href="/signin">Choose Starter</a></li>
+  <li id="plan-pro"><h3>Pro</h3><p class="price"><b>$79</b> a month</p><ul><li>3 brands</li><li>Up to 15 connected channels</li><li>200 AI drafts a month</li><li>100 X posts a month, 10 with a link</li><li>Learns from your edits</li></ul><a class="b line" href="/signin">Choose Pro</a></li>
+  <li id="plan-agency"><h3>Agency</h3><p class="price"><b>$149</b> a month</p><ul><li>10 brands</li><li>All 30 channels</li><li>600 AI drafts a month</li><li>X through your own X app</li><li>Learns from your edits</li><li>Unlimited teammates</li><li>Approval links for clients</li></ul><a class="b line" href="/signin">Choose Agency</a></li>
+ </ul>
+ <p class="fine">In US dollars, before any sales tax. One draft is one post with its versions for up to 10 channels, and rewriting it is free. X charges for every post, so Starter and Pro have a limit there. Some networks must approve our app before you can connect them; <a class="u" href="#platforms">see which</a>. Cancel any time and keep your plan until the month ends. <a class="u" href="/refunds">Full refund</a> within 7 days of your first payment.</p>
 </section>
 
 <section class="panel" id="open-source"><div><div class="in">
@@ -256,14 +271,14 @@ thead{display:none}tr{display:grid;gap:8px;padding:20px 0;border-top:1px solid v
 <section class="plain last">
  <h2 class="h2">Start with one post</h2>
  <p>Type the idea here. After you sign in, it’s waiting for you in Compose.</p>
- <form data-idea><label class="sr" for="cta">Your idea</label><input id="cta" name="idea" maxlength="2000" placeholder="What do you want to say?"><button class="b ink">Start free</button></form>
+ <form data-idea><label class="sr" for="cta">Your idea</label><input id="cta" name="idea" maxlength="2000" placeholder="What do you want to say?"><button class="b ink">Get started</button></form>
  <p class="fine">Nothing goes out until you approve it.</p>
 </section>
 </main>
 
 <footer class="panel"><div><div class="in">
  <div class="sum"><div><p>WePosted drafts your strategy and your posts, then publishes the ones you approve.</p><h3>Want the short version?</h3><div class="row"><a class="b line" href="https://chatgpt.com/?q=Explain%20this%20product%20in%20three%20short%20sentences%3A%20WePosted%20is%20an%20open%20source%20AI%20social%20media%20manager.%20From%20your%20website%20it%20drafts%20a%20content%20strategy%20and%20a%20first%20week%20of%20post%20ideas.%20It%20writes%20each%20post%20for%20LinkedIn%2C%20X%2C%20Threads%2C%20Bluesky%20and%20Mastodon%20in%20your%20voice%2C%20you%20approve%20each%20one%2C%20and%20it%20schedules%20and%20publishes%20them%20and%20reports%20the%20results.">Ask ChatGPT</a><a class="b line" href="https://claude.ai/new?q=Explain%20this%20product%20in%20three%20short%20sentences%3A%20WePosted%20is%20an%20open%20source%20AI%20social%20media%20manager.%20From%20your%20website%20it%20drafts%20a%20content%20strategy%20and%20a%20first%20week%20of%20post%20ideas.%20It%20writes%20each%20post%20for%20LinkedIn%2C%20X%2C%20Threads%2C%20Bluesky%20and%20Mastodon%20in%20your%20voice%2C%20you%20approve%20each%20one%2C%20and%20it%20schedules%20and%20publishes%20them%20and%20reports%20the%20results.">Ask Claude</a><a class="b line" href="https://www.perplexity.ai/search?q=Explain%20this%20product%20in%20three%20short%20sentences%3A%20WePosted%20is%20an%20open%20source%20AI%20social%20media%20manager.%20From%20your%20website%20it%20drafts%20a%20content%20strategy%20and%20a%20first%20week%20of%20post%20ideas.%20It%20writes%20each%20post%20for%20LinkedIn%2C%20X%2C%20Threads%2C%20Bluesky%20and%20Mastodon%20in%20your%20voice%2C%20you%20approve%20each%20one%2C%20and%20it%20schedules%20and%20publishes%20them%20and%20reports%20the%20results.">Ask Perplexity</a></div></div><a class="b ink" href="/signin">Open WePosted</a></div>
- <div class="cols"><div><span>Product</span><a href="#demo">See the app</a><a href="#versions">Versions</a><a href="#how">How it works</a><a href="#overnight">Scheduling</a></div><div><span>Platforms</span><a href="#for-linkedin">LinkedIn</a><a href="#for-x">X</a><a href="#for-threads">Threads</a><a href="#for-bluesky">Bluesky</a><a href="#for-mastodon">Mastodon</a><a href="#for-webhook">Webhook</a><a href="#platforms">24 more</a></div><div><span>Get started</span><a href="/signin">Start free</a><a href="/signin">Log in</a></div><div><span>Developers</span><a href="https://github.com/Naman-alt-creator/weposted">GitHub</a><a href="/api/v1/openapi.json">API</a><a href="/settings/developer">API keys and MCP</a><a href="https://www.gnu.org/licenses/agpl-3.0.html">Licence</a></div></div>
+ <div class="cols"><div><span>Product</span><a href="#demo">See the app</a><a href="#versions">Versions</a><a href="#how">How it works</a><a href="#overnight">Scheduling</a></div><div><span>Platforms</span><a href="#for-linkedin">LinkedIn</a><a href="#for-x">X</a><a href="#for-threads">Threads</a><a href="#for-bluesky">Bluesky</a><a href="#for-mastodon">Mastodon</a><a href="#for-webhook">Webhook</a><a href="#platforms">24 more</a></div><div><span>Get started</span><a href="#pricing">Pricing</a><a href="/signin">Log in</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a></div><div><span>Developers</span><a href="https://github.com/Naman-alt-creator/weposted">GitHub</a><a href="/api/v1/openapi.json">API</a><a href="/settings/developer">API keys and MCP</a><a href="https://www.gnu.org/licenses/agpl-3.0.html">Licence</a></div></div>
  <div class="legal"><span>© 2026 WePosted</span><span>Open source under AGPL-3.0</span></div>
 </div></div></footer>
 
