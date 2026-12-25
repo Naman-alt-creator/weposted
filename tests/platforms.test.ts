@@ -4,9 +4,12 @@ import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { freshAccount, finishConnect, saveAccount } from "@/core/accounts";
 import { decrypt } from "@/core/crypto";
+import { registerPlatform } from "@/platforms";
+import { instagram } from "@/platforms/instagram";
 import { serveMedia } from "@/server/media";
 import { mockNetwork, ok, person, png, skipWaits, upload, work, type Sent } from "./helpers";
 
+registerPlatform(instagram); // written, but not offered for now
 let me: Awaited<ReturnType<typeof person>>;
 let net: ReturnType<typeof mockNetwork> | null = null;
 const HOUR = 3600_000;

@@ -33,9 +33,9 @@ const unseal = (s: string): Pending => {
 };
 
 function answers(fields: Field[], values: Record<string, string>) {
-  const missing = fields.filter((f) => !values[f.key]?.trim());
+  const missing = fields.filter((f) => !f.optional && !values[f.key]?.trim());
   if (missing.length) throw new AppError("invalid", `Fill in: ${missing.map((f) => f.label).join(", ")}.`);
-  return Object.fromEntries(fields.map((f) => [f.key, values[f.key].trim()]));
+  return Object.fromEntries(fields.map((f) => [f.key, values[f.key]?.trim() ?? ""]));
 }
 
 export type ConnectResult = { status: "sign_in"; url: string } | { status: "connected"; account: ReturnType<typeof publicAccount> };

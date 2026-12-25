@@ -40,7 +40,7 @@ export type Profile = {
 export type OAuthApp = { clientId: string; clientSecret: string };
 
 /** A question to ask while connecting. Secret answers are encrypted and never shown again. */
-export type Field = { key: string; label: string; help?: string; placeholder?: string; secret?: boolean };
+export type Field = { key: string; label: string; help?: string; link?: { label: string; url: string }; placeholder?: string; secret?: boolean; optional?: boolean };
 
 export type OAuthSpec = {
   type: "oauth";

@@ -4,6 +4,11 @@ export const URLS = /https?:\/\/[^\s<>"')\]]+/gi;
 
 export const countChars = (t: string) => [...t].length;
 
+export const countGraphemes = (t: string) => segments(t).length;
+
+/** Mastodon counts every link as 23, and leaves the server out of @name@server. */
+export const countMastodon = (t: string) => countGraphemes(t.replace(URLS, "x".repeat(23)).replace(/(?<![\p{L}\p{N}_.@/])(@[\p{L}\p{N}_.-]+)@[\p{L}\p{N}.-]+/gu, "$1"));
+
 /** Threads counts an emoji as its number of UTF-8 bytes. */
 export const countThreads = (t: string) => segments(t).reduce((n, g) => n + (EMOJI.test(g) ? Buffer.byteLength(g) : [...g].length), 0);
 

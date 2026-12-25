@@ -22,33 +22,14 @@ Use `call()` for requests, so errors, timeouts and retries are handled the same 
 
 | Pattern | How | Tested with |
 |---|---|---|
-| Sign-in | `connect.type: "oauth"` | LinkedIn, X, Instagram, Threads |
+| Sign-in | `connect.type: "oauth"` | LinkedIn, X, Threads |
 | One sign-in, several places to post | `destinations()` returns more than one, and the person picks | `pages` in `tests/fixtures.ts` |
-| Many separate servers | `perServer`: ask for the server, register an app there | `servers` |
-| Key, app password, bot token or webhook | `connect.type: "fields"` | `keys`, Substack |
+| Many separate servers | `perServer`: ask for the server, register an app there | Mastodon, `servers` |
+| Key, app password, bot token or webhook | `connect.type: "fields"` | Bluesky, Webhook, `keys` |
 
-## Planned platforms
+## Which platforms are wanted
 
-A starting point, **not verified against each platform's current rules**. Read the official documentation first: some restrict or don't offer publishing, and those become `assisted`.
-
-| Platform | Likely pattern | Also likely to need |
-|---|---|---|
-| Facebook | Several places (Pages) | |
-| Google Business Profile | Several places (locations) | Post type setting |
-| YouTube, TikTok | Sign-in | Title, visibility and audience settings |
-| Pinterest | Sign-in | Board setting with live choices |
-| Reddit | Sign-in | Subreddit and flair settings, title |
-| Slack | Several places (channels) | |
-| Discord | Webhook or bot token | Channel |
-| Telegram | Bot token | Chat |
-| Bluesky | App password | Its own way of marking links in text |
-| Mastodon | Many servers | Server's own text limit |
-| Lemmy | Many servers, with a login | Community setting, title |
-| Warpcast (Farcaster), Nostr | Keys | Signing posts, which may need a library |
-| WordPress, Listmonk | Key and server address | Category or list settings |
-| Dev.to, Hashnode, Medium | Key | Title, tags, and the original's address |
-| Twitch, Kick, VK, Dribbble | Sign-in | |
-| Whop, Skool, MeWe | Check for a publishing API first | Possibly `assisted` |
+See the [Channel plan](CHANNELS.md). Wave 2 is open for contributions.
 
 ## When a new pattern is needed
 

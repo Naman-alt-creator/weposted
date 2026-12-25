@@ -1,13 +1,14 @@
 import { AppError } from "@/core/errors";
-import { instagram } from "./instagram";
+import { bluesky } from "./bluesky";
 import { linkedin } from "./linkedin";
-import { substack } from "./substack";
+import { mastodon } from "./mastodon";
 import { threads } from "./threads";
 import type { OAuthApp, Platform } from "./types";
+import { webhook } from "./webhook";
 import { x } from "./x";
 
-/** Every supported platform, in display order. Adding one here is all the wiring it needs. */
-export const PLATFORMS: Platform[] = [linkedin, x, instagram, threads, substack];
+/** Every supported platform, in display order. Adding one here is all the wiring it needs. (`instagram.ts` and `substack.ts` are written but not offered for now.) */
+export const PLATFORMS: Platform[] = [linkedin, x, threads, bluesky, mastodon, webhook];
 const byId = new Map(PLATFORMS.map((p) => [p.id, p]));
 
 /** Add a platform at startup, for private adapters and tests. */

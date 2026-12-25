@@ -24,11 +24,14 @@ WePosted is an open-source social media manager. Write one post, or have AI writ
 |---|---|---|
 | LinkedIn | Posts, images, video, document carousels | Needs a separate LinkedIn approval |
 | X | Posts, threads, images, GIFs, video | Yes. X charges for posting and reading |
-| Instagram | Images, carousels, reels | Yes |
 | Threads | Posts, threads, images, video | Yes |
-| Substack | **You publish.** Substack has no publishing API, so WePosted writes the piece and reminds you when it's time | No |
+| Bluesky | Posts, threads, images, video up to 50 MB | Likes, replies, reposts, saves. Bluesky doesn't count views |
+| Mastodon, any server | Posts, threads, images, GIFs, video | Likes, replies, boosts. Mastodon doesn't count views |
+| [Webhook](docs/WEBHOOK.md) | Sends the finished post to Zapier, Make, n8n or your own code | No |
 
-More are planned: see [Adding a platform](docs/ADDING_A_PLATFORM.md).
+Bluesky, Mastodon and the webhook work on a new server straight away. LinkedIn, X and Threads need an app of your own with each platform.
+
+More are planned, and Wave 2 is open for contributions: see [Channel plan](docs/CHANNELS.md).
 
 ## Quick start
 

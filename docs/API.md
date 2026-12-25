@@ -28,7 +28,7 @@ Connecting accounts and managing keys can only be done by a signed-in person, so
 4. `versions.update` edits one version.
 5. `posts.schedule` with mode `at`, `queue` or `now`.
 
-Version status: `draft`, `scheduled`, `publishing`, then `published`, `failed`, or `needs_action` when a person must publish it themselves (Substack).
+Version status: `draft`, `scheduled`, `publishing`, then `published`, `failed`, or `needs_action` when a person must publish it themselves (platforms that don't let apps publish).
 
 **`failed` with code `uncertain`** means the platform never confirmed. The post may be live, so WePosted won't retry by itself. Look at the platform, then call `versions.mark_published`, or `versions.retry` with `notLive: true`.
 

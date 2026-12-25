@@ -39,9 +39,9 @@ function useConnect(setup = false) {
       <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); connect(asking, answers); }}>
         {asking.connect.fields.map((f) => (
           <div className="field" key={f.key}>
-            <label htmlFor={`c-${f.key}`}>{f.label}</label>
-            <input id={`c-${f.key}`} required type={f.secret ? "password" : "text"} autoComplete="off" placeholder={f.placeholder} value={answers[f.key] ?? ""} onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })} />
-            {f.help && <span className="help">{f.help}</span>}
+            <label htmlFor={`c-${f.key}`}>{f.label}{f.optional && <span className="muted"> (optional)</span>}</label>
+            <input id={`c-${f.key}`} required={!f.optional} type={f.secret ? "password" : "text"} autoComplete="off" placeholder={f.placeholder} value={answers[f.key] ?? ""} onChange={(e) => setAnswers({ ...answers, [f.key]: e.target.value })} />
+            {(f.help || f.link) && <span className="help">{f.help} {f.link && <a className="link" href={f.link.url} target="_blank" rel="noreferrer">{f.link.label}</a>}</span>}
           </div>
         ))}
         <div className="foot"><button type="button" className="btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Cancel</button><button className="btn primary" disabled={!!busy}>{busy ? "Connecting…" : "Connect"}</button></div>
@@ -118,7 +118,7 @@ export function Accounts({ accounts, platforms, sandbox, returning, children }: 
             })}</tbody>
           </table></div>
         ) : <div className="empty"><b>No channels yet</b><p>Connect the accounts you post from. You can write without them, but WePosted needs one before it can publish.</p></div>}
-        <p className="meta">What each channel supports depends on its own rules for apps. Where WePosted can&apos;t publish for you, it reminds you with the text ready to paste.</p>
+        <p className="meta">What each channel supports depends on its own rules for apps.{platforms.some((p) => p.publishing === "assisted") && " Where WePosted can't publish for you, it reminds you with the text ready to paste."}</p>
         <section className="section"><h2>{accounts.length ? "Add another account" : "Connect an account"}</h2><div className="chips">{add}</div>
           {platforms.some((p) => !p.connect.available) && <p className="meta">Greyed out channels aren&apos;t set up on this server yet.</p>}
           {sandbox && <div className="actions"><span className="meta">Test accounts:</span>{platforms.map((p) => <button key={p.id} type="button" className="btn ghost small" disabled={!!busy} onClick={() => run(`s-${p.id}`, async () => { await api("POST", "/accounts/sandbox", { platform: p.id }); router.refresh(); })}>{p.name}</button>)}</div>}

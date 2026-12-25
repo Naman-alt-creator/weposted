@@ -32,9 +32,11 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
   const [commenting, setCommenting] = useState(Boolean(comment));
   const [versions, setVersions] = useState(post?.versions ?? []);
   const connected = platforms.filter((p) => accounts.some((a) => a.platform === p.id));
+  // A post goes to every connected channel. Leaving one out means removing its version, and that has to survive a reload.
   const [targets, setTargets] = useState(() => {
     if (post?.versions.length) return [...new Set(post.versions.map((v) => v.platform))];
-    return set ? set.platforms.filter((id) => platforms.some((p) => p.id === id)) : (connected.length ? connected : platforms).map((p) => p.id);
+    const mine = connected.map((p) => p.id), preset = mine.filter((id) => set?.platforms.includes(id));
+    return preset.length ? preset : mine;
   });
   const [tab, setTab] = useState(open && versions.some((v) => v.id === open) ? open : versions[0]?.id);
   const [direction, setDirection] = useState("");
@@ -88,7 +90,8 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
   const order = (p: string) => platforms.findIndex((x) => x.id === p);
   const chosen = [...targets].sort((a, b) => order(a) - order(b));
   const missing = chosen.filter((p) => !versions.some((v) => v.platform === p));
-  // One tab per version, plus one for each chosen channel that has none yet.
+  const left = connected.filter((p) => !targets.includes(p.id));
+  // One tab per version, plus one for each connected channel that has none yet.
   const tabs = [...versions.map((v) => ({ key: v.id, platform: v.platform, v })), ...missing.map((p) => ({ key: p, platform: p, v: undefined }))].sort((a, b) => order(a.platform) - order(b.platform));
   const current = tabs.find((t) => t.key === tab) ?? tabs[0];
   const version = current?.v;
@@ -115,7 +118,6 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
   });
   const addVersion = (p: string, accountId: string) => run("add", async () => { await flush(); const v = await api<Version>("POST", `/posts/${id.current}/versions`, { platform: p, accountId }); put([v]); setTab(v.id); });
   const schedule = async () => { if (missing.length) await adapt(missing); setScheduling(true); };
-  const toggle = (p: string, yes: boolean) => { setTargets(yes ? [...targets, p] : targets.filter((x) => x !== p)); if (yes) setTab(versions.find((v) => v.platform === p)?.id ?? p); };
 
   const name = nameOf({ title, body });
   const again = version && (version.outdated || direction.trim() || !version.edited);
@@ -128,14 +130,6 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
       </Head>
       <div className="compose">
         <section>
-          <div>
-            <p className="lead">Publish to</p>
-            <div className="chips">{platforms.map((p) => {
-              const fixed = versions.some((v) => v.platform === p.id);
-              return <label className="chan" key={p.id} title={fixed ? "Remove its version to leave this channel out" : undefined}><input type="checkbox" checked={targets.includes(p.id) || fixed} disabled={fixed} onChange={(e) => toggle(p.id, e.target.checked)} /><Glyph id={p.id} name={p.name} bare />{p.name}</label>;
-            })}</div>
-            {!connected.length && <p className="meta" style={{ marginTop: 10 }}>You can write now and <Link className="link" href="/channels">connect channels</Link> before publishing.</p>}
-          </div>
           <div className="sheet">
             {needsTitle && <input className="bare" aria-label="Title" placeholder="Title, for channels that use one" maxLength={300} value={title} onChange={(e) => { setTitle(e.target.value); change({ title: e.target.value }); }} />}
             <textarea aria-label="Your post" autoFocus={!post} placeholder="Say what you mean here first. WePosted reshapes it for each channel." value={body} maxLength={100000} onChange={(e) => write(e.target.value)} />
@@ -159,14 +153,16 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
 
         <aside>
           <div className="between">
-            <span className="meta">Preview, adapted per channel</span>
+            <span className="meta">{tabs.length ? "Preview, adapted per channel" : "Preview"}</span>
             {version && again && ["draft"].includes(version.status) && <button type="button" className="btn small" disabled={!!busy || !body.trim()} onClick={() => adapt([version.platform], version.edited)}>{writing.includes(version.platform) ? "Writing…" : version.edited ? "Replace my edits" : "Regenerate"}</button>}
           </div>
           {tabs.length ? (
             <div className="tabs" role="tablist" aria-label="Channels">
               {tabs.map((t) => <button key={t.key} type="button" role="tab" aria-selected={t === current} onClick={() => setTab(t.key)}><Glyph id={t.platform} name={info(t.platform)?.name ?? t.platform} bare />{info(t.platform)?.name}{t.v && tabs.filter((x) => x.platform === t.platform).length > 1 ? ` ${t.v.account?.handle ?? ""}` : ""}{t.v && t.v.status !== "published" && t.v.status !== "publishing" && (needsPerson(t.v.status) || !t.v.ready) && <span className="err" title="Needs a fix">●<span className="sr">needs a fix</span></span>}</button>)}
             </div>
-          ) : <div className="empty"><p>Choose a channel to see your post there.</p></div>}
+          ) : connected.length ? <div className="empty"><p>This post isn&apos;t going anywhere yet.</p></div>
+            : <div className="empty"><b>No channels yet</b><p>Your post goes to every channel you connect. Keep writing; it&apos;s saved as a draft.</p><p><Link className="btn" href="/channels">Connect a channel</Link></p></div>}
+          {left.length > 0 && <p className="meta">Add to this post: {left.map((p, i) => <span key={p.id}>{i > 0 && ", "}<button type="button" className="link" aria-label={`Add ${p.name}`} onClick={() => { setTargets((t) => [...t, p.id]); setTab(p.id); }}>{p.name}</button></span>)}</p>}
           {version && info(version.platform) ? (
             <>
               {version.outdated && version.status === "draft" && <div className="banner warned"><span>Your post changed after this was written.</span></div>}

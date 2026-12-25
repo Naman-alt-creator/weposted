@@ -6,9 +6,15 @@ import { isPrivateAddress } from "@/core/safe-fetch";
 import { fromZoned, upcomingSlots } from "@/core/time";
 import { parseTime } from "@/ops/content";
 import { checkVersion } from "@/platforms/check";
+import { registerPlatform } from "@/platforms";
+import { instagram } from "@/platforms/instagram";
 import { linkedin, toLittleText } from "@/platforms/linkedin";
+import { substack } from "@/platforms/substack";
 import { countThreads, countX, hashtags, mentions } from "@/platforms/text";
 
+// Written, but not offered for now.
+registerPlatform(instagram);
+registerPlatform(substack);
 const content = (text: string, parts: string[] = [], title = "") => ({ title, text, parts });
 const codes = (v: Parameters<typeof checkVersion>[0]) => checkVersion(v).issues.map((i) => i.code);
 
