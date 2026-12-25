@@ -19,7 +19,7 @@ export type Path = keyof typeof PAGES;
 /** Parts of the site that belong to one person, so robots have nothing to read there. tests/search.test.ts checks that no page of the app is forgotten. */
 export const PRIVATE = ["/api/", "/approve/", "/join/", "/onboarding", "/agents", "/analytics", "/calendar", "/channels", "/compose", "/drafts", "/home", "/media", "/queue", "/settings", "/strategy", "/templates", "/week"];
 
-export const SHARE = { url: "/share.png", width: 1200, height: 630, alt: "WePosted: a post written for LinkedIn, next to the words Your autonomous AI social media manager." };
+export const SHARE = { url: "/share.png", width: 1200, height: 630, alt: "WePosted. Your autonomous AI social media manager. You approve every post before it goes out. Beside it, the icons of 16 channels." };
 
 /** Title, description, one true address and share card for a public page. */
 export function pageMetadata(path: Path): Metadata {
