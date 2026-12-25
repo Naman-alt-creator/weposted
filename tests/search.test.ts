@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -58,6 +59,16 @@ it("sends the old address of every public page to its one true address", async (
   const { default: config } = await import("../next.config");
   const old = (await config.redirects!()).filter((r) => r.has?.some((h) => h.type === "host" && h.value === "weposted.vercel.app"));
   expect(old.map((r) => [r.source, r.destination, "permanent" in r && r.permanent])).toEqual(pages.map(([p]) => [p, SITE + p, true]));
+});
+
+it("sends an address with a stray backslash to the real page, and leaves the others alone", async () => {
+  const { pathToRegexp } = createRequire(import.meta.url)("next/dist/compiled/path-to-regexp");
+  const { default: config } = await import("../next.config");
+  const rule = (await config.redirects!()).find((r) => r.source.includes(":slash"))!;
+  const match = (path: string) => pathToRegexp(rule.source, [], { strict: true, sensitive: false }).exec(path)?.[1];
+  for (const path of ["/privacy%5C", "/privacy%5C%5C%5C", "/privacy\\"]) expect(match(path)).toBe("privacy");
+  expect(match("/settings/developer%5C")).toBe("settings/developer");
+  for (const path of ["/", "/privacy", "/api/v1/openapi.json", "//evil.com%5C", "/%5Cevil.com", "/%5C"]) expect(match(path)).toBeUndefined();
 });
 
 describe("structured data", () => {
