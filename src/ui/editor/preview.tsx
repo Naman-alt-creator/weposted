@@ -6,7 +6,7 @@ import type { File_ } from "./media";
 type Shown = { platform: string; platformName: string; body: "single" | "thread" | "outline"; content: Version["content"]; files: File_[]; account: Version["account"]; article: boolean; folds: boolean; mediaFirst: boolean; comment?: string };
 
 /** Links, mentions and hashtags stand out the way they do on the platforms. Only our own elements are made, never HTML from the text. */
-const rich = (text: string): ReactNode[] => text.split(/(https?:\/\/\S+|[@#][\p{L}\p{N}_.]*[\p{L}\p{N}_])/gu).map((t, i) => (i % 2 ? <span key={i} style={{ textDecoration: "underline", textDecorationColor: "var(--accent-mute)", textUnderlineOffset: 3 }}>{t}</span> : t));
+const rich = (text: string): ReactNode[] => text.split(/(https?:\/\/\S+|[@#][\p{L}\p{N}_.]*[\p{L}\p{N}_])/gu).map((t, i) => (i % 2 ? <span key={i} style={{ textDecoration: "underline", textDecorationColor: "var(--border)", textUnderlineOffset: 3 }}>{t}</span> : t));
 
 function Shots({ files }: { files: File_[] }) {
   if (!files.length) return null;
@@ -54,6 +54,6 @@ export function Preview({ v, under }: { v: Shown; under?: ReactNode }) {
   }
   if (v.article) return <div className="pv"><Shots files={files.slice(0, 1)} /><article>{content.title && <h3>{content.title}</h3>}<Markdown text={content.text} /></article>{foot}</div>;
   // Where the picture is the post, it comes first and the text is its caption.
-  if (v.body === "outline" || v.mediaFirst) return <div className="pv"><div className="by"><Face account={v.account} name={name} />{by}</div>{files.length ? <Shots files={files} /> : <p className="file" style={{ background: "var(--placeholder)", marginTop: 14 }}>Add files to see them here</p>}{content.title && <p className="words" style={{ fontWeight: 500 }}>{content.title}</p>}<Words text={content.text} folds={v.folds} />{foot}</div>;
+  if (v.body === "outline" || v.mediaFirst) return <div className="pv"><div className="by"><Face account={v.account} name={name} />{by}</div>{files.length ? <Shots files={files} /> : <p className="file" style={{ background: "var(--nav-active)", marginTop: 14 }}>Add files to see them here</p>}{content.title && <p className="words" style={{ fontWeight: 500 }}>{content.title}</p>}<Words text={content.text} folds={v.folds} />{foot}</div>;
   return <div className="pv"><div className="by"><Face account={v.account} name={name} />{by}</div><Words text={content.text} folds={v.folds} /><Shots files={files} />{foot}</div>;
 }

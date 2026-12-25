@@ -7,6 +7,7 @@ import { Dialog, useAction } from "./feedback";
 import { date } from "./format";
 import { Glyph, Icon, type IconName } from "./icons";
 import { Menu } from "./menu";
+import { ThemePick } from "./theme";
 import type { AgentRow, BrandRow, Counts, Notice } from "./types";
 
 type Props = { brands: BrandRow[]; workspace: string; website: string | null; timezone: string; user: string; plan: string; counts: Counts; agents: AgentRow[]; unread: number; notices: Notice[]; signOut: () => Promise<void> };
@@ -17,7 +18,7 @@ export function Sidebar({ brands, workspace, website, timezone, user, plan, coun
   const path = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
-  const here = (href: string) => (path === href || (href !== "/" && path.startsWith(`${href}/`)) ? "page" as const : undefined);
+  const here = (href: string) => (path === href || path.startsWith(`${href}/`) ? "page" as const : undefined);
   const item = (href: string, label: string, icon: IconName | null, count?: number) => (
     <Link key={href} className="item" href={href} aria-current={here(href)}>{icon && <Icon name={icon} size={16} />}<span className="grow">{label}</span>{count ? <span className="meta num">{count}</span> : null}</Link>
   );
@@ -31,14 +32,14 @@ export function Sidebar({ brands, workspace, website, timezone, user, plan, coun
         <div className="first">
           <div className="brand-card">
             <Brands brands={brands} name={workspace} website={website} />
-            <nav className="seg" aria-label="Overview"><Link href="/" aria-current={here("/")}>Home</Link><Link href="/analytics" aria-current={here("/analytics")}>Analytics</Link></nav>
+            <nav className="seg" aria-label="Overview"><Link href="/home" aria-current={here("/home")}>Home</Link><Link href="/analytics" aria-current={here("/analytics")}>Analytics</Link></nav>
           </div>
           <button type="button" className="btn icon menu-btn" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"} /></button>
         </div>
         <Link className="btn primary" href="/compose"><Icon name="plus" size={16} />New post</Link>
         <div className="rest">
           <nav aria-label="Main">
-            {item("/", "To do", "todo", counts.todo)}
+            {item("/home", "To do", "todo", counts.todo)}
             {group("Context", "folder", CONTEXT, true)}
             {group("Library", "library", LIBRARY, false)}
             {item("/week", "This week", "week")}{item("/calendar", "Calendar", "calendar")}{item("/queue", "Queue", "clock", counts.scheduled)}
@@ -52,6 +53,7 @@ export function Sidebar({ brands, workspace, website, timezone, user, plan, coun
             <Notifications unread={unread} notices={notices} timezone={timezone} />
             <Menu className="item user" up name={`${user}. Account`} label={<><span className="tile-mark face" aria-hidden>{user.slice(0, 1).toUpperCase()}</span><span className="grow two-lines"><span className="clip">{user}</span>{plan && <span className="meta clip">{plan}</span>}</span><Icon name="updown" size={14} /></>}>
               <Link className="opt" href="/settings">Settings</Link>
+              <ThemePick />
               <form action={signOut}><button className="opt">Sign out</button></form>
             </Menu>
           </div>
@@ -73,7 +75,7 @@ function Brands({ brands, name, website }: { brands: BrandRow[]; name: string; w
     <>
       <Menu className="item who" name={`${name}. Switch brand`} label={<><span className="tile-mark" aria-hidden>{name.slice(0, 1).toUpperCase()}</span><span className="grow two-lines"><span className="clip">{name}</span>{site && <span className="meta clip">{site}</span>}</span><Icon name="updown" size={14} /></>}>
         {brands.map((b) => (
-          <button key={b.id} type="button" className="opt" aria-current={b.open || undefined} disabled={!!busy || !b.canOpen} onClick={() => { if (!b.open) run(b.id, async () => { await api("POST", `/brands/${b.id}/open`); await go("/"); }); }}>
+          <button key={b.id} type="button" className="opt" aria-current={b.open || undefined} disabled={!!busy || !b.canOpen} onClick={() => { if (!b.open) run(b.id, async () => { await api("POST", `/brands/${b.id}/open`); await go("/home"); }); }}>
             <span className="tile-mark face" aria-hidden>{b.name.slice(0, 1).toUpperCase()}</span><span className="clip grow">{b.name}</span>{!b.canOpen ? <span className="meta">No access</span> : !b.covered && <span className="meta">No plan</span>}
           </button>
         ))}

@@ -7,8 +7,9 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter" });
 
 export const metadata: Metadata = { title: { default: "WePosted", template: "%s | WePosted" }, description: "From strategy to publishing, WePosted manages your social media for you." };
-export const viewport: Viewport = { themeColor: "#ffffff", colorScheme: "only light" };
+export const viewport: Viewport = { themeColor: "#F7F6F3" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" className={inter.variable}><body><Toaster>{children}</Toaster>{process.env.VERCEL && <Speed />}</body></html>;
+  // theme.js sets data-theme on <html> before React starts, so React is told not to mind it.
+  return <html lang="en" className={inter.variable} suppressHydrationWarning><head><script src="/theme.js" /></head><body><Toaster>{children}</Toaster>{process.env.VERCEL && <Speed />}</body></html>;
 }

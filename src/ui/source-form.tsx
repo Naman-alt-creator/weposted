@@ -13,7 +13,7 @@ const and = (list: string[]) => (list.length < 2 ? list.join("") : `${list.slice
 const onlyClosed = (text: string) => { const { links, words } = splitSource(text); return !words && links.length > 0 && links.every((l) => walled(l)); };
 
 /** One box for anything that says who someone is. It drafts their strategy from it. */
-export function SourceForm({ initial = "", button = "Draft my strategy", before, onDone, children }: { initial?: string; button?: string; before?: () => Promise<void>; onDone: (s: Strategy) => void; children?: React.ReactNode }) {
+export function SourceForm({ initial = "", button = "Draft my strategy", ask, before, onDone, children }: { initial?: string; button?: string; /** Something would be replaced, so wait for them to press the button. */ ask?: boolean; before?: () => Promise<void>; onDone: (s: Strategy) => void; children?: React.ReactNode }) {
   const [text, setText] = useState(initial);
   const [wrong, setWrong] = useState("");
   const { busy, run } = useAction();
@@ -25,7 +25,7 @@ export function SourceForm({ initial = "", button = "Draft my strategy", before,
     } catch (e) { setWrong(messageOf(e)); }
   });
   // Pasted on the landing page: they already asked for it to be read.
-  useEffect(() => { const pasted = takeLink(); if (pasted) { setText(pasted); if (!onlyClosed(pasted)) make(pasted); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const pasted = takeLink(); if (pasted) { setText(pasted); if (!ask && !onlyClosed(pasted)) make(pasted); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const { links } = splitSource(text);
   const closed = [...new Set(links.map(walled).filter((n) => n !== undefined))];
   // Known before asking the server, so say it while they are still typing.

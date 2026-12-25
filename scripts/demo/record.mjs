@@ -20,7 +20,14 @@ const API = `const api = async (method, path, body) => {
   const form = body instanceof FormData;
   const r = await fetch("/api/v1" + path, { method, headers: form ? {} : { "content-type": "application/json" }, body: form ? body : body && JSON.stringify(body) });
   const out = await r.json(); if (!r.ok) throw new Error(path + " " + JSON.stringify(out)); return out; };`;
-const webp = async (name, png) => writeFileSync(new URL(name, OUT), await sharp(png).webp({ quality: 88 }).toBuffer());
+const save = async (name, png) => writeFileSync(new URL(name, OUT), await sharp(png).webp({ quality: 88 }).toBuffer());
+/** Every picture is taken twice: light, then dark. */
+const shoot = async (name) => {
+  await save(`${name}.webp`, await c.shot());
+  await c.run(`wepostedTheme.set("dark");`); await sleep(300);
+  await save(`${name}-dark.webp`, await c.shot());
+  await c.run(`wepostedTheme.set("light");`); await sleep(300);
+};
 
 // The writing-help notice belongs to a server without a key, not to the product being shown.
 const TIDY = `if (!document.getElementById("tidy")) { const s = document.createElement("style"); s.id = "tidy"; s.textContent = "p.strip{display:none!important} *{caret-color:transparent!important}"; document.head.append(s); }`;
@@ -59,13 +66,13 @@ try {
   await sleep(500);
   const names = ["LinkedIn", "X", "Threads", "Bluesky", "Mastodon"];
   await c.run(`document.querySelector(".window").scrollTo(0, 0);`);
-  await webp("phone-0.webp", await c.shot());
+  await shoot("phone-0");
   for (const [i, name] of names.entries()) {
     await c.run(`${tab(name)}.click();`);
     await sleep(500);
     await c.run(`const w = document.querySelector(".window"); w.scrollBy(0, document.querySelector("[role=tablist]").getBoundingClientRect().top - document.querySelector(".window-head").offsetHeight - 16);`);
     await sleep(150);
-    await webp(`phone-${i + 1}.webp`, await c.shot());
+    await shoot(`phone-${i + 1}`);
   }
   await c.size(SIZE.width, SIZE.height, SIZE.scale);
   await open();
@@ -73,7 +80,7 @@ try {
   await sleep(600);
 
   const steps = [];
-  const step = async (label, at) => { await sleep(700); await webp(`step-${steps.length}.webp`, await c.shot()); steps.push({ label, ...(at && { at }) }); };
+  const step = async (label, at) => { await sleep(700); await shoot(`step-${steps.length}`); steps.push({ label, ...(at && { at }) }); };
   await step("One post, and the LinkedIn version beside it");
   for (const name of names.slice(1)) await step(name === "X" ? "The X version, as a thread" : `The ${name} version`, await click(tab(name)));
   await step("Check what goes out", await click(press(`(t, b) => t === "Schedule" && !b.closest("dialog")`)));

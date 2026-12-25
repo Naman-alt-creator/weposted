@@ -35,7 +35,7 @@ export function Window({ direct, children }: { direct?: boolean; children: React
 
   const leave = useCallback(() => {
     // The page underneath was drawn before this post changed.
-    if (direct) { router.push("/"); router.refresh(); return; }
+    if (direct) { router.push("/home"); router.refresh(); return; }
     window.addEventListener("popstate", () => setTimeout(() => router.refresh(), 0), { once: true });
     router.back();
   }, [direct, router]);

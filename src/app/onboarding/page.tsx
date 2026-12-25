@@ -25,7 +25,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
   if (!user) redirect("/signin");
   const ready = Boolean((await callerFromUser(user.id)).workspaceId);
   const { step } = await searchParams;
-  if (ready && !(step && step in STEPS)) redirect("/");
+  if (ready && !(step && step in STEPS)) redirect("/home");
   const id = (ready ? step : "link") as keyof typeof STEPS;
   const strategy = ready ? (await load<{ strategy: Strategy | null }>("strategy.get")).strategy : null;
   if (id === "check" && !strategy) redirect("/onboarding?step=link");
@@ -49,6 +49,6 @@ async function Channels({ approved }: { approved: boolean }) {
   return (
     <><Connect accounts={accounts} {...info} />
       <div className="foot stay"><span className="meta">Nothing is published until you say yes.</span>
-        <div className="actions">{accounts.length > 0 && approved ? <><Link className="btn ghost" href="/">Later</Link><StartWeek channels={new Set(accounts.map((a) => a.platform)).size} /></> : <Link className={`btn${accounts.length ? " primary" : ""}`} href="/">{accounts.length ? "Continue" : "Skip for now"}</Link>}</div></div></>
+        <div className="actions">{accounts.length > 0 && approved ? <><Link className="btn ghost" href="/home">Later</Link><StartWeek channels={new Set(accounts.map((a) => a.platform)).size} /></> : <Link className={`btn${accounts.length ? " primary" : ""}`} href="/home">{accounts.length ? "Continue" : "Skip for now"}</Link>}</div></div></>
   );
 }

@@ -22,7 +22,7 @@ export function TeamList({ team, brand, timezone }: { team: Team; brand: string;
           <li className="row" key={p.id}>
             <span className="grow"><span style={{ fontWeight: 500 }}>{p.name ?? p.email}</span>{p.you && <span className="muted"> (you)</span>}<br /><span className="muted">{p.email}</span></span>
             {p.role === "owner" ? <span className="meta">Owner</span> : (p.you || team.owner) && <ConfirmButton title={p.you ? `Leave ${brand}?` : `Remove ${p.name ?? p.email}?`} body={p.you ? "You won't see this brand any more. Your posts stay in it." : "They lose access right away, and their API keys for this brand stop working. Their posts stay."} confirm={p.you ? "Leave" : "Remove"}
-              action={async () => { await api("DELETE", `/team/members/${p.id}`); if (p.you) window.location.assign("/"); else done(); }}>{p.you ? "Leave" : "Remove"}</ConfirmButton>}
+              action={async () => { await api("DELETE", `/team/members/${p.id}`); if (p.you) window.location.assign("/home"); else done(); }}>{p.you ? "Leave" : "Remove"}</ConfirmButton>}
           </li>
         ))}
         {team.invites.map((i) => (

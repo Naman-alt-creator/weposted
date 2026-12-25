@@ -24,6 +24,13 @@ describe("text sizes", () => {
   });
 });
 
+it("shows everyone the public page at the main address, signed in or not", async () => {
+  const { default: config } = await import("../next.config");
+  expect((await config.rewrites!() as { beforeFiles: unknown[] }).beforeFiles).toEqual([{ source: "/", destination: "/landing.html" }]);
+  // The app's own way home is /home. A plain <a href="/"> goes to the public page on purpose.
+  for (const f of files("src").filter((f) => /\.tsx?$/.test(f))) expect(read(f), f).not.toMatch(/<Link[^>]*href="\/"|(?:push|replace|assign|redirect)\("\/"\)|redirectTo: "\/"/);
+});
+
 it("closes the post window on every other page", () => {
   const APP = path.join("src", "app", "(app)"), MODAL = path.join(APP, "@modal");
   const pages = (dir: string) => files(dir).filter((f) => path.basename(f) === "page.tsx").map((f) => path.relative(dir, f)).filter((f) => !/^(@modal|compose|\(\.\)compose)/.test(f)).sort();
@@ -76,4 +83,59 @@ it("says an X post and an Instagram post, but a LinkedIn post", async () => {
 it("draws every channel's icon as a tile filled with its own colour, without an outline", () => {
   for (const f of files("public/platforms")) expect(read(f), f).toMatch(/^<svg [^>]*viewBox="0 0 24 24">(<defs>.*<\/defs>)?<rect width="24" height="24" rx="5\.5" fill="(?!#fff|white|none)[^"]+"\/>/);
   expect(read("src/app/globals.css").match(/\.glyph[^{]*\{[^}]*\}/g)!.join("")).not.toContain("border:");
+});
+
+describe("the two themes", () => {
+  const PALETTE = {
+    light: { "bg-base": "F7F6F3", "bg-surface": "FCFBF9", "bg-card": "ECEAE5", "bg-sidebar": "F0EEEA", "nav-active": "E2DFD8", border: "D9D6CF", "text-primary": "1F1E1C", "text-secondary": "66635D", accent: "1F1E1C", "accent-hover": "3D3B37", "on-accent": "F7F6F3", success: "2C6E49", warning: "7A5200", danger: "B3322B" },
+    dark: { "bg-base": "161615", "bg-surface": "1E1E1C", "bg-card": "292826", "bg-sidebar": "1B1B19", "nav-active": "35332F", border: "3D3B38", "text-primary": "E9E6DF", "text-secondary": "A5A199", accent: "E9E6DF", "accent-hover": "CDC9C0", "on-accent": "161615", success: "6BBF8E", warning: "E3B95B", danger: "EE8A80" },
+  };
+  const css = read("src/app/globals.css"), style = landing.slice(landing.indexOf("<style>"), landing.indexOf("</style>"));
+  const light = (hex: string) => {
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => { const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+
+  it.each(["light", "dark"] as const)("%s: the app and the landing page use the same palette, and all text can be read", (theme) => {
+    const p = PALETTE[theme];
+    for (const sheet of [css, style]) {
+      const block = sheet.match(theme === "dark" ? /:root\[data-theme="dark"\]\s*\{([^}]*)\}/ : /:root\s*\{([^}]*)\}/)![1];
+      for (const [name, hex] of Object.entries(p)) expect(block.match(new RegExp(`--${name}:\\s*#(\\w{6})`))?.[1], name).toBe(hex);
+    }
+    for (const text of ["text-primary", "text-secondary", "success", "warning", "danger"] as const) for (const under of ["bg-base", "bg-surface", "bg-card", "bg-sidebar", "nav-active"] as const) if (text !== "text-secondary" || under !== "nav-active") expect(contrast(p[text], p[under]), `${text} on ${under}`).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(p["on-accent"], p.accent)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps grey text off the selected colour, where it would be a hair too faint", () => {
+    for (const sheet of [css, style]) for (const [rule] of sheet.matchAll(/\{[^{}]*background: ?var\(--nav-active\)[^{}]*\}/g)) expect(rule).not.toMatch(/[{; ]color: ?var\(--text-secondary\)/);
+  });
+
+  it("sets no colour outside the palette", () => {
+    const rules = css.slice(css.indexOf("* { box-sizing"));
+    expect(rules.match(/#[0-9a-f]{3,8}\b|rgba?\(/gi)).toBeNull();
+    for (const f of files("src").filter((f) => f.endsWith(".tsx") && !f.endsWith("layout.tsx"))) expect(read(f), f).not.toMatch(/["'`:\s]#[0-9a-f]{6}\b|rgba?\(/i);
+  });
+
+  it("only uses names that exist", () => {
+    for (const sheet of [css, style]) for (const [, name] of sheet.matchAll(/var\(--([a-z0-9-]+)\)/g)) if (!["font-inter", "i"].includes(name)) expect(sheet, name).toContain(`--${name}:`);
+    for (const f of files("src").filter((f) => f.endsWith(".tsx"))) for (const [, name] of read(f).matchAll(/var\(--([a-z0-9-]+)\)/g)) expect(css, `${name} in ${f}`).toContain(`--${name}:`);
+  });
+
+  it("lifts every nearly black icon tile on a dark page", () => {
+    const black = readdirSync("public/platforms").filter((f) => { const hex = read(`public/platforms/${f}`).match(/rx="5\.5" fill="#(\w+)"/)?.[1]; return hex && light(hex.length === 3 ? hex.replace(/./g, "$&$&") : hex) < 0.02; }).map((f) => `[src$="/${f}"]`).sort();
+    for (const sheet of [css, style]) expect(sheet.match(/\[src\$="\/\w+\.svg"\]/g)!.sort()).toEqual(black);
+  });
+
+  it("chooses the theme before anything is drawn, and starts light", () => {
+    expect(landing.indexOf('<script src="/theme.js"></script>')).toBeGreaterThan(0);
+    expect(landing.indexOf('<script src="/theme.js"></script>')).toBeLessThan(landing.indexOf("<style>"));
+    expect(read("src/app/layout.tsx")).toContain('<head><script src="/theme.js" /></head>');
+    expect(read("public/theme.js")).toContain('let now = "light"');
+  });
+
+  it("has every demo picture in both themes", () => {
+    const shots = readdirSync("public/demo").filter((f) => f.endsWith(".webp"));
+    expect(shots.filter((f) => f.includes("-dark")).map((f) => f.replace("-dark", "")).sort()).toEqual(shots.filter((f) => !f.includes("-dark")).sort());
+  });
 });

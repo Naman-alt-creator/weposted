@@ -13,7 +13,7 @@ export function Contact() {
 export function Legal({ at, title, intro, children }: { at: (typeof PAGES)[number][0]; title: string; intro: ReactNode; children: ReactNode }) {
   return (
     <div className="door">
-      <header><Link href="/" className="brand"><Mark />WePosted</Link><nav className="actions" aria-label="Legal">{PAGES.map(([id, name]) => <Link key={id} href={`/${id}`} className="btn ghost small" aria-current={id === at ? "page" : undefined}>{name}</Link>)}</nav></header>
+      <header><a href="/" className="brand"><Mark />WePosted</a><nav className="actions" aria-label="Legal">{PAGES.map(([id, name]) => <Link key={id} href={`/${id}`} className="btn ghost small" aria-current={id === at ? "page" : undefined}>{name}</Link>)}</nav></header>
       <main className="legal">
         <div><h1>{title}</h1><p>{intro}</p></div>
         {children}

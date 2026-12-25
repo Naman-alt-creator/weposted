@@ -21,6 +21,8 @@ function take(kind: "idea" | "link"): string | null {
     return value;
   } catch { return null; }
 }
-export function hasIdea(): boolean { keepIdea(); try { return !!sessionStorage.getItem(key("idea")); } catch { return false; } }
+const has = (kind: "idea" | "link") => { keepIdea(); try { return !!sessionStorage.getItem(key(kind)); } catch { return false; } };
+export const hasIdea = () => has("idea");
+export const hasLink = () => has("link");
 export const takeIdea = () => take("idea");
 export const takeLink = () => take("link");

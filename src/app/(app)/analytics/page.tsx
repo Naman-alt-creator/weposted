@@ -48,7 +48,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         ) : (
           <div className="charts">
             <section className="card"><div className="between"><h2>Impressions per day</h2>{o.perDay.length > 0 && <span className="meta">{dayText(o.perDay[0].day)} to {dayText(o.perDay.at(-1)!.day)}</span>}</div>{o.perDay.length ? <ViewsPerDay days={o.perDay} /> : <p className="muted">No impressions reported yet.</p>}</section>
-            <section className="card"><div><h2>Best time to post</h2><p className="meta">{o.times.enoughData ? "Darker means more engagement on your own posts" : "Based only on your own posts"}</p></div>
+            <section className="card"><div><h2>Best time to post</h2><p className="meta">{o.times.enoughData ? "A stronger colour means more engagement on your own posts" : "Based only on your own posts"}</p></div>
               {o.times.enoughData ? <BestTimes times={o.times} /> : <div className="section"><div className="meter" role="img" aria-label={`${o.times.measuredPosts} of ${o.times.neededPosts} posts`}><i style={{ width: `${(o.times.measuredPosts / o.times.neededPosts) * 100}%` }} /></div><p className="muted">{o.times.measuredPosts} of the {o.times.neededPosts} measured posts this needs. Until then any answer would be a guess.</p></div>}</section>
           </div>
         )}

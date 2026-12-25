@@ -10,18 +10,18 @@ import { Trail } from "@/ui/trail";
 export const metadata: Metadata = { title: "Sign in" };
 
 export default async function SignIn({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  if (await currentUser()) redirect("/");
+  if (await currentUser()) redirect("/home");
   const { error } = await searchParams;
   return (
     <div className="door">
       <KeepIdea />
-      <header><Link href="/" className="brand"><Mark />WePosted</Link>{!billingOn() && <Trail at={1} />}</header>
+      <header><a href="/" className="brand"><Mark />WePosted</a>{!billingOn() && <Trail at={1} />}</header>
       <main className="arrive">
         <div><h1>Your autonomous AI social media manager.</h1><p>Paste a link that says who you are and it drafts your strategy. You approve every post before it goes out.</p></div>
         {error && <div className="banner failed" role="alert">{error === "AccessDenied" ? "That account can't sign in here. Ask the person who runs it to add your email." : "That sign-in didn't work. Try again."}</div>}
         <div className="section">
-          {googleEnabled && <form action={async () => { "use server"; await signIn("google", { redirectTo: "/" }); }}><button className="btn big primary wide">Continue with Google</button></form>}
-          {devLoginEnabled && <form action={async () => { "use server"; await signIn("dev", { redirectTo: "/" }); }}><button className={`btn big wide${googleEnabled ? "" : " primary"}`}>Continue as dev user</button></form>}
+          {googleEnabled && <form action={async () => { "use server"; await signIn("google", { redirectTo: "/home" }); }}><button className="btn big primary wide">Continue with Google</button></form>}
+          {devLoginEnabled && <form action={async () => { "use server"; await signIn("dev", { redirectTo: "/home" }); }}><button className={`btn big wide${googleEnabled ? "" : " primary"}`}>Continue as dev user</button></form>}
           {!googleEnabled && !devLoginEnabled && <p className="muted">No sign-in method is set up on this server. Add AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET.</p>}
         </div>
         <section className="section" style={{ gap: 16 }}><h2>What happens next</h2>

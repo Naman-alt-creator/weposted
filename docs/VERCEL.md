@@ -33,4 +33,4 @@ Without `WEPOSTED_ALLOWED_EMAILS`, anyone with a Google account can create a wor
 
 Test accounts and the dev login are always off in production.
 
-The same project serves the public front page: people who aren't signed in see `public/landing.html` at `/`.
+The same project serves the public front page: `/` is `public/landing.html` for everyone, and the app starts at `/home`.

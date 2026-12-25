@@ -24,7 +24,7 @@ export function LinkStep({ name, initial }: { name: string | null; initial?: str
   };
   return (
     <SourceForm initial={initial} button="Start" before={make} onDone={() => router.push(go("check"))}>
-      <button type="button" className="btn ghost" disabled={!!busy} onClick={() => run("skip", async () => { await make(); router.push("/"); })}>Skip for now</button>
+      <button type="button" className="btn ghost" disabled={!!busy} onClick={() => run("skip", async () => { await make(); router.push("/home"); })}>Skip for now</button>
     </SourceForm>
   );
 }

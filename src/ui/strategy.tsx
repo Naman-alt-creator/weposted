@@ -1,11 +1,12 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, messageOf } from "./api";
 import { useAutosave } from "./editor/autosave";
 import { Confirm, Dialog, useAction, useToast } from "./feedback";
 import { Head } from "./head";
 import { Icon } from "./icons";
+import { hasLink } from "./idea";
 import { DraftedFrom, SourceForm } from "./source-form";
 import type { Strategy } from "./types";
 
@@ -22,6 +23,7 @@ export function StrategyPage({ strategy, website }: { strategy: Strategy | null;
 function Plan({ strategy, onReplace }: { strategy: Strategy; onReplace: (s: Strategy) => void }) {
   const [v, setV] = useState(strategy);
   const [again, setAgain] = useState(false);
+  useEffect(() => { if (hasLink()) setAgain(true); }, []); // pasted on the front page
   const [approving, setApproving] = useState(false);
   const { busy, run } = useAction();
   const toast = useToast();
@@ -96,7 +98,7 @@ function Plan({ strategy, onReplace }: { strategy: Strategy; onReplace: (s: Stra
           ))}</div>
         </section>
       </div></div>
-      {again && <Dialog title="Start from another link" onClose={() => setAgain(false)}><p className="muted">This replaces the strategy on this page. Drafts you already wrote stay.</p><SourceForm initial={v.source} onDone={onReplace} /></Dialog>}
+      {again && <Dialog title="Start from another link" onClose={() => setAgain(false)}><p className="muted">This replaces the strategy on this page. Drafts you already wrote stay.</p><SourceForm ask initial={v.source} onDone={onReplace} /></Dialog>}
       {approving && <Confirm title="Approve this strategy?" confirm="Approve" onClose={() => setApproving(false)}
         body={<p>Who you are, who it&apos;s for and how you sound replace what&apos;s in your brand voice, so new drafts follow them. The topics become content pillars. Nothing is published.</p>}
         action={async () => { await save.flush(); const { strategy: s } = await api<Reply>("POST", "/strategy/approve"); setV((x) => ({ ...x, approvedAt: s.approvedAt })); toast("Approved. Next, plan your week."); }} />}

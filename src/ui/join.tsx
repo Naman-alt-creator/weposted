@@ -6,7 +6,7 @@ export function JoinButton({ token, brand, as }: { token: string; brand: string;
   const { busy, run } = useAction();
   return (
     <div className="section">
-      <button type="button" className="btn big primary wide" disabled={!!busy} onClick={() => run("join", async () => { await api("POST", "/team/join", { token }); window.location.assign("/"); await new Promise(() => {}); })}>{busy ? "Joining…" : `Join ${brand}`}</button>
+      <button type="button" className="btn big primary wide" disabled={!!busy} onClick={() => run("join", async () => { await api("POST", "/team/join", { token }); window.location.assign("/home"); await new Promise(() => {}); })}>{busy ? "Joining…" : `Join ${brand}`}</button>
       <p className="meta">Signed in as {as}.</p>
     </div>
   );
