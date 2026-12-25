@@ -12,6 +12,7 @@ import { Words } from "./words";
 export function BrandForm({ brand, platforms, workspace, learned }: { brand: Brand; platforms: PlatformInfo[]; workspace: string; learned?: React.ReactNode }) {
   const [v, setV] = useState({ ...brand, website: brand.website ?? "" });
   const [editing, setEditing] = useState<string | null>(null);
+  const ruled = platforms.filter((p) => p.connected || v.channelRules[p.id]);
   const [testing, setTesting] = useState(false);
   const [idea, setIdea] = useState("");
   const [sample, setSample] = useState("");
@@ -45,7 +46,8 @@ export function BrandForm({ brand, platforms, workspace, learned }: { brand: Bra
       {area("audience", "Who you write for", "Other shop owners, mostly in their first few years", 1000)}
       <div className="field"><label htmlFor="cta">What you usually ask readers to do</label><input id="cta" maxLength={300} value={v.callToAction} placeholder="Reply with their own experience" onChange={(e) => set({ callToAction: e.target.value })} /></div>
       <section className="section"><div><h3>Per-channel rules</h3><p className="meta">Extra instructions for one channel. Its own limits are always followed.</p></div>
-        <ul className="rows">{platforms.map((p) => {
+        {!ruled.length && <p className="muted">Connect a channel first. Its rules go here.</p>}
+        <ul className="rows">{ruled.map((p) => {
           const rule = v.channelRules[p.id] ?? "";
           return (
             <li className="row" key={p.id} style={{ alignItems: "flex-start" }}><Glyph id={p.id} name={p.name} size="s" />

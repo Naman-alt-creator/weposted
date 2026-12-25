@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { hasPlatform, oauthApp, platform } from "@/platforms";
 import { sandboxEnabled } from "@/platforms/sandbox";
@@ -114,7 +114,7 @@ export async function settingChoices(accountId: string, setting: string) {
   const a = await freshAccount(accountId);
   const load = platform(a.platform).choices?.[setting];
   if (!load) throw new AppError("not_found", `${platform(a.platform).name} has no list for "${setting}".`);
-  return a.sandbox ? [] : load(sessionFor(a));
+  return a.sandbox ? [{ id: "example", name: "Example" }] : load(sessionFor(a));
 }
 
 const tokenColumns = (t: Tokens) => ({
@@ -163,9 +163,18 @@ export async function markExpired(a: AccountRow) {
   }
 }
 
+/** Accounts connected in one sign-in, such as several blogs, share its refresh token. They are renewed together. */
+async function sameSignIn(a: AccountRow): Promise<AccountRow[]> {
+  if (!a.refreshToken) return [a];
+  const shared = decrypt(a.refreshToken);
+  const rows = await (await getDb()).select().from(schema.accounts)
+    .where(and(eq(schema.accounts.workspaceId, a.workspaceId), eq(schema.accounts.platform, a.platform), isNotNull(schema.accounts.refreshToken))).orderBy(schema.accounts.id);
+  return rows.filter((r) => r.id === a.id || (r.status !== "disconnected" && decrypt(r.refreshToken!) === shared));
+}
+
 /**
  * Renew an account's access when it is close to ending. Refresh tokens can often be used only once, so a
- * short lease makes sure two workers never refresh the same account together.
+ * short lease makes sure two workers never refresh the same sign-in together.
  */
 export async function freshAccount(id: string): Promise<AccountRow> {
   const db = await getDb();
@@ -186,8 +195,11 @@ export async function freshAccount(id: string): Promise<AccountRow> {
       throw new PlatformError("auth", `Your ${p.name} access has ended. Reconnect the account.`);
     }
     const lease = new Date(Date.now() + 60_000);
+    const together = await sameSignIn(a);
+    if (together.find((x) => x.id === id)?.accessToken !== a.accessToken) continue; // renewed a moment ago
+    const first = together[0]; // holds the lease for all of them
     const [leased] = await db.update(schema.accounts).set({ refreshLock: lease })
-      .where(and(eq(schema.accounts.id, id), eq(schema.accounts.accessToken, a.accessToken), or(isNull(schema.accounts.refreshLock), lt(schema.accounts.refreshLock, new Date())))).returning();
+      .where(and(eq(schema.accounts.id, first.id), eq(schema.accounts.accessToken, first.accessToken!), or(isNull(schema.accounts.refreshLock), lt(schema.accounts.refreshLock, new Date())))).returning();
     if (!leased) {
       if (usable) return a;
       if (i >= 20) throw new PlatformError("temporary", `${p.name} access is still being renewed.`);
@@ -196,10 +208,10 @@ export async function freshAccount(id: string): Promise<AccountRow> {
     }
     try {
       const t = await oauth.refresh({ ...app, meta: a.meta, accessToken: decrypt(a.accessToken), refreshToken: a.refreshToken ? decrypt(a.refreshToken) : undefined });
-      const [done] = await db.update(schema.accounts).set({ ...tokenColumns(t), refreshLock: null, updatedAt: new Date() }).where(eq(schema.accounts.id, id)).returning();
-      return done;
+      const done = await db.update(schema.accounts).set({ ...tokenColumns(t), refreshLock: null, updatedAt: new Date() }).where(inArray(schema.accounts.id, together.map((x) => x.id))).returning();
+      return done.find((x) => x.id === id)!;
     } catch (e) {
-      await db.update(schema.accounts).set({ refreshLock: null }).where(eq(schema.accounts.id, id));
+      await db.update(schema.accounts).set({ refreshLock: null }).where(eq(schema.accounts.id, first.id));
       if (usable) return a; // still works for now; the next sweep tries again
       if (e instanceof PlatformError && (e.kind === "auth" || e.kind === "invalid")) {
         await markExpired(a);

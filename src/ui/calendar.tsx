@@ -36,7 +36,7 @@ const Marks = ({ e }: { e: Entry }) => (
   <span className="glyphs" role="img" aria-label={e.versions.map((v) => v.platformName).join(", ")}>{e.versions.slice(0, 4).map((v) => <Glyph key={v.id} id={v.platform} name={v.platformName} bare />)}{e.versions.length > 4 && <span className="meta">+{e.versions.length - 4}</span>}</span>
 );
 
-export function Calendar({ view, date, today, days, items, timezone, platform, platforms }: { view: View; date: string; today: string; days: string[]; items: Version[]; timezone: string; platform?: string; platforms: { id: string; name: string }[] }) {
+export function Calendar({ view, date, today, days, items, timezone, platform, platforms }: { view: View; date: string; today: string; days: string[]; items: Version[]; timezone: string; platform?: string; platforms: { id: string; name: string; connected?: boolean }[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const { busy, run } = useAction();
@@ -92,7 +92,7 @@ export function Calendar({ view, date, today, days, items, timezone, platform, p
         <Link className="btn icon small" aria-label={`Next ${view}`} href={step(1)}><Icon name="right" size={16} /></Link>
         <Link className="btn small" href={href({ date: today })}>Today</Link></span>}>
         <Menu align="end" label={<>{platforms.find((p) => p.id === platform)?.name ?? "All channels"}<Icon name="down" size={14} /></>}>
-          {[{ id: "", name: "All channels" }, ...platforms].map((p) => <Link key={p.id} className="opt" aria-current={(platform ?? "") === p.id || undefined} href={href({ platform: p.id || undefined })}>{p.id && <Glyph id={p.id} name={p.name} bare />}{p.name}</Link>)}
+          {[{ id: "", name: "All channels" }, ...platforms.filter((p) => p.connected || p.id === platform)].map((p) => <Link key={p.id} className="opt" aria-current={(platform ?? "") === p.id || undefined} href={href({ platform: p.id || undefined })}>{p.id && <Glyph id={p.id} name={p.name} bare />}{p.name}</Link>)}
         </Menu>
         <nav className="seg" aria-label="View">{(["week", "month"] as const).map((v) => <Link key={v} href={href({ view: v })} aria-current={v === view ? "true" : undefined}>{v[0].toUpperCase() + v.slice(1)}</Link>)}</nav>
       </Head>

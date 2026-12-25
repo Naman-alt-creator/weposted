@@ -1,6 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { addSandboxAccount, chooseDestinations, listDestinations, publicAccount, settingChoices, startConnect } from "@/core/accounts";
+import { connectedPlatforms } from "@/core/adapt";
 import { AppError } from "@/core/errors";
 import { getDb, schema } from "@/db";
 import { isConfigured, PLATFORMS } from "@/platforms";
@@ -17,14 +18,17 @@ export const accountOps = [
   op({
     name: "platforms.list", summary: "List supported platforms with their formats, limits, media rules, post settings and how each one is connected.", scope: "read", method: "GET", path: "/platforms",
     input: z.object({}),
-    run: async () => ({
+    run: async (ctx) => {
+      const connected = await connectedPlatforms(ctx.workspaceId);
+      return {
       sandbox: sandboxEnabled(),
       platforms: PLATFORMS.map((p) => ({
-        id: p.id, name: p.name, publishing: p.publishing, maxText: p.maxText, maxHashtags: p.maxHashtags ?? null, formats: p.formats.map((f) => ({ ...f, needsTitle: p.titleRequired?.includes(f.id) ?? false })), mediaRules: p.mediaRules, metrics: p.metrics, tracksFollowers: p.tracksFollowers, firstComment: p.firstComment ?? false,
+        id: p.id, name: p.name, group: p.group ?? "social", connected: connected.includes(p.id), publishing: p.publishing, maxText: p.maxText, maxHashtags: p.maxHashtags ?? null, formats: p.formats.map((f) => ({ ...f, needsTitle: p.titleRequired?.includes(f.id) ?? false })), mediaRules: p.mediaRules, metrics: p.metrics, tracksFollowers: p.tracksFollowers, firstComment: p.firstComment ?? false,
         settings: p.settings ? z.toJSONSchema(p.settings, { io: "input" }) : null, settingsWithChoices: Object.keys(p.choices ?? {}),
         connect: { type: p.connect.type === "oauth" ? "sign_in" : "fields", fields: p.connect.type === "fields" ? p.connect.fields : (p.connect.perServer?.fields ?? []), available: isConfigured(p) },
       })),
-    }),
+      };
+    },
   }),
   op({
     name: "accounts.list", summary: "List connected social accounts and whether any must be reconnected.", scope: "read", method: "GET", path: "/accounts", input: z.object({}),

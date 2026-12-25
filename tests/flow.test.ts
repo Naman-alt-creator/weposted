@@ -5,13 +5,10 @@ import { getDb, schema } from "@/db";
 import { sweepMetrics } from "@/core/analytics";
 import { releaseDue } from "@/core/schedule";
 import { disk } from "@/core/storage";
-import { registerPlatform } from "@/platforms";
-import { substack } from "@/platforms/substack";
 import { serveMedia } from "@/server/media";
 import { asKey, asUser, ok, person, png, skipWaits, upload, work, type Client } from "./helpers";
 
 // Not offered for now, but it keeps the path for platforms where the person publishes working.
-registerPlatform(substack);
 let ana: Awaited<ReturnType<typeof person>>;
 let ben: typeof ana;
 let web: Client;

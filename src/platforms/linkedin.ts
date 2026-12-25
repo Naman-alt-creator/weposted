@@ -1,13 +1,13 @@
 import { PlatformError, StillProcessing } from "@/core/errors";
 import { call, inSeconds, query } from "./http";
 import { countChars } from "./text";
-import type { MetricValues, Platform, PublishContext, PublishMedia } from "./types";
+import type { MetricValues, OAuthSpec, Platform, PublishContext, PublishMedia } from "./types";
 
 const NAME = "LinkedIn";
-const REST = "https://api.linkedin.com/rest";
+export const REST = "https://api.linkedin.com/rest";
 // LinkedIn retires API versions about a year after release: https://learn.microsoft.com/linkedin/marketing/versioning
 const version = () => process.env.LINKEDIN_API_VERSION || "202611";
-const headers = () => ({ "linkedin-version": version(), "x-restli-protocol-version": "2.0.0" });
+export const headers = () => ({ "linkedin-version": version(), "x-restli-protocol-version": "2.0.0" });
 // Post analytics needs a permission LinkedIn grants separately, so it is off unless the app has it.
 const analytics = () => process.env.LINKEDIN_ANALYTICS === "true";
 
@@ -69,7 +69,32 @@ async function waitUntilReady(c: PublishContext, kind: "videos" | "documents", u
   throw new StillProcessing(20_000, kind === "videos" ? "video" : "document");
 }
 
-const author = (c: { externalId: string }) => `urn:li:person:${c.externalId}`;
+/** Pages are stored with their full name, people by their ID alone. */
+const author = (c: { externalId: string }) => (c.externalId.startsWith("urn:") ? c.externalId : `urn:li:person:${c.externalId}`);
+
+/** Signing in is the same for a person and for Pages. Only the permissions and what comes back differ. */
+export const linkedinOAuth = (o: { envPrefix: string; scopes: () => string[]; destinations: OAuthSpec["destinations"] }): OAuthSpec => ({
+  type: "oauth",
+  envPrefix: o.envPrefix,
+  usesRefreshToken: true,
+  refreshBeforeMs: 7 * 86400_000,
+  authorizeUrl: (a) =>
+    query("https://www.linkedin.com/oauth/v2/authorization", { response_type: "code", client_id: a.clientId, redirect_uri: a.redirectUri, state: a.state, scope: o.scopes().join(" ") }),
+  async exchange(a) {
+    const { data } = await call("https://www.linkedin.com/oauth/v2/accessToken", {
+      platform: NAME, form: { grant_type: "authorization_code", code: a.code, client_id: a.clientId, client_secret: a.clientSecret, redirect_uri: a.redirectUri },
+    });
+    return tokens(data);
+  },
+  async refresh(a) {
+    if (!a.refreshToken) throw new PlatformError("auth", "LinkedIn access has ended. Reconnect the account.");
+    const { data } = await call("https://www.linkedin.com/oauth/v2/accessToken", {
+      platform: NAME, form: { grant_type: "refresh_token", refresh_token: a.refreshToken, client_id: a.clientId, client_secret: a.clientSecret },
+    });
+    return tokens(data);
+  },
+  destinations: o.destinations,
+});
 
 export const linkedin: Platform = {
   id: "linkedin",
@@ -95,34 +120,14 @@ Format "document": parts hold the copy for each slide of a PDF carousel (5-10 sl
   },
   tracksFollowers: false,
   publishing: "api",
-  connect: {
-    type: "oauth",
+  connect: linkedinOAuth({
     envPrefix: "LINKEDIN",
-    usesRefreshToken: true,
-    refreshBeforeMs: 7 * 86400_000,
-    authorizeUrl: (a) =>
-      query("https://www.linkedin.com/oauth/v2/authorization", {
-        response_type: "code", client_id: a.clientId, redirect_uri: a.redirectUri, state: a.state,
-        scope: ["openid", "profile", "w_member_social", ...(analytics() ? ["r_member_postAnalytics"] : [])].join(" "),
-      }),
-    async exchange(a) {
-      const { data } = await call("https://www.linkedin.com/oauth/v2/accessToken", {
-        platform: NAME, form: { grant_type: "authorization_code", code: a.code, client_id: a.clientId, client_secret: a.clientSecret, redirect_uri: a.redirectUri },
-      });
-      return tokens(data);
-    },
-    async refresh(a) {
-      if (!a.refreshToken) throw new PlatformError("auth", "LinkedIn access has ended. Reconnect the account.");
-      const { data } = await call("https://www.linkedin.com/oauth/v2/accessToken", {
-        platform: NAME, form: { grant_type: "refresh_token", refresh_token: a.refreshToken, client_id: a.clientId, client_secret: a.clientSecret },
-      });
-      return tokens(data);
-    },
+    scopes: () => ["openid", "profile", "w_member_social", ...(analytics() ? ["r_member_postAnalytics"] : [])],
     async destinations(token) {
       const { data } = await call<{ sub: string; name?: string; picture?: string }>("https://api.linkedin.com/v2/userinfo", { platform: NAME, token });
       return [{ externalId: data.sub, handle: data.name ?? "LinkedIn member", name: data.name ?? "", avatar: data.picture }];
     },
-  },
+  }),
   async publish(c) {
     let content: unknown;
     const [first] = c.media;

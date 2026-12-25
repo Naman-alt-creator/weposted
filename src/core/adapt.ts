@@ -1,7 +1,8 @@
-import { and, eq, ne } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { adapt, eachLimited } from "@/ai/writer";
 import { getDb, schema } from "@/db";
 import { formatOf, hasPlatform, platform } from "@/platforms";
+import type { MediaKind } from "@/platforms/types";
 import { defaultAccount } from "./accounts";
 import { AppError } from "./errors";
 import { loadMedia } from "./media";
@@ -16,6 +17,21 @@ export async function pickAccount(workspaceId: string, platformId: string, accou
   if (!a) throw new AppError("not_found", "Account not found.");
   if (a.platform !== platformId) throw new AppError("invalid", `That account is on ${platform(a.platform).name}, not ${platform(platformId).name}.`);
   return a.id;
+}
+
+/** What was chosen for the last post on this account, such as its board or category. Some choices must be made anew each time. */
+export async function usualSettings(workspaceId: string, platformId: string, accountId: string | null): Promise<Record<string, unknown>> {
+  const p = platform(platformId);
+  if (!p.settings || !accountId) return {};
+  const [last] = await (await getDb()).select({ settings: v.settings }).from(v)
+    .where(and(eq(v.workspaceId, workspaceId), eq(v.accountId, accountId), ne(sql`${v.settings}::text`, "{}"))).orderBy(desc(v.updatedAt)).limit(1);
+  return Object.fromEntries(Object.entries(last?.settings ?? {}).filter(([key]) => !p.askEachTime?.includes(key)));
+}
+
+/** The post's files that this format can carry, in their order. */
+export function filesFor(platformId: string, format: string, media: { id: string; kind: MediaKind }[]) {
+  const { kinds, max } = formatOf(platform(platformId), format).media;
+  return media.filter((m) => kinds.includes(m.kind)).slice(0, max).map((m) => m.id);
 }
 
 /** The platforms with a connected account. */
@@ -51,14 +67,15 @@ export async function adaptPost(workspaceId: string, i: { id: string; platforms?
   });
   const results = await eachLimited(work, 5, async ({ p, replace }) => {
     const a = await adapt(brand, { platform: p, original: post, media, instruction: i.instruction });
-    const values = { format: a.format, content: a.content, written: a.content, learnedAt: null, notes: a.notes, mediaIds: post.mediaIds.slice(0, formatOf(platform(p), a.format).media.max), sourceHash: sourceHash(post), edited: false, updatedAt: new Date() };
+    const values = { format: a.format, content: a.content, written: a.content, learnedAt: null, notes: a.notes, mediaIds: filesFor(p, a.format, media), sourceHash: sourceHash(post), edited: false, updatedAt: new Date() };
     if (replace) {
       // Only replace the draft that was there when we started, in case the person edited it meanwhile.
       const [row] = await db.update(v).set(values).where(and(eq(v.id, replace.id), eq(v.status, "draft"), i.overwrite ? undefined : eq(v.edited, false))).returning();
       if (!row) throw new AppError("conflict", "This version changed while it was being written, so your changes were kept.");
       return row;
     }
-    const [row] = await db.insert(v).values({ ...values, workspaceId, postId: post.id, platform: p, accountId: await pickAccount(workspaceId, p) }).returning();
+    const accountId = await pickAccount(workspaceId, p);
+    const [row] = await db.insert(v).values({ ...values, workspaceId, postId: post.id, platform: p, accountId, settings: await usualSettings(workspaceId, p, accountId) }).returning();
     return row;
   });
   const failed = results.flatMap((r, n) => {

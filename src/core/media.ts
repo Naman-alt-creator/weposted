@@ -129,11 +129,13 @@ export const hasPublicUrl = () => {
   return u.protocol === "https:" && !/^(localhost|127\.|10\.|192\.168\.|\[)/.test(u.hostname) && !/\.(local|test|localhost)$/.test(u.hostname);
 };
 
+const ENDINGS: Record<string, string> = { ...Object.fromEntries(Object.entries(IMAGE).map(([end, mime]) => [mime, end === "jpeg" ? "jpg" : end])), "video/mp4": "mp4", "video/quicktime": "mov", "application/pdf": "pdf" };
 /** A link that works without signing in, for a limited time and only for this file. */
-export function signedMediaUrl(id: string, opts: { jpeg?: boolean; hours?: number } = {}): string {
+export function signedMediaUrl(id: string, opts: { jpeg?: boolean; hours?: number; mime?: string } = {}): string {
   const exp = Math.floor(Date.now() / 1000) + (opts.hours ?? 24) * 3600;
   const as = opts.jpeg ? "jpeg" : "file";
-  return `${baseUrl()}/api/media/${id}?${new URLSearchParams({ exp: String(exp), as, sig: sign(`${id}.${exp}.${as}`) })}`;
+  const ending = opts.jpeg ? "jpg" : ENDINGS[opts.mime ?? ""];
+  return `${baseUrl()}/api/media/${id}${ending ? `.${ending}` : ""}?${new URLSearchParams({ exp: String(exp), as, sig: sign(`${id}.${exp}.${as}`) })}`;
 }
 export const checkMediaUrl = (id: string, exp: string, as: string, sig: string) =>
   Number(exp) > Date.now() / 1000 && verifySignature(`${id}.${exp}.${as}`, sig);
@@ -141,5 +143,5 @@ export const checkMediaUrl = (id: string, exp: string, as: string, sig: string) 
 export const publishable = (row: MediaRow): PublishMedia => ({
   id: row.id, name: row.name, alt: row.alt, kind: row.kind, mime: row.mime, bytes: row.bytes, width: row.width, height: row.height, durationMs: row.durationMs,
   read: (o) => readMedia(row, o),
-  publicUrl: (o) => signedMediaUrl(row.id, o),
+  publicUrl: (o) => signedMediaUrl(row.id, { ...o, mime: row.mime }),
 });

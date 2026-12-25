@@ -27,6 +27,7 @@ async function send(to: Target, event: "ping" | "post.published", id: string, da
 export const webhook: Platform = {
   id: "webhook",
   name: NAME,
+  group: "other",
   maxText: 5000,
   measure: countChars,
   formats: [{ id: "post", name: "Post", body: "single", media: { min: 0, max: 10, kinds: ["image", "video", "document"] } }],

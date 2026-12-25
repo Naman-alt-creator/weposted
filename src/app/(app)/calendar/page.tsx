@@ -18,5 +18,5 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const days: string[] = [];
   for (let d = first; d < end; d = addDays(d, 1)) days.push(d);
   const { items } = await load<{ items: Version[] }>("calendar.list", { from: `${first}T00:00`, to: `${end}T00:00`, platform });
-  return <Calendar view={view} date={date} today={today} days={days} items={items.filter((v) => dayKey((v.publishedAt ?? v.scheduledAt)!, timezone) < end)} timezone={timezone} platform={platform} platforms={platforms.map(({ id, name }) => ({ id, name }))} />;
+  return <Calendar view={view} date={date} today={today} days={days} items={items.filter((v) => dayKey((v.publishedAt ?? v.scheduledAt)!, timezone) < end)} timezone={timezone} platform={platform} platforms={platforms.map(({ id, name, connected }) => ({ id, name, connected }))} />;
 }

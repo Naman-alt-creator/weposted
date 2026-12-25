@@ -94,6 +94,7 @@ function SetForm({ set, platforms, workspace, onClose, onSaved }: { set: Posting
   const [signature, setSignature] = useState(set?.signature ?? "");
   const { busy, run } = useAction();
   const router = useRouter();
+  const offered = platforms.filter((p) => p.connected || set?.platforms.includes(p.id));
   const replies = platforms.filter((p) => p.firstComment && picked.includes(p.id));
   const save = () => run("save", async () => {
     const timing = mode === "at" ? { mode, time, ...(weekday ? { weekday: Number(weekday) } : {}) } : { mode };
@@ -105,7 +106,7 @@ function SetForm({ set, platforms, workspace, onClose, onSaved }: { set: Posting
     <Dialog title={set ? "Edit Posting Set" : "New Posting Set"} onClose={onClose}>
       <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); save(); }}>
         <div className="field"><label htmlFor="s-name">Name</label><input id="s-name" autoFocus maxLength={80} value={name} placeholder="Launch day" onChange={(e) => setName(e.target.value)} /></div>
-        <div className="field"><span className="label">Channels</span><div className="chips">{platforms.map((p) => <label className="chan" key={p.id}><input type="checkbox" checked={picked.includes(p.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, p.id] : picked.filter((x) => x !== p.id))} /><Glyph id={p.id} name={p.name} bare />{p.name}</label>)}</div></div>
+        <div className="field"><span className="label">Channels</span><div className="chips">{!offered.length && <span className="muted">Connect a channel first, then choose it here.</span>}{offered.map((p) => <label className="chan" key={p.id}><input type="checkbox" checked={picked.includes(p.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, p.id] : picked.filter((x) => x !== p.id))} /><Glyph id={p.id} name={p.name} bare />{p.name}</label>)}</div></div>
         <div className="field"><span className="label">Timing</span><div className="seg" role="group" aria-label="Timing" style={{ justifySelf: "start" }}>{([["queue", "Next queue time"], ["at", "Set a time"], ["now", "Now"]] as const).map(([id, text]) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}>{text}</button>)}</div>
           {mode === "at" && <div className="pair"><select aria-label="Day" value={weekday} onChange={(e) => setWeekday(e.target.value)}><option value="">Next day</option>{WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select><input type="time" aria-label="Time" required value={time} onChange={(e) => setTime(e.target.value)} /></div>}
           <span className="help">You still confirm the time before anything is scheduled.</span></div>

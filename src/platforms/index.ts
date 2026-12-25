@@ -1,14 +1,43 @@
 import { AppError } from "@/core/errors";
+import { beehiiv } from "./beehiiv";
 import { bluesky } from "./bluesky";
+import { devto } from "./devto";
+import { discord } from "./discord";
+import { dribbble } from "./dribbble";
+import { facebook } from "./facebook";
+import { ghost } from "./ghost";
+import { github } from "./github";
+import { googlebusiness } from "./googlebusiness";
+import { hashnode } from "./hashnode";
+import { instagram } from "./instagram";
+import { lemmy } from "./lemmy";
 import { linkedin } from "./linkedin";
+import { linkedinpages } from "./linkedinpages";
 import { mastodon } from "./mastodon";
+import { medium } from "./medium";
+import { nostr } from "./nostr";
+import { pinterest } from "./pinterest";
+import { producthunt } from "./producthunt";
+import { reddit } from "./reddit";
+import { slack } from "./slack";
+import { substack } from "./substack";
+import { telegram } from "./telegram";
 import { threads } from "./threads";
-import type { OAuthApp, Platform } from "./types";
+import { tiktok } from "./tiktok";
+import { tumblr } from "./tumblr";
 import { webhook } from "./webhook";
+import { wordpress } from "./wordpress";
 import { x } from "./x";
+import { youtube } from "./youtube";
+import type { OAuthApp, Platform } from "./types";
 
-/** Every supported platform, in display order. Adding one here is all the wiring it needs. (`instagram.ts` and `substack.ts` are written but not offered for now.) */
-export const PLATFORMS: Platform[] = [linkedin, x, threads, bluesky, mastodon, webhook];
+/** Every supported platform, in display order. Adding one here is all the wiring it needs. */
+export const PLATFORMS: Platform[] = [
+  linkedin, x, threads, bluesky, mastodon, linkedinpages, instagram, facebook, tiktok, youtube, pinterest, tumblr, nostr, dribbble, googlebusiness,
+  devto, hashnode, medium, ghost, wordpress, substack, beehiiv,
+  reddit, lemmy, producthunt, github, discord, slack, telegram,
+  webhook,
+];
 const byId = new Map(PLATFORMS.map((p) => [p.id, p]));
 
 /** Add a platform at startup, for private adapters and tests. */

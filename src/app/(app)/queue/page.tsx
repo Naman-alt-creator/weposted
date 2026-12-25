@@ -31,7 +31,7 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
     <>
       <Head title="Queue">
         <Menu align="end" label={<>{channel?.name ?? "All channels"}<Icon name="down" size={14} /></>}>
-          {[{ id: "", name: "All channels" }, ...platforms].map((p) => <Link key={p.id} className="opt" aria-current={(channel?.id ?? "") === p.id || undefined} href={href({ platform: p.id })}>{p.id && <Glyph id={p.id} name={p.name} bare />}{p.name}</Link>)}
+          {[{ id: "", name: "All channels" }, ...platforms.filter((p) => p.connected || p.id === channel?.id)].map((p) => <Link key={p.id} className="opt" aria-current={(channel?.id ?? "") === p.id || undefined} href={href({ platform: p.id })}>{p.id && <Glyph id={p.id} name={p.name} bare />}{p.name}</Link>)}
         </Menu>
         <Link className="btn" href="/settings/workspace">Queue times</Link>
       </Head>

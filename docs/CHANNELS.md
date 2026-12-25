@@ -1,58 +1,58 @@
-# Channel plan
+# Channels
 
-Which channels WePosted has, and which come next. To build one, start with [Adding a platform](ADDING_A_PLATFORM.md).
+WePosted has 30 channels. LinkedIn is the only one that has published a real post so far. **Every channel marked "test servers" was written from the platform's documentation and tested against a pretend server, never with a real account.** If you use one, tell us what happened in an issue.
 
-The notes on channels that aren't built yet are a starting point, **not checked against each platform's current rules**. Read the official documentation first: some restrict publishing or don't offer it.
+To add another, see [Adding a platform](ADDING_A_PLATFORM.md). For an app that isn't here, a [webhook](WEBHOOK.md) can send it your posts through Zapier, Make or n8n.
 
-## Wave 1: ready
+## Works with a key or an address
 
-| Channel | Connects with | Needs an app of your own |
-|---|---|---|
-| LinkedIn (personal profile) | Sign-in | Yes |
-| X | Sign-in | Yes, and X charges per use |
-| Threads | Sign-in | Yes, with Meta's review for public use |
-| Bluesky | App password | No |
-| Mastodon, any server | Sign-in on that server | No |
-| [Webhook](WEBHOOK.md) | Address, with an optional signing secret | No |
+Nothing to set up on the server.
 
-Until a channel below is built, a webhook can reach it through Zapier, Make or n8n.
+| Channel | What the person gives | Good to know | Tried with |
+|---|---|---|---|
+| Bluesky | App password | | Test servers |
+| Mastodon, any server | Sign-in on that server | | Test servers |
+| [Webhook](WEBHOOK.md) | Address, with an optional signing secret | | Test servers |
+| Dev.to | API key | Up to 4 tags | Test servers |
+| Hashnode | Access token | Publishing from other apps needs the blog's Pro plan | Test servers |
+| Ghost | API URL and Admin API key | Posts go on the site and are not emailed | Test servers |
+| WordPress | Site address, username, application password | The site must use https | Test servers |
+| Beehiiv | API key | Needs a paid plan with the posts API. Goes on the web only, unless the person chooses email for that post | Test servers |
+| Lemmy, any server | Username and password, used once and not kept | The person chooses a community for each post | Test servers |
+| Discord | Webhook URL | Can't ping anyone | Test servers |
+| Slack | Incoming webhook URL | Connecting posts one short test message | Test servers |
+| Telegram | Bot token and the channel's name | The bot must be an administrator there. Files up to 50 MB | Test servers |
+| GitHub Discussions | Access token and repository | Discussions must be switched on | Test servers |
+| Nostr | A `bunker://` link from a signer app | WePosted never sees the private key. The signer must be online when a post goes out. Needs Node.js 22 | Test servers |
 
-## Wave 2: open for contributions
+## Needs an app of your own
 
-Free to use, with a key or token and no long review. Each is one file and one test. **Hashnode, Dev.to, Ghost and Lemmy are good first contributions.**
+Whoever runs the server registers an app with the network, adds the redirect address `{WEPOSTED_URL}/api/connect/{id}/callback` and puts its ID and secret in `.env`. Until then the channel shows as not set up yet.
 
-| Channel | Connects with | What a post there needs |
-|---|---|---|
-| **Dev.to** | API key | Title, tags, the original's address |
-| **Hashnode** | Personal access token, GraphQL | Title, tags, which publication |
-| **Ghost** | Admin API key, signed as a JWT | Title, and the site's own address |
-| **Lemmy** | Login on the person's server | Title, and a community setting with live choices |
-| Discord | Webhook address or bot token | A channel |
-| Telegram | Bot token | A chat or channel |
-| Slack | Webhook address or sign-in | A channel |
-| WordPress | Application password | Title, categories, and the site's own address |
-| Medium | Integration token | Title. Check first whether Medium still gives out new tokens |
-| Reddit | Sign-in | Subreddit, flair and title. Each community has its own rules, so consider `assisted` |
-| Nostr | Private key, or NIP-07 in the browser | Signing every post. A private key can't be replaced if it leaks, so prefer NIP-07 |
+| Channel | `id` and `.env` prefix | What the network asks for | Tried with |
+|---|---|---|---|
+| LinkedIn profile | `linkedin`, `LINKEDIN_` | Two products added to the app | A real account |
+| X | `x`, `X_` | Prepaid credit: X charges per use | Connected, not posted |
+| Threads | `threads`, `THREADS_` | Meta's review for public use | Test servers |
+| LinkedIn Pages | `linkedinpages`, `LINKEDIN_PAGES_` | A second app, approved for the Community Management API | Test servers |
+| Instagram | `instagram`, `INSTAGRAM_` | A professional account, and Meta's review for public use | Test servers |
+| Facebook Pages | `facebook`, `FACEBOOK_` | Meta's review for public use. Personal profiles can't be used | Test servers |
+| TikTok | `tiktok`, `TIKTOK_` | An audit. Until then posts are visible only to the person. Photo posts need your domain verified | Test servers |
+| YouTube Shorts | `youtube`, `YOUTUBE_` | Google's verification. Until then uploads may stay private | Test servers |
+| Google Business Profile | `googlebusiness`, `GOOGLE_BUSINESS_` | Google's approval for its Business Profile APIs | Test servers |
+| Pinterest | `pinterest`, `PINTEREST_` | Pinterest's approval before Pins are public | Test servers |
+| Tumblr | `tumblr`, `TUMBLR_` | A registered app | Test servers |
+| Dribbble | `dribbble`, `DRIBBBLE_` | A registered app, and an account that may upload shots | Test servers |
 
-## Wave 3: later
+`TIKTOK_ANALYTICS=true` asks for TikTok's numbers too. Set it only if your app was granted `user.info.stats` and `video.list`. TikTok's rules were read from a public copy of its documentation, so check them again before you apply. Its audit also looks at the posting screen, for example for a sentence about music rights, which WePosted doesn't show yet.
 
-These need the platform's approval, regular upkeep, or both.
+## You paste it
 
-| Channel | Connects with | Watch out for |
-|---|---|---|
-| LinkedIn company pages | Sign-in, Community Management API | Needs LinkedIn's approval |
-| Instagram | Sign-in | Written in `src/platforms/instagram.ts`, not offered yet. Needs Meta's review |
-| Facebook Pages | Sign-in | Needs Meta's review. Several places per sign-in |
-| YouTube Shorts | Sign-in | Google's verification, daily quota, large uploads |
-| TikTok | Sign-in | An audit before posts can be public |
-| Pinterest | Sign-in | Board setting with live choices |
-| Google Business Profile | Sign-in | Needs Google's approval. Several places per sign-in |
-| Substack | Nothing | Written in `src/platforms/substack.ts`, not offered yet. It has no publishing API, so the person pastes the text. WePosted won't automate it with someone's cookies |
-| Beehiiv | API key | API access may need a paid plan |
-| Tumblr | Sign-in | |
-| Dribbble | Sign-in | |
-| Product Hunt | Sign-in, GraphQL | Check first what apps may post |
-| GitHub Discussions | GitHub app or fine-grained token | Repository and category settings |
+These have no way for apps to publish, or a site's rules make it a bad idea. WePosted writes the post, reminds the person at the chosen time and opens the right page. It won't automate them with someone's cookies.
 
-`instagram.ts` and `substack.ts` stay tested. Adding either to the list in `src/platforms/index.ts` offers it again.
+| Channel | Why |
+|---|---|
+| Medium | It no longer gives out new keys |
+| Reddit | It approves apps one by one, and every community has its own rules |
+| Product Hunt | Launches can't be submitted by apps |
+| Substack | It has no publishing API |

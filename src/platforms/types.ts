@@ -1,6 +1,8 @@
 import type { z } from "zod";
 import type { VersionContent } from "@/db/schema";
 
+/** Where a platform sits in the list of channels. */
+export type Group = "social" | "blog" | "community" | "other";
 export type MediaKind = "image" | "video" | "document";
 export type MediaInfo = { kind: MediaKind; mime: string; bytes: number; width: number | null; height: number | null; durationMs: number | null };
 
@@ -75,7 +77,7 @@ export type PublishMedia = MediaInfo & {
   /** File bytes. Images can be converted to JPEG and shrunk under a size limit. */
   read(opts?: { jpeg?: boolean; maxBytes?: number }): Promise<{ data: Buffer; mime: string }>;
   /** A signed link the platform can download from. Needs a public WEPOSTED_URL. */
-  publicUrl(opts?: { jpeg?: boolean }): string;
+  publicUrl(opts?: { jpeg?: boolean; hours?: number }): string;
 };
 
 export type Session = { externalId: string; handle: string; token: string; meta: Meta };
@@ -93,6 +95,8 @@ export type PublishContext = Session & {
   step<T>(key: string, run: () => Promise<T>): Promise<T>;
   /** Like step, for a request that makes something public. If its outcome is unknown it is never repeated. */
   commit<T>(key: string, run: () => Promise<T>): Promise<T>;
+  /** The platform says a committed request never went live, so trying again may repeat it. */
+  forget(key: string): Promise<void>;
 };
 export type Published = { externalId: string; url?: string };
 
@@ -103,12 +107,15 @@ export type Published = { externalId: string; url?: string };
 export type Platform = {
   id: string;
   name: string;
+  /** Default: social. */
+  group?: Group;
   maxText: number; // per post, measured with `measure`
   measure(text: string): number;
   maxHashtags?: number;
   maxMentions?: number;
   maxLinks?: number;
   titleRequired?: string[]; // formats that need content.title
+  maxTitle?: number;
   formats: Format[]; // the first is the default
   mediaRules: MediaRules;
   /** The platform downloads media from us, so WEPOSTED_URL must be reachable from the internet. */
@@ -124,7 +131,9 @@ export type Platform = {
   settings?: z.ZodObject;
   /** Live choices for a setting, such as the account's Pinterest boards. Keyed by setting name. */
   choices?: Record<string, (s: Session) => Promise<Choice[]>>;
-  composeUrl?(account: { externalId: string }): string;
+  /** Settings the person must choose for every post. The others start as they were on the last post. */
+  askEachTime?: string[];
+  composeUrl?(account: { externalId: string }, format: string): string;
   /** publish() can add ctx.firstComment as a reply. Leave out where the platform gives apps no way to comment. */
   firstComment?: boolean;
   publish?(ctx: PublishContext): Promise<Published>;

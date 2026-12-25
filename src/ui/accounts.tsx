@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { Confirm, Dialog, useAction, useToast } from "./feedback";
 import { plural } from "./format";
@@ -51,26 +51,43 @@ function useConnect(setup = false) {
   return { start, dialog, busy, run };
 }
 
-/** The channel list during setup. */
-export function Connect({ accounts, platforms, sandbox }: { accounts: Account[] } & Platforms) {
-  const { start, dialog, busy, run } = useConnect(true);
+const GROUPS = [["social", "Social networks"], ["blog", "Blogs and newsletters"], ["community", "Communities and chat"], ["other", "Anything else"]] as const;
+const how = (p: PlatformInfo) => (p.publishing === "assisted" ? "You paste it" : p.connect.type === "sign_in" ? "Sign in" : "Key or address");
+
+/** Every channel WePosted knows, by kind. The ones this server can't offer yet are kept apart and closed. */
+function ChannelList({ accounts, platforms, sandbox, busy, start, run, search }: { accounts: Account[]; busy: string | null; search?: React.Ref<HTMLInputElement> } & Platforms & Pick<ReturnType<typeof useConnect>, "start" | "run">) {
+  const [find, setFind] = useState("");
   const router = useRouter();
+  const wanted = find.trim().toLowerCase();
+  const found = platforms.filter((p) => p.name.toLowerCase().includes(wanted));
+  const ready = found.filter((p) => p.connect.available), later = found.filter((p) => !p.connect.available);
+  const test = (p: PlatformInfo) => sandbox && <button type="button" className="btn ghost small" disabled={!!busy} onClick={() => run(`s-${p.id}`, async () => { await api("POST", "/accounts/sandbox", { platform: p.id }); router.refresh(); })}>Test</button>;
   return (
-    <div className="card flush">
-      {platforms.map((p) => {
-        const mine = accounts.filter((a) => a.platform === p.id);
-        return (
-          <div className="pick-row" key={p.id}><Glyph id={p.id} name={p.name} size="l" />
-            <span className="grow"><b style={{ fontWeight: 500 }}>{p.name}</b><br /><span className="meta">{mine.length ? mine.map((a) => a.handle).join(", ") : p.publishing === "assisted" ? "We prepare it, you paste it. It doesn't let apps publish." : p.connect.available ? p.formats.slice(0, 3).map((f) => f.name).join(", ") : "Not set up on this server yet"}</span></span>
-            {mine.length ? <span className="ok state">✓ Connected</span> : <>
-              {sandbox && <button type="button" className="btn ghost small" disabled={!!busy} onClick={() => run(`s-${p.id}`, async () => { await api("POST", "/accounts/sandbox", { platform: p.id }); router.refresh(); })}>Test account</button>}
-              {p.connect.available && <button type="button" className="btn small" disabled={!!busy} onClick={() => start(p)}>{busy === p.id ? "Opening…" : "Connect"}</button>}</>}
-          </div>
+    <div className="section" style={{ gap: 20 }}>
+      <input ref={search} type="search" aria-label="Find a channel" placeholder="Find a channel" value={find} onChange={(e) => setFind(e.target.value)} />
+      {GROUPS.map(([id, label]) => {
+        const list = ready.filter((p) => p.group === id);
+        return list.length > 0 && (
+          <section className="section" style={{ gap: 8 }} key={id}><h3>{label}</h3>
+            <ul className="channels">{list.map((p) => {
+              const mine = accounts.filter((a) => a.platform === p.id);
+              return <li key={p.id}><Glyph id={p.id} name={p.name} size="l" /><span className="grow"><span className="name">{p.name}</span><span className={mine.length ? "meta ok" : "meta"}>{mine.length ? "✓ Connected" : how(p)}</span></span>
+                {test(p)}<button type="button" className="btn small" aria-label={`${mine.length ? "Add another" : "Connect"} ${p.name}`} disabled={!!busy} onClick={() => start(p)}>{busy === p.id ? "Opening…" : mine.length ? "Add" : "Connect"}</button></li>;
+            })}</ul></section>
         );
       })}
-      {dialog}
+      {!found.length && <p className="muted">No channel matches &quot;{find.trim()}&quot;. A webhook can send your posts to any other app.</p>}
+      {later.length > 0 && <details open={Boolean(wanted) || undefined} className="later"><summary>{plural(later.length, "channel")} not set up yet</summary>
+        <p className="meta">These networks want whoever runs WePosted to register an app with them first, and some review it. Until then nobody can connect here.</p>
+        <ul className="channels">{later.map((p) => <li key={p.id}><Glyph id={p.id} name={p.name} size="l" /><span className="grow name">{p.name}</span>{test(p)}</li>)}</ul></details>}
     </div>
   );
+}
+
+/** The channel list during setup. */
+export function Connect({ accounts, platforms, sandbox }: { accounts: Account[] } & Platforms) {
+  const { dialog, ...connect } = useConnect(true);
+  return <><ChannelList {...{ accounts, platforms, sandbox }} {...connect} />{dialog}</>;
 }
 
 export function Accounts({ accounts, platforms, sandbox, returning, children }: { accounts: Account[]; returning: boolean; children?: React.ReactNode } & Platforms) {
@@ -79,17 +96,13 @@ export function Accounts({ accounts, platforms, sandbox, returning, children }: 
   const router = useRouter();
   useEffect(() => { if (returning && inSetup()) { setSetup(false); router.replace("/onboarding?step=channels"); } }, [returning, router]);
   const info = (id: string) => platforms.find((p) => p.id === id);
-  const add = platforms.map((p) => (
-    <button key={p.id} type="button" className="btn" disabled={!!busy || !p.connect.available} title={p.connect.available ? undefined : "Not set up on this server yet"} onClick={() => start(p)}><Glyph id={p.id} name={p.name} bare />{busy === p.id ? "Opening…" : p.name}</button>
-  ));
+  const search = useRef<HTMLInputElement>(null);
   const ending = accounts.filter((a) => a.status === "expired" || (a.endsAt && daysLeft(a.endsAt) <= 7));
 
   return (
     <>
       <Head title="Channels" meta={`${accounts.length} connected`}>
-        <Menu align="end" className="btn primary" label={<><Icon name="plus" size={16} />Connect channel</>}>
-          {platforms.map((p) => <button key={p.id} type="button" className="opt" disabled={!!busy || !p.connect.available} onClick={() => start(p)}><Glyph id={p.id} name={p.name} bare /><span className="grow">{p.name}</span>{!p.connect.available && <span className="meta">Not set up yet</span>}</button>)}
-        </Menu>
+        <button type="button" className="btn primary" onClick={() => search.current?.focus()}><Icon name="plus" size={16} />Connect channel</button>
       </Head>
       <div className="page mid">
         {children}
@@ -119,9 +132,8 @@ export function Accounts({ accounts, platforms, sandbox, returning, children }: 
           </table></div>
         ) : <div className="empty"><b>No channels yet</b><p>Connect the accounts you post from. You can write without them, but WePosted needs one before it can publish.</p></div>}
         <p className="meta">What each channel supports depends on its own rules for apps.{platforms.some((p) => p.publishing === "assisted") && " Where WePosted can't publish for you, it reminds you with the text ready to paste."}</p>
-        <section className="section"><h2>{accounts.length ? "Add another account" : "Connect an account"}</h2><div className="chips">{add}</div>
-          {platforms.some((p) => !p.connect.available) && <p className="meta">Greyed out channels aren&apos;t set up on this server yet.</p>}
-          {sandbox && <div className="actions"><span className="meta">Test accounts:</span>{platforms.map((p) => <button key={p.id} type="button" className="btn ghost small" disabled={!!busy} onClick={() => run(`s-${p.id}`, async () => { await api("POST", "/accounts/sandbox", { platform: p.id }); router.refresh(); })}>{p.name}</button>)}</div>}
+        <section className="section"><h2>{accounts.length ? "Add a channel" : "Connect a channel"}</h2>
+          <ChannelList {...{ accounts, platforms, sandbox, busy, start, run, search }} />
         </section>
       </div>
       {leaving && <Confirm title={`Disconnect ${leaving.handle}?`} body={`WePosted deletes its access to this ${info(leaving.platform)?.name} account. Posts scheduled for it go back to drafts. Anything already published stays up.`} confirm="Disconnect" onClose={() => setLeaving(null)} action={async () => { await api("DELETE", `/accounts/${leaving.id}`); router.refresh(); }} />}

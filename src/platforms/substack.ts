@@ -8,6 +8,7 @@ import type { Platform } from "./types";
 export const substack: Platform = {
   id: "substack",
   name: "Substack",
+  group: "blog",
   maxText: 100_000,
   measure: countChars,
   formats: [

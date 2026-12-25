@@ -84,7 +84,7 @@ export async function present(workspaceId: string, rows: VersionRow[]) {
       settings: v.settings, firstComment: c.comment, lengths: c.counts, issues, ready: !blocked(issues),
       edited: v.edited, outdated: Boolean(post && v.sourceHash && v.sourceHash !== sourceHash(post)),
       status: v.status, scheduledAt: v.scheduledAt, publishedAt: v.publishedAt, url: v.externalUrl,
-      composeUrl: v.status === "needs_action" && c.account && p.composeUrl ? p.composeUrl(c.account) : null,
+      composeUrl: v.status === "needs_action" && c.account && p.composeUrl ? p.composeUrl(c.account, v.format) : null,
       error: v.errorMessage ? { code: v.errorCode, message: v.errorMessage } : null,
       createdAt: v.createdAt, updatedAt: v.updatedAt,
     };

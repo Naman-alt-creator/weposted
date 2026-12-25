@@ -4,11 +4,8 @@ import sharp from "sharp";
 import { voice } from "@/ai/writer";
 import { getDb, schema } from "@/db";
 import { getBrand } from "@/core/versions";
-import { registerPlatform } from "@/platforms";
-import { instagram } from "@/platforms/instagram";
 import { asKey, ok, person, png, upload, type Client } from "./helpers";
 
-registerPlatform(instagram); // written, but not offered for now
 let ana: Awaited<ReturnType<typeof person>>;
 let ben: typeof ana;
 let web: Client;

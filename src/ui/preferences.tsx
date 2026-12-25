@@ -38,7 +38,7 @@ export function WorkspaceForm({ workspace }: { workspace: Workspace }) {
 
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 /** The weekly times that "next queue time" picks from. Each change saves at once. */
-export function QueueForm({ slots, platforms }: { slots: Slot[]; platforms: { id: string; name: string }[] }) {
+export function QueueForm({ slots, platforms }: { slots: Slot[]; platforms: { id: string; name: string; connected: boolean }[] }) {
   const [list, setList] = useState(slots);
   const [day, setDay] = useState("1");
   const [time, setTime] = useState("09:00");
@@ -66,7 +66,7 @@ export function QueueForm({ slots, platforms }: { slots: Slot[]; platforms: { id
       <form className="actions" onSubmit={(e) => { e.preventDefault(); save([...list, ...days.map((weekday) => ({ weekday, time, platform: platform || null }))]); }}>
         <select aria-label="Day" value={day} onChange={(e) => setDay(e.target.value)}><option value="weekdays">Weekdays</option><option value="all">Every day</option>{WEEK.map((d) => <option key={d} value={d}>{WEEKDAYS[d]}</option>)}</select>
         <input aria-label="Time" type="time" required value={time} onChange={(e) => setTime(e.target.value)} />
-        <select aria-label="Channel" value={platform} onChange={(e) => setPlatform(e.target.value)}><option value="">All channels</option>{platforms.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+        <select aria-label="Channel" value={platform} onChange={(e) => setPlatform(e.target.value)}><option value="">All channels</option>{platforms.filter((p) => p.connected).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
         <button className="btn" disabled={!!busy}>Add time</button>
       </form>
     </div>

@@ -95,6 +95,11 @@ input[type=checkbox], input[type=radio] { width: 14px; height: 14px; margin: 0; 
 .glyph img { width: 62%; height: 62%; object-fit: contain; }
 .glyph.s { width: 20px; height: 20px; } .glyph.l { width: 36px; height: 36px; border-radius: 8px; font-size: var(--t-small); }
 .glyph.bare { border: 0; background: none; width: 16px; height: 16px; } .glyph.bare img { width: 100%; height: 100%; }
+/* A list of channels in as many columns as fit. */
+.channels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 8px; }
+.channels li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.channels .grow { display: grid; min-width: 0; } .channels .name { font-weight: 500; } .channels .ok { color: var(--ok); }
+.later summary { cursor: pointer; font-weight: 500; } .later > p, .later > ul { margin-top: 12px; }
 .glyphs { display: inline-flex; gap: 4px; flex-wrap: wrap; } .entry .top { flex-wrap: wrap; } .entry .glyphs { flex-wrap: nowrap; }
 .tile-mark { width: 24px; height: 24px; flex: none; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-size: var(--t-meta); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
 .tile-mark.face { background: var(--placeholder); color: var(--text-2); }
@@ -124,10 +129,10 @@ input[type=checkbox], input[type=radio] { width: 14px; height: 14px; margin: 0; 
 .between { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; }
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); font-size: var(--t-small); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.tabs { position: relative; display: flex; gap: 4px; border-bottom: 1px solid var(--border); font-size: var(--t-small); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .tabs a, .tabs button { flex: none; display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 10px; color: var(--muted); cursor: pointer; transition: color 150ms ease; }
-/* Five channels fit without cutting off the last one. */
-.compose .tabs { gap: 0; } .compose .tabs button { padding-inline: 6px; }
+/* Every channel stays in sight, on more lines if it must. */
+.compose .tabs { gap: 0; flex-wrap: wrap; } .compose .tabs button { padding-inline: 6px; }
 .tabs :focus-visible { outline-offset: -2px; }
 .tabs [aria-current], .tabs [aria-selected=true] { color: var(--text); font-weight: 500; border-bottom-color: var(--accent); }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; padding: 2px; gap: 2px; }
@@ -295,6 +300,7 @@ th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .door main.wide { max-width: 920px; }
 .door h1 { font-size: var(--t-display); line-height: 1.25; letter-spacing: -.02em; text-wrap: balance; }
 .door h1 + p { margin-top: 8px; font-size: var(--t-lead); color: var(--muted); max-width: 60ch; }
+.door .foot.stay { position: sticky; bottom: 0; padding: 14px 0; background: var(--surface); border-top: 1px solid var(--divider); } /* below a long list, but always in reach */
 .door .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .trail { display: flex; gap: 20px; font-size: var(--t-small); color: var(--muted); } .trail li { display: inline-flex; gap: 6px; } .trail [aria-current] { color: var(--text); font-weight: 500; } .trail .done span { color: var(--ok); }
 .door h1 + p { text-wrap: pretty; } .door .pick-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-top: 1px solid var(--divider); } .door .pick-row:first-child { border-top: 0; }

@@ -41,6 +41,10 @@ export function progressTracker(v: { id: string; progress: Record<string, unknow
       await save();
       return progress[done] as T;
     },
+    async forget(key: string) {
+      delete progress[COMMITTED + key];
+      await save();
+    },
   };
 }
 

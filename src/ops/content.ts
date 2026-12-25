@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, ilike, inArray, lt, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { edit, EDIT_ACTIONS, generate, ideas, type EditAction } from "@/ai/writer";
-import { adaptPost, pickAccount } from "@/core/adapt";
+import { adaptPost, filesFor, pickAccount, usualSettings } from "@/core/adapt";
 import { bestTimes, overview, topPosts } from "@/core/analytics";
 import { AppError } from "@/core/errors";
 import { loadMedia, maxUploadBytes, saveMedia } from "@/core/media";
@@ -194,12 +194,15 @@ export const contentOps = [
     async run(ctx, i) {
       const post = await getPost(ctx.workspaceId, i.postId);
       const p = platform(i.platform);
-      const files = i.mediaIds ?? post.mediaIds;
-      const format = i.format ?? formatForMedia(p.id, (await loadMedia(ctx.workspaceId, files)).map((m) => m.kind));
+      const media = await loadMedia(ctx.workspaceId, i.mediaIds ?? post.mediaIds);
+      const format = i.format ?? formatForMedia(p.id, media.map((m) => m.kind));
+      formatOf(p, format);
+      const files = i.mediaIds ?? filesFor(p.id, format, media); // the post's own files are kept where they fit
+      const accountId = await pickAccount(ctx.workspaceId, p.id, i.accountId);
       await validateShape(ctx.workspaceId, { platform: p.id, format, mediaIds: files });
       const own = i.text !== undefined || i.parts !== undefined;
       const [row] = await (await getDb()).insert(v).values({
-        workspaceId: ctx.workspaceId, postId: post.id, platform: p.id, accountId: await pickAccount(ctx.workspaceId, p.id, i.accountId), format, mediaIds: files, settings: i.settings ?? {}, edited: own, sourceHash: sourceHash(post),
+        workspaceId: ctx.workspaceId, postId: post.id, platform: p.id, accountId, format, mediaIds: files, settings: i.settings ?? (await usualSettings(ctx.workspaceId, p.id, accountId)), edited: own, sourceHash: sourceHash(post),
         content: { ...emptyContent(), title: i.title ?? post.title, text: i.text ?? (own ? "" : post.body), parts: i.parts ?? [] },
       }).returning();
       return one(ctx, row);

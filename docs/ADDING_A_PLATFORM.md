@@ -9,27 +9,28 @@ See `Platform` in `src/platforms/types.ts`. `src/platforms/x.ts` is a good examp
 - **Rules:** formats, `maxText` (a format can have its own), how text is counted, media types and sizes. WePosted checks these before anything is scheduled.
 - **`brief`:** what a good post looks like there, for the AI writer.
 - **`connect`:** see the patterns below.
-- **`settings`:** choices a post needs beyond its text, as a Zod object. Required ones block publishing until set. Give `choices` for lists that come from the account, such as boards.
-- **`publish(c)`:** wrap uploads in `c.step` and the call that makes the post public in `c.commit`, with `commit: true` on the request. This is what stops a post from going out twice.
-- **Icon:** put a square SVG at `public/platforms/<id>.svg` and add the id to `PLATFORM_ICONS` in `src/ui/icons.tsx`. Without one, the first two letters of the name are shown.
+- **`settings`:** choices a post needs beyond its text, as a Zod object. Required ones block publishing until set. Give `choices` for lists that come from the account, such as boards. A new post starts with the choices of the last one on that account. List the ones that must be made afresh every time in `askEachTime`.
+- **`publish(c)`:** wrap uploads in `c.step` and the call that makes the post public in `c.commit`, with `commit: true` on the request. This is what stops a post from going out twice. Read files before `c.commit`, so a failure there is never mistaken for a post that may be live. If the platform later says the post never went out, call `c.forget`.
+- **Icon:** put a square SVG at `public/platforms/<id>.svg` and add the id to `PLATFORM_ICONS` in `src/ui/icons.tsx`. Without one, the first letter of the name is shown.
+- **`group`:** where it sits in the list of channels: `social`, `blog`, `community` or `other`.
 - **`publishing: "assisted"`** for platforms without a publishing API.
 
 Use `call()` for requests, so errors, timeouts and retries are handled the same way everywhere. For an address a person typed in, pass `userHost: true`: it refuses private networks.
 
-`tests/contract.test.ts` checks every adapter automatically. Add a test with a pretend network like those in `tests/platforms.test.ts`.
+`tests/contract.test.ts` checks every adapter automatically. Add a test like those in `tests/channels-keys.test.ts` and `tests/channels-signin.test.ts`, which use the pretend internet in `tests/channel-kit.ts`.
 
 ## Connection patterns
 
 | Pattern | How | Tested with |
 |---|---|---|
-| Sign-in | `connect.type: "oauth"` | LinkedIn, X, Threads |
-| One sign-in, several places to post | `destinations()` returns more than one, and the person picks | `pages` in `tests/fixtures.ts` |
+| Sign-in | `connect.type: "oauth"` | LinkedIn, X, Threads, Pinterest |
+| One sign-in, several places to post | `destinations()` returns more than one, and the person picks | Facebook, LinkedIn Pages, Tumblr, `pages` in `tests/fixtures.ts` |
 | Many separate servers | `perServer`: ask for the server, register an app there | Mastodon, `servers` |
-| Key, app password, bot token or webhook | `connect.type: "fields"` | Bluesky, Webhook, `keys` |
+| Key, app password, bot token or webhook | `connect.type: "fields"` | Bluesky, Ghost, Telegram, Webhook, `keys` |
 
-## Which platforms are wanted
+## What exists
 
-See the [Channel plan](CHANNELS.md). Wave 2 is open for contributions.
+See [Channels](CHANNELS.md).
 
 ## When a new pattern is needed
 

@@ -30,7 +30,8 @@ function chunks(text: string, max: number, measure: (t: string) => number): stri
 
 export function demoAdapt(p: Platform, f: Format, original: { title: string; body: string }): VersionContent {
   const max = f.maxText ?? p.maxText;
-  const title = original.title || fit(sentences(original.body)[0] ?? "Untitled", 80, (t) => [...t].length);
+  const chars = (t: string) => [...t].length;
+  const title = fit(original.title || (sentences(original.body)[0] ?? "Untitled"), original.title ? (p.maxTitle ?? Infinity) : Math.min(80, p.maxTitle ?? 80), chars);
   if (f.body === "thread") {
     const parts = chunks(original.body, max, p.measure).slice(0, 25);
     return { title: "", text: "", parts: parts.length > 1 ? parts : [parts[0] ?? "", "What would you add?"] };

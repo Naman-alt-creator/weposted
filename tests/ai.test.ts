@@ -21,8 +21,6 @@ vi.mock("@anthropic-ai/sdk", () => {
 const { adapt, edit, generate } = await import("@/ai/writer");
 const { getBrand } = await import("@/core/versions");
 const { person } = await import("./helpers");
-const { registerPlatform } = await import("@/platforms");
-registerPlatform((await import("@/platforms/instagram")).instagram); // written, but not offered for now
 
 const me = await person("writer");
 const brand = { ...(await getBrand(me.workspaceId)), tone: "Dry and direct", bannedWords: ["leverage"] };

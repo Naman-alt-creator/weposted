@@ -163,7 +163,7 @@ You adapt an existing post for ${p.name}. Keep its message, facts and intent, bu
 Keep links and mentions from the original where they matter, and add none.
 <platform>
 ${p.brief}
-Limit: ${p.maxText} characters${p.formats.some((f) => f.body === "thread") ? " per post" : ""}.
+Limit: ${p.maxText} characters${p.formats.some((f) => f.body === "thread") ? " per post" : ""}.${p.maxTitle ? ` Title: at most ${p.maxTitle} characters.` : ""}
 ${b.channelRules[p.id] ? `The person's own rules for ${p.name}, which win over the guidance above except for the limit: ${b.channelRules[p.id]}\n` : ""}</platform>`;
   const base = [
     `Available formats: ${formats.map((f) => `"${f.id}" (${f.name})`).join(", ")}. Pick the one that suits this content best.`,

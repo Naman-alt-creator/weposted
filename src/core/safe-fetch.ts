@@ -1,4 +1,5 @@
 import { lookup as dnsLookup, type LookupAddress } from "node:dns";
+import { lookup } from "node:dns/promises";
 import http from "node:http";
 import https from "node:https";
 import net from "node:net";
@@ -40,6 +41,13 @@ const publicOnly: net.LookupFunction = (host, opts, cb) => {
     else cb(null, list[0].address, list[0].family);
   });
 };
+
+/** For connections that don't go through publicRequest: refuse a host that leads to a private network. */
+export async function assertPublicHost(host: string) {
+  if (process.env.WEPOSTED_ALLOW_PRIVATE_HOSTS === "true") return;
+  const found = await lookup(host.replace(/^\[|\]$/g, ""), { all: true }).catch(() => []);
+  if (!found.length || found.some((a) => isPrivateAddress(a.address))) throw new AppError("invalid", `${host} isn't a public address.`);
+}
 
 type Answer = { status: number; headers: http.IncomingHttpHeaders; body: Buffer };
 

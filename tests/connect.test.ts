@@ -100,7 +100,7 @@ describe("choices beyond the text", () => {
     expect(info).toMatchObject({ settings: { required: ["board"], properties: { visibility: { default: "public" } } }, settingsWithChoices: ["board"], connect: { type: "fields", available: true } });
     const [choice] = ok(await me.web("GET", `/accounts/${account.id}/choices/board`));
     const { version, go } = await post({ platform: "boards" });
-    expect(version.issues).toMatchObject([{ level: "block", code: "settings", message: 'Boards setting "board": Choose a board.' }]);
+    expect(version.issues).toMatchObject([{ level: "block", code: "settings", message: 'Choose "board" for Boards.' }]);
     expect((await go()).status).toBe(400);
     expect(ok(await me.web("PATCH", `/versions/${version.id}`, { settings: { board: choice.id } })).ready).toBe(true);
     ok(await go());

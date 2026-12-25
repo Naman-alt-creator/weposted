@@ -1,7 +1,8 @@
 // Pure rules: does this version meet the platform's requirements? No database, no network.
+import { z } from "zod";
 import type { Issue, VersionContent } from "@/db/schema";
 import { formatOf, platform } from "./index";
-import { hashtags, links, mentions } from "./text";
+import { countChars, hashtags, links, mentions } from "./text";
 import type { MediaInfo } from "./types";
 
 /** "An" before a vowel sound: an Instagram post, an X post. */
@@ -40,9 +41,14 @@ export function checkVersion(v: { platform: string; format: string; content: Ver
     texts.forEach((t, i) => { if (!t.trim()) block("empty", `Post ${i + 1} is empty.`); });
   } else if (!v.content.text.trim() && !v.media.length) block("empty", "There is nothing to publish yet.");
   if (p.titleRequired?.includes(f.id) && !v.content.title.trim()) block("no_title", `${withA(f.name.toLowerCase())} needs a title.`);
+  if (p.maxTitle && countChars(v.content.title) > p.maxTitle) block("title_long", `The title is ${countChars(v.content.title)} characters. ${p.name} allows ${p.maxTitle}.`);
 
   const settings = p.settings?.safeParse(v.settings ?? {});
-  for (const e of settings?.error?.issues ?? []) block("settings", `${p.name} setting "${e.path.join(".")}": ${e.message}`);
+  for (const e of settings?.error?.issues ?? []) {
+    const key = String(e.path[0] ?? "");
+    const about = (z.toJSONSchema(p.settings!, { io: "input" }).properties as Record<string, { title?: string }>)?.[key]?.title ?? key;
+    block("settings", v.settings?.[key] ? `${p.name} setting "${about}": ${e.message}` : `Choose "${about}" for ${p.name}.`);
+  }
 
   const all = texts.join("\n");
   if (p.maxHashtags && hashtags(all).length > p.maxHashtags) block("hashtags", `${p.name} allows ${p.maxHashtags} hashtags.`);

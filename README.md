@@ -4,7 +4,7 @@
 
 From strategy to publishing, WePosted manages your social media for you. Give it your website and it drafts a strategy. Once you approve that, it plans your week: it picks the ideas and times and writes each post for every channel in your voice. It schedules and publishes what you approve. Nothing goes out without your approval, and the code is open source.
 
-> **Status: early.** The app, API, command line and MCP server all work with test accounts. Publishing to real accounts needs your own developer app on each platform.
+> **Status: early.** The app, API, command line and MCP server all work with test accounts. There are 30 channels. Most have only been tested against pretend servers so far, and 12 need your own developer app with that network.
 
 ## What works
 
@@ -33,9 +33,13 @@ From strategy to publishing, WePosted manages your social media for you. Give it
 | Mastodon, any server | Posts, threads, images, GIFs, video | Likes, replies, boosts. Mastodon doesn't count views |
 | [Webhook](docs/WEBHOOK.md) | Sends the finished post to Zapier, Make, n8n or your own code | No |
 
-Bluesky, Mastodon and the webhook work on a new server straight away. LinkedIn, X and Threads need an app of your own with each platform.
+Newer, and tested only against pretend servers:
 
-More are planned, and Wave 2 is open for contributions: see [Channel plan](docs/CHANNELS.md).
+- **With a key or an address:** Dev.to, Hashnode, Ghost, WordPress, Beehiiv, Lemmy, Discord, Slack, Telegram, GitHub Discussions, Nostr
+- **With an app of your own:** LinkedIn Pages, Instagram, Facebook Pages, TikTok, YouTube Shorts, Google Business Profile, Pinterest, Tumblr, Dribbble
+- **WePosted writes it, you paste it:** Medium, Reddit, Product Hunt, Substack
+
+Bluesky, Mastodon and the webhook work on a new server straight away. LinkedIn, X and Threads need an app of your own with each platform. [Channels](docs/CHANNELS.md) says what each one asks for and what it has been tried with.
 
 ## Quick start
 

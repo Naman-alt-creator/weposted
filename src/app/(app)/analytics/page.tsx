@@ -32,7 +32,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <Head title="Analytics">
-        <Menu align="end" label={<>{channel?.name ?? "All channels"}<Icon name="down" size={14} /></>}>{[{ id: "", name: "All channels" }, ...platforms].map((p) => <Link key={p.id} className="opt" aria-current={(channel?.id ?? "") === p.id || undefined} href={href({ platform: p.id })}>{p.id && <Glyph id={p.id} name={p.name} bare />}{p.name}</Link>)}</Menu>
+        <Menu align="end" label={<>{channel?.name ?? "All channels"}<Icon name="down" size={14} /></>}>{[{ id: "", name: "All channels" }, ...platforms.filter((p) => p.connected || p.id === channel?.id)].map((p) => <Link key={p.id} className="opt" aria-current={(channel?.id ?? "") === p.id || undefined} href={href({ platform: p.id })}>{p.id && <Glyph id={p.id} name={p.name} bare />}{p.name}</Link>)}</Menu>
         <Menu align="end" label={<>{range}<Icon name="down" size={14} /></>}>{RANGES.map(([d, label]) => <Link key={d} className="opt" aria-current={d === days || undefined} href={href({ days: d })}>{label}</Link>)}</Menu>
         <Export name={`weposted-${days}-days`} rows={[["Published", "Channel", "Post", "Impressions", "Likes", "Comments", "Shares", "Saves", "Engagement rate %"], ...posts.map((p) => [p.publishedAt, name(p.platform), p.text, p.impressions, p.likes, p.comments, p.shares, p.saves, p.engagementRate])]} />
       </Head>

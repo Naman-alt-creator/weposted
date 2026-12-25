@@ -24,12 +24,14 @@ async function publish(to: string, v: object, firstComment?: string) {
   return async () => ok(await me.web("GET", `/versions/${made.id}`));
 }
 
-it("offers the five launch channels and the webhook", async () => {
-  expect(PLATFORMS.map((p) => p.id)).toEqual(["linkedin", "x", "threads", "bluesky", "mastodon", "webhook"]);
+it("offers all 30 channels, and says which ones need an app registered first", async () => {
+  expect(PLATFORMS).toHaveLength(30);
   const listed = ok(await me.web("GET", "/platforms"));
-  const list = (listed.platforms ?? listed) as { id: string; connect: { available: boolean } }[];
-  // These need nothing from whoever runs the server.
-  expect(list.filter((p) => p.connect.available).map((p) => p.id)).toEqual(["bluesky", "mastodon", "webhook"]);
+  const list = (listed.platforms ?? listed) as { id: string; group: string; connected: boolean; connect: { available: boolean } }[];
+  // Everything else works with nothing from whoever runs the server.
+  expect(list.filter((p) => !p.connect.available).map((p) => p.id).sort()).toEqual(["dribbble", "facebook", "googlebusiness", "instagram", "linkedin", "linkedinpages", "pinterest", "threads", "tiktok", "tumblr", "x", "youtube"]);
+  expect(new Set(list.map((p) => p.group))).toEqual(new Set(["social", "blog", "community", "other"]));
+  expect(list.some((p) => p.connected)).toBe(false);
 });
 
 describe("Bluesky", () => {

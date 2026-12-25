@@ -36,7 +36,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
       <main className={id === "first-post" ? "wide" : undefined}>
         <div><h1>{title}</h1><p>{text}</p></div>
         {!accounts || !info || !brand || !workspace ? <Begin name={first ? `${first}'s workspace` : "My workspace"} />
-          : id === "channels" ? <><Connect accounts={accounts} {...info} /><div className="foot"><span className="meta">Nothing is published until you say so.</span><Link className={`btn${accounts.length ? " primary" : ""}`} href="/onboarding?step=website">{accounts.length ? `Continue with ${accounts.length} ${accounts.length === 1 ? "channel" : "channels"}` : "Skip for now"}</Link></div></>
+          : id === "channels" ? <><Connect accounts={accounts} {...info} /><div className="foot stay"><span className="meta">Nothing is published until you say so.</span><Link className={`btn${accounts.length ? " primary" : ""}`} href="/onboarding?step=website">{accounts.length ? `Continue with ${accounts.length} ${accounts.length === 1 ? "channel" : "channels"}` : "Skip for now"}</Link></div></>
           : id === "website" ? <WebsiteStep brand={brand} pillars={workspace.pillars} />
           : id === "preferences" ? <PreferencesStep brand={brand} workspace={workspace} slots={(await load<{ slots: Slot[] }>("queue.get")).slots} />
           : <><AiOff className="note" /><FirstPost accounts={accounts} platforms={info.platforms} workspace={workspace} brand={brand} /></>}
