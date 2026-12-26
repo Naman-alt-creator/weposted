@@ -1,0 +1,57 @@
+// What the agents know about a brand, as Markdown files anyone can read. Made from the settings each time, so a file never says something the agents don't follow.
+import { eq } from "drizzle-orm";
+import { getDb, schema } from "@/db";
+import { hasPlatform, platform } from "@/platforms";
+import { AppError } from "./errors";
+import { getBrand } from "./versions";
+
+type Section = [heading: string, body: string | string[] | undefined];
+/** `edit` is the page of the app where its contents are changed. `waiting` means it shows a strategy nobody approved yet, which the agents don't follow. */
+export type ContextFile = { name: string; title: string; about: string; edit: string; empty: boolean; waiting: boolean; markdown: string };
+
+const bullets = (items: string[]) => items.map((x) => `- ${x.replace(/\s*\n\s*/g, " ")}`).join("\n");
+const quote = (s: string) => s.trim().split("\n").map((l) => `> ${l}`).join("\n");
+
+function file(name: string, title: string, about: string, edit: string, sections: Section[], waiting = false): ContextFile {
+  const said = sections.map(([heading, body]) => [heading, (Array.isArray(body) ? bullets(body) : body ?? "").trim()]).filter(([, body]) => body);
+  return { name: `${name}.md`, title, about, edit, empty: !said.length, waiting: waiting && said.length > 0, markdown: [`# ${title}`, ...said.map(([heading, body]) => (heading ? `## ${heading}\n\n${body}` : body))].join("\n\n") + "\n" };
+}
+
+export async function contextFiles(workspaceId: string): Promise<ContextFile[]> {
+  const db = await getDb();
+  const [brand, [workspace], [strategy]] = await Promise.all([
+    getBrand(workspaceId),
+    db.select().from(schema.workspaces).where(eq(schema.workspaces.id, workspaceId)),
+    db.select().from(schema.strategies).where(eq(schema.strategies.workspaceId, workspaceId)),
+  ]);
+  const plan = strategy?.plan, open = Boolean(plan && !strategy.approvedAt);
+  // Until a strategy is approved, the agents follow what the person wrote. Its own words only fill the gaps, marked as waiting.
+  const [about, audience, tone] = [brand.about || plan?.about, brand.audience || plan?.audience, brand.tone || plan?.tone];
+  const message = brand.message || plan?.message;
+  const rules = Object.entries(brand.channelRules).filter(([id, r]) => hasPlatform(id) && r.trim());
+  const [voice, own] = ["/settings/brand-voice", "/strategy"];
+  return [
+    file("product-information", "Product information", "Who you are and what you do", open && !brand.about ? own : `${voice}#about`, [["", about], ["Website", brand.website ?? undefined], ["Pages it was drafted from", strategy?.pages]], open && !brand.about && !!about),
+    file("positioning", "Positioning", "What to be known for, and by whom", own, [["What to be known for", message], ["Who it's for", audience]], open && ((!!message && !brand.message) || (!!audience && !brand.audience))),
+    file("content-strategy", "Content strategy", "Topics, ideas and how often to post", own, [
+      ["How often", plan && `${plan.perWeek} ${plan.perWeek === 1 ? "post" : "posts"} a week`],
+      ["Topics", plan?.topics.map((t) => (t.why ? `**${t.name}** ${t.why}` : `**${t.name}**`))],
+      ["Post ideas, best first", plan?.ideas.map((i) => `${i.title}${i.postId ? " (written)" : ""}`)],
+    ], open),
+    file("brand-voice", "Brand voice", "How you sound, with examples", open && !brand.tone ? own : voice, [
+      ["How you sound", tone], ["Tone", brand.tones.join(", ")], ["Words to use", brand.useWords.join(", ")], ["Never say", brand.bannedWords.join(", ")],
+      ["What to ask readers to do", brand.callToAction], ["Posts that sound like you", brand.samples.map(quote).join("\n\n")],
+    ], open && !brand.tone && !!tone),
+    file("content-pillars", "Content pillars", "The topics you keep coming back to", "/settings/pillars", [["", workspace.pillars]]),
+    file("channel-rules", "Channel rules", "What each agent must follow", rules.length === 1 && !brand.instructions ? `/agents/${rules[0][0]}` : "/context#instructions", [["Every channel", brand.instructions], ...rules.map(([id, r]): Section => [platform(id).name, r])]),
+    file("learned-from-edits", "Learned from your edits", "What your changes to drafts have in common", `${voice}#learned`, [["", brand.lessons]]),
+    file("signatures", "Signatures", "Closing lines you can add to a post", "/settings/signatures", workspace.signatures.map((s): Section => [s.name, s.text])),
+  ];
+}
+
+/** By its name, with or without the .md. */
+export async function contextFile(workspaceId: string, name: string) {
+  const found = (await contextFiles(workspaceId)).find((f) => f.name === `${name.toLowerCase().replace(/\.md$/, "")}.md`);
+  if (!found) throw new AppError("not_found", "There's no file with that name.");
+  return found;
+}

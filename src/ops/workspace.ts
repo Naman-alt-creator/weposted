@@ -26,6 +26,7 @@ const voiceFields = {
   callToAction: z.string().max(300).describe("What you usually ask readers to do"),
   tones: z.array(z.string().trim().min(1).max(40)).max(12).describe("Tone words, e.g. candid, warm"),
   useWords: z.array(z.string().trim().min(1).max(60)).max(100).describe("Words you like to use"),
+  instructions: z.string().max(2000).describe("General instructions every agent follows, on every channel"),
   channelRules: z.record(z.string(), z.string().max(MAX_RULES)).describe("Extra writing rules for a platform, by platform id. Replaces all of them; agents.update changes one"),
 };
 

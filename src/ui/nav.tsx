@@ -11,20 +11,23 @@ import { ThemePick } from "./theme";
 import type { AgentRow, BrandRow, Counts, Notice } from "./types";
 
 type Props = { brands: BrandRow[]; workspace: string; website: string | null; timezone: string; user: string; plan: string; counts: Counts; agents: AgentRow[]; unread: number; notices: Notice[]; signOut: () => Promise<void> };
-const CONTEXT = [["/strategy", "Strategy"], ["/settings/brand-voice", "Brand voice"], ["/settings/pillars", "Content pillars"], ["/settings/signatures", "Signatures"]] as const;
+/** The files read most. The rest are on the Context page. */
+const CONTEXT = [["/context/product-information", "Product information"], ["/context/positioning", "Positioning"], ["/context/content-strategy", "Content strategy"], ["/context/brand-voice", "Brand voice"], ["/context/content-pillars", "Content pillars"]] as const;
+/** Where a file is edited still counts as being in that file. */
+const EDITS: Record<string, string> = { "/strategy": "/context/content-strategy", "/settings/brand-voice": "/context/brand-voice", "/settings/pillars": "/context/content-pillars", "/settings/signatures": "/context" };
 const LIBRARY = [["/drafts", "Drafts"], ["/media", "Media"], ["/templates", "Templates"]] as const;
 
 export function Sidebar({ brands, workspace, website, timezone, user, plan, counts, agents, unread, notices, signOut }: Props) {
-  const path = usePathname();
+  const at = usePathname(), path = EDITS[at] ?? at;
   const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [path]);
+  useEffect(() => setOpen(false), [at]);
   const here = (href: string) => (path === href || path.startsWith(`${href}/`) ? "page" as const : undefined);
   const item = (href: string, label: string, icon: IconName | null, count?: number) => (
     <Link key={href} className="item" href={href} aria-current={here(href)}>{icon && <Icon name={icon} size={16} />}<span className="grow">{label}</span>{count ? <span className="meta num">{count}</span> : null}</Link>
   );
-  const group = (label: string, icon: IconName, links: readonly (readonly [string, string])[], unfolded: boolean) => (
-    <details open={unfolded || links.some(([href]) => here(href))}><summary className="item"><Icon name={icon} size={16} /><span className="grow">{label}</span><Icon name="down" size={14} /></summary>
-      <div className="sub">{links.map(([href, name]) => item(href, name, null, href === "/drafts" ? counts.drafts : undefined))}</div></details>
+  const group = (label: string, icon: IconName, links: readonly (readonly [string, string])[], unfolded: boolean, page?: string) => (
+    <details open={unfolded || links.some(([href]) => here(href))}><summary className="item"><Icon name={icon} size={16} />{page ? <Link className="grow" href={page} aria-current={path === page ? "page" : undefined}>{label}</Link> : <span className="grow">{label}</span>}<Icon name="down" size={14} /></summary>
+      <div className="sub">{links.map(([href, name]) => item(href, name, page ? "file" : null, href === "/drafts" ? counts.drafts : undefined))}</div></details>
   );
   return (
     <aside className={`side${open ? " open" : ""}`}>
@@ -40,7 +43,7 @@ export function Sidebar({ brands, workspace, website, timezone, user, plan, coun
         <div className="rest">
           <nav aria-label="Main">
             {item("/home", "To do", "todo", counts.todo)}
-            {group("Context", "folder", CONTEXT, true)}
+            {group("Context", "folder", CONTEXT, true, "/context")}
             {group("Library", "library", LIBRARY, false)}
             {item("/week", "This week", "week")}{item("/calendar", "Calendar", "calendar")}{item("/queue", "Queue", "clock", counts.scheduled)}
           </nav>

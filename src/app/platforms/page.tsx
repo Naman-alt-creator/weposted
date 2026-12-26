@@ -39,17 +39,18 @@ export default function Page() {
         </section>
       ))}
       <section className={s.part} id="ready">
-        <div className={s.split}><h2 className={s.h2}>What you can connect today</h2><dl className={s.list}>
+        <h2 className={s.h2}>What you can connect today</h2>
+        <dl className={s.grid}>
           <div><dt>On your own server</dt><dd>All of them. Networks where you sign in need an app of your own with that network, and some review it first. The <a className={s.u} href={`${REPO}/blob/main/docs/CHANNELS.md`}>channel guide</a> says what each one asks for.</dd></div>
           <div><dt>On the hosted version</dt><dd>LinkedIn, X, Bluesky, Mastodon, and the channels that only need a key or an address, such as Ghost, WordPress and Discord. The hosted app is still being set up, so sign-in isn’t open to everyone yet.</dd></div>
           <div><dt>Not on the hosted version yet</dt><dd>Threads, Instagram, TikTok and the other networks that must approve an app first.</dd></div>
           <div><dt>How well each one is tested</dt><dd>The 32 newest channels have only been tried against test servers so far, not with real accounts.</dd></div>
-        </dl></div>
+        </dl>
       </section>
       <section className={s.part} id="advice">
         <h2 className={s.h2}>What the agents know</h2>
         <p className={s.lede}>Each channel’s agent writes with that platform in mind. These points come from the platforms’ own pages.</p>
-        <ul className={s.know}>{SAID.map(({ p, text, from }) => <li key={p.id}><h3><Name p={p} /></h3><p>{text}</p><a className={s.u} href={from} aria-label={`Where this comes from: ${p.name}`}>{new URL(from).hostname.replace(/^www\./, "")}</a></li>)}</ul>
+        <ul data-plain className={`${s.grid} ${s.know}`}>{SAID.map(({ p, text, from }) => <li key={p.id}><h3><Name p={p} /></h3><p>{text}</p><a className={s.u} href={from} aria-label={`Where this comes from: ${p.name}`}>{new URL(from).hostname.replace(/^www\./, "")}</a></li>)}</ul>
       </section>
     </Site>
   );

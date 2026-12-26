@@ -7,7 +7,7 @@ const config: NextConfig = {
   rewrites: async () => ({ beforeFiles: [{ source: "/", destination: "/landing.html" }], afterFiles: [], fallback: [] }),
   redirects: async () => [
     // The public pages have one address, on weposted.app. The app itself still opens at the first one, for people signed in there.
-    ...["/", "/features", "/platforms", "/pricing", "/open-source", "/terms", "/privacy", "/refunds"].map((page) => ({ source: page, has: [{ type: "host" as const, value: "weposted.vercel.app" }], destination: `https://weposted.app${page}`, permanent: true })),
+    ...["/", "/features", "/platforms", "/pricing", "/open-source", "/compare", "/compare/:tool", "/terms", "/privacy", "/refunds"].map((page) => ({ source: page, has: [{ type: "host" as const, value: "weposted.vercel.app" }], destination: `https://weposted.app${page}`, permanent: true })),
     { source: "/landing.html", destination: "/", permanent: true },
     // Some robots read links out of the page data and keep the backslash that follows them. Vercel answers those with an error, so send them to the page.
     { source: "/:page(\\w[\\w/-]*):slash((?:%5C|%5c|\\\\)+)", destination: "/:page", permanent: true },

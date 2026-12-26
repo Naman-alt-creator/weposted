@@ -21,6 +21,7 @@ export function voice(b: Brand): string {
     b.tones.length && `Tone: ${b.tones.join(", ")}`,
     b.useWords.length && `Words they like to use, where they fit naturally: ${b.useWords.join(", ")}`,
     b.lessons?.length && `What their own edits to past drafts show they want. Follow these:\n${b.lessons.map((l) => `- ${l}`).join("\n")}`,
+    b.instructions && `Their own instructions for everything written for them. Follow these unless a channel's own rules say otherwise:\n${b.instructions}`,
     b.callToAction && `Preferred call to action: ${b.callToAction}`,
     b.bannedWords.length && `Never use these words: ${b.bannedWords.join(", ")}`,
     b.samples.length && `Posts they wrote themselves. Match their rhythm and vocabulary, not their topics:\n${b.samples.map((s) => `<sample>\n${s}\n</sample>`).join("\n")}`,

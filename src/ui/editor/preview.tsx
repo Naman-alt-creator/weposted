@@ -31,10 +31,10 @@ const inline = (text: string): ReactNode[] => text.split(/(\*\*[^*]+\*\*|\*[^*]+
   return link ? <a key={i} className="link" href={link[2]} target="_blank" rel="noreferrer">{link[1]}</a> : t.startsWith("**") ? <strong key={i}>{t.slice(2, -2)}</strong> : <em key={i}>{t.slice(1, -1)}</em>;
 });
 /** Enough Markdown to judge an article: headings, lists, quotes, bold, italic and links. */
-export function Markdown({ text }: { text: string }) {
+export function Markdown({ text, levels }: { text: string; /** Keep "#" and "##" apart, for a page of its own. */ levels?: boolean }) {
   return <>{text.split(/\n{2,}/).map((block, i) => {
     const lines = block.trim().split("\n");
-    if (/^#{1,6}\s/.test(block)) return <Fragment key={i}><h4>{inline(lines[0].replace(/^#+\s*/, ""))}</h4>{lines.length > 1 && <p>{inline(lines.slice(1).join("\n"))}</p>}</Fragment>;
+    if (/^#{1,6}\s/.test(block)) { const H = !levels ? "h4" : lines[0].startsWith("##") ? "h3" : "h2"; return <Fragment key={i}><H>{inline(lines[0].replace(/^#+\s*/, ""))}</H>{lines.length > 1 && <p>{inline(lines.slice(1).join("\n"))}</p>}</Fragment>; }
     if (lines.every((l) => /^[-*]\s/.test(l))) return <ul key={i}>{lines.map((l, n) => <li key={n}>{inline(l.slice(2))}</li>)}</ul>;
     if (lines.every((l) => /^\d+[.)]\s/.test(l))) return <ol key={i}>{lines.map((l, n) => <li key={n}>{inline(l.replace(/^\d+[.)]\s/, ""))}</li>)}</ol>;
     if (lines.every((l) => l.startsWith(">"))) return <blockquote key={i}>{inline(lines.map((l) => l.replace(/^>\s?/, "")).join("\n"))}</blockquote>;

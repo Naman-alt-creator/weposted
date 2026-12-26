@@ -70,7 +70,7 @@ export function Composer({ v, length, onEdit, onPost }: Props) {
     {look.bar && <div className="cx-tools" aria-hidden={!onPost}><Tools of={look.tools} /><span className="cx-end">{post}</span></div>}
   </>, " bar");
 
-  const slot = (s: string) => (isTool(s) ? <Draw name={s} size={20} /> : <span>{s}</span>);
+  const slot = (s: string) => (s === "logo" ? <img className="cx-logo" src={`/platforms/${v.platform}.svg`} width={24} height={24} alt="" /> : isTool(s) ? <Draw name={s} size={20} /> : <span>{s}</span>);
   const head = look.head && <header className={look.head.mid ? "mid" : undefined}>{look.head.left && <span aria-hidden>{slot(look.head.left)}</span>}{look.head.title && <b aria-hidden>{look.head.title}</b>}<span className="cx-end">{look.head.right && <span aria-hidden>{slot(look.head.right)}</span>}{look.head.go && post}</span></header>;
   const chips = look.chips && <div className="cx-chips" aria-hidden>{look.chips.map(([icon, text, opens]) => <span key={text}>{icon && <Draw name={icon} size={14} />}{fill(text)}{opens && <Caret />}</span>)}</div>;
   const who = <>{look.nameBefore && <span className="cx-sub">{look.nameBefore}</span>}<b>{look.handle && handle ? handle : name}</b>{look.nameAfter && <span className="cx-sub" aria-hidden>{isAfter(look) ? <><Draw name="right" size={12} />{look.nameAfter}</> : look.nameAfter}</span>}</>;

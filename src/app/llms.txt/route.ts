@@ -1,6 +1,6 @@
 import { publicPlan } from "@/core/billing";
 import { PLANS } from "@/core/plans";
-import { PAGES, REPO, SITE } from "@/core/site";
+import { EVERY, REPO, SITE } from "@/core/site";
 import { PLATFORMS } from "@/platforms";
 import { includes } from "@/ui/plan-list";
 
@@ -52,7 +52,7 @@ A first payment is refunded in full within 7 days. After that you can cancel any
 - [Website](${SITE}/)
 - [Source code and setup guide](${REPO})
 - [API reference](${SITE}/api/v1/openapi.json)
-${Object.entries(PAGES).filter(([path]) => path !== "/").map(([path, p]) => `- [${p.name}](${SITE}${path})`).join("\n")}
+${Object.entries(EVERY).filter(([path]) => path !== "/").map(([path, p]) => `- [${path.startsWith("/compare/") ? `WePosted or ${p.name}` : p.name}](${SITE}${path})`).join("\n")}
 `;
   return new Response(text, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } });
 }

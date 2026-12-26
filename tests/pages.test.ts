@@ -2,20 +2,25 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import Compare from "@/app/compare/page";
+import { Comparison } from "@/app/compare/[tool]/page";
 import Features from "@/app/features/page";
 import OpenSource from "@/app/open-source/page";
 import Platforms from "@/app/platforms/page";
 import Pricing from "@/app/pricing/page";
 import { publicPlan } from "@/core/billing";
 import { PLANS } from "@/core/plans";
-import { PAGES, REPO } from "@/core/site";
+import { OURS, pathOf, RIVALS } from "@/core/rivals";
+import { EVERY, REPO } from "@/core/site";
 import { PLATFORMS } from "@/platforms";
 import { includes } from "@/ui/plan-list";
+import { namesIn } from "@/ui/named";
 import { MENU } from "@/ui/site";
 
 const landing = readFileSync("public/landing.html", "utf8");
 const plain = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
-const HTML: Record<string, string> = Object.fromEntries(([["/features", Features], ["/platforms", Platforms], ["/pricing", Pricing], ["/open-source", OpenSource]] as const).map(([p, Page]) => [p, renderToStaticMarkup(createElement(Page))]));
+const HTML: Record<string, string> = Object.fromEntries(([["/features", Features], ["/platforms", Platforms], ["/pricing", Pricing], ["/open-source", OpenSource], ["/compare", Compare]] as const).map(([p, Page]) => [p, renderToStaticMarkup(createElement(Page))]));
+for (const r of RIVALS) HTML[pathOf(r)] = renderToStaticMarkup(createElement(Comparison, { r }));
 const pages = Object.entries(HTML);
 const menuOf = (html: string) => [...html.match(/<nav aria-label="Main">(.*?)<\/nav>/)![1].matchAll(/href="([^"]+)"[^>]*>([^<]+)</g)].map((m) => [m[1], m[2]]);
 
@@ -26,12 +31,12 @@ it("has the same menu on every page, the front page included", () => {
 describe.each(pages)("%s", (path, html) => {
   it("has one main heading and marks itself in the menu", () => {
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
-    expect(html.match(/<nav aria-label="Main">.*?<\/nav>/)![0].match(/<a[^>]*aria-current="page"[^>]*>/g)!.join()).toContain(`href="${path}"`);
+    if (MENU.some(([to]) => to === path)) expect(html.match(/<nav aria-label="Main">.*?<\/nav>/)![0].match(/<a[^>]*aria-current="page"[^>]*>/g)!.join()).toContain(`href="${path}"`);
   });
   it("only links to places and pictures that exist", () => {
-    for (const [, to, id] of html.matchAll(/href="(\/[a-z-]*)(?:#([^"]+))?"/g)) {
+    for (const [, to, id] of html.matchAll(/href="(\/[a-z0-9/-]*)(?:#([^"]+))?"/g)) {
       if (to === "/signin") continue;
-      if (to !== "/" && !to.startsWith("/api") && !to.startsWith("/settings")) expect(Object.keys(PAGES), to).toContain(to);
+      if (to !== "/" && !to.startsWith("/api") && !to.startsWith("/settings")) expect(Object.keys(EVERY), to).toContain(to);
       if (id) expect(HTML[to], `${to}#${id}`).toContain(`id="${id}"`);
     }
     for (const [, file] of html.matchAll(/ src="(\/[^"]+)"/g)) expect(statSync(`public${file}`).size, file).toBeGreaterThan(0);
@@ -44,6 +49,32 @@ it("sends people from the front page to parts that exist", () => {
   const links = [...landing.matchAll(/href="(\/(?:features|platforms|pricing|open-source))#([^"]+)"/g)];
   expect(links.length).toBeGreaterThan(0);
   for (const [, to, id] of links) expect(HTML[to], `${to}#${id}`).toContain(`id="${id}"`);
+});
+
+it("puts an app's icon in front of its name, the right one, and never inside code", () => {
+  for (const html of [landing, ...Object.values(HTML)]) {
+    const named = [...html.matchAll(/<span class="appname"><img src="\/platforms\/(\w+)\.svg"[^>]*alt=""[^>]*>([^<]+)<\/span>/g)];
+    expect(named.length).toBe([...html.matchAll(/class="appname"/g)].length);
+    for (const [, id, name] of named) expect(PLATFORMS.find((p) => p.id === id)!.name.toLowerCase(), name).toContain(name.toLowerCase());
+    for (const [code] of html.matchAll(/<pre[\s\S]*?<\/pre>/g)) expect(code).not.toContain("appname");
+  }
+  // The same sentence names it again without a second icon, and "Threads" inside another word is left alone.
+  expect(namesIn("The X agent knows X. An X-ray.")).toEqual(["The ", { id: "x", name: "X" }, " agent knows ", "X", ". An X-ray."]);
+});
+
+it("adds up the cost table, starts at our real price, and tells search engines the same answers", () => {
+  const costs = landing.match(/<section class="plain" id="costs">[\s\S]*?<\/section>/)![0], body = costs.match(/<tbody>[\s\S]*?<\/tbody>/)![0];
+  const parts = [...body.matchAll(/\$([\d,]+) a month/g)].map((m) => Number(m[1]));
+  expect(parts).toEqual([Math.round(35.94 * 20 / 10) * 10, Math.round(36.98 * 20 / 10) * 10, 5 * 5]);
+  expect(costs).toContain(`About $${parts.reduce((a, b) => a + b).toLocaleString("en-US")}<`);
+  expect(costs).toContain('$2,500 to $5,000');
+  expect(costs).toContain(`From $${Math.min(...PLANS.map((p) => p.price)) / 100}<`);
+  const text = plain(landing.match(/<section class="plain" id="questions">[\s\S]*?<\/section>/)![0]);
+  const faq = [...landing.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []).find((x) => x["@type"] === "FAQPage").mainEntity as { name: string; acceptedAnswer: { text: string } }[];
+  expect(faq).toHaveLength(6);
+  for (const q of faq) expect(text).toContain(q.name + q.acceptedAnswer.text);
+  expect(text).toContain(`works with ${PLATFORMS.length}`);
+  expect(landing.indexOf('id="costs"')).toBeLessThan(landing.indexOf('id="questions"'));
 });
 
 it("lists every platform once, with its real limit, numbers and way of posting", () => {
@@ -60,7 +91,7 @@ it("lists every platform once, with its real limit, numbers and way of posting",
 });
 
 it("has the real prices and limits, and tells search engines the same questions and answers", () => {
-  const html = HTML["/pricing"], text = plain(html);
+  const html = HTML["/pricing"].replace(/<span class="appname"><img[^>]*>([^<]*)<\/span>/g, "$1").replace(/<li><span>([^<]*)<\/span><\/li>/g, "<li>$1</li>"), text = plain(html);
   for (const p of PLANS) {
     expect(html).toContain(`<b>$${p.price / 100}</b> a month`);
     for (const line of includes(publicPlan(p))) expect(html).toContain(`<li>${line}</li>`);
@@ -70,4 +101,29 @@ it("has the real prices and limits, and tells search engines the same questions 
   expect(faq.length).toBeGreaterThan(4);
   for (const q of faq) expect(text).toContain(q.name + q.acceptedAnswer.text);
   expect(graph.find((x) => x["@type"] === "Service").offers.map((o: { price: string }) => o.price)).toEqual(["0", ...PLANS.map((p) => String(p.price / 100))]);
+});
+
+describe("the comparisons", () => {
+  it("cover 30 choices, each once, in their own words", () => {
+    expect(RIVALS).toHaveLength(30);
+    for (const key of ["id", "name", "intro", "pickUs", "pickThem", "what"] as const) expect(new Set(RIVALS.map((r) => r[key])).size, key).toBe(30);
+    for (const r of RIVALS) expect(HTML["/compare"]).toContain(`href="${pathOf(r)}"`);
+  });
+  it.each(RIVALS.map((r) => [r.id, r] as const))("%s: as many points for them as for us, a price, a logo and a source", (_, r) => {
+    expect([r.us.length, r.them.length]).toEqual([3, 3]);
+    expect(r.rows.Price).toBeTruthy();
+    expect(r.from.length > 0 || !!r.note || r.id === "not-posting").toBe(true);
+    for (const [, href] of r.from) expect(href).toMatch(/^https:/);
+    if (r.group !== "people") expect(statSync(`public/compare/${r.id}.webp`).size).toBeGreaterThan(200);
+  });
+  it("say about us what the code says", () => {
+    expect(OURS.Price).toBe(`From $${PLANS[0].price / 100} a month, with ${PLANS[0].channels} channels`);
+    const text = JSON.stringify(RIVALS), [starter, pro, agency] = PLANS;
+    expect(text).toContain(`${starter.drafts} a month on Starter`);
+    expect(text).toContain(`${starter.drafts}, ${pro.drafts} or ${agency.drafts} drafts a month`);
+    expect(text).toContain(`Our Pro has ${pro.channels} channels for $${pro.price / 100}`);
+    expect(text).toContain(`Agency is $${agency.price / 100}`);
+    for (const line of ["Our Starter is $39 with 5", "Ours start at $39"]) expect(text).toContain(line);
+    expect(starter.price).toBe(3900);
+  });
 });

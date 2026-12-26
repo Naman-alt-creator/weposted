@@ -60,7 +60,8 @@ export default function Page() {
         <p className={s.fine}>Some networks must approve our app before you can connect them on the hosted version. <a className={s.u} href="/platforms#ready">See which</a>.</p>
       </section>
       <section className={s.part} id="questions">
-        <div className={s.split}><h2 className={s.h2}>Questions about paying</h2><dl className={s.list}>{QUESTIONS.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}</dl></div>
+        <h2 className={s.h2}>Questions about paying</h2>
+        <dl className={s.grid}>{QUESTIONS.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}</dl>
       </section>
     </Site>
   );

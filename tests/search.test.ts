@@ -8,13 +8,14 @@ import { GET as llms } from "@/app/llms.txt/route";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { PLANS } from "@/core/plans";
-import { announce, announceChanges, breadcrumbs, INDEXNOW_KEY, PAGES, pageMetadata, PRIVATE, SHARE, SITE, type Path } from "@/core/site";
+import { announce, announceChanges, breadcrumbs, EVERY, INDEXNOW_KEY, pageMetadata, PRIVATE, SHARE, SITE, type Path } from "@/core/site";
 import { PLATFORMS } from "@/platforms";
 
 const read = (file: string) => readFileSync(file, "utf8");
 const landing = read("public/landing.html"), head = landing.slice(0, landing.indexOf("</head>"));
-const pages = Object.entries(PAGES) as [Path, (typeof PAGES)[Path]][];
-const file = (p: Path) => (p === "/" ? "public/landing.html" : `src/app${p}/page.tsx`);
+const pages = Object.entries(EVERY) as [Path, (typeof EVERY)[string]][];
+const versusPage = (p: string) => p.startsWith("/compare/");
+const file = (p: Path) => (p === "/" ? "public/landing.html" : versusPage(p) ? "src/core/rivals.ts" : `src/app${p}/page.tsx`);
 const onOurSite = () => vi.stubEnv("WEPOSTED_URL", SITE);
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
@@ -30,10 +31,10 @@ describe("public pages", () => {
     const m = pageMetadata(p);
     expect(m.alternates!.canonical).toBe(SITE + p);
     expect(m.openGraph).toMatchObject({ url: SITE + p, images: [SHARE] });
-    if (p !== "/") expect(read(file(p))).toContain(`export const metadata = pageMetadata("${p}");`);
+    if (p !== "/" && !versusPage(p)) expect(read(file(p))).toContain(`export const metadata = pageMetadata("${p}");`);
   });
   it("the front page says the same as the list, in its own file", () => {
-    const { title, description } = PAGES["/"], tag = (name: string) => head.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`))?.[1];
+    const { title, description } = EVERY["/"], tag = (name: string) => head.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`))?.[1];
     expect(head).toContain(`<title>${title}</title>`);
     expect(head).toContain(`<link rel="canonical" href="${SITE}/">`);
     expect([tag("description"), tag("og:title"), tag("og:description"), tag("og:url"), tag("og:image"), tag("og:image:alt"), tag("twitter:card")])
@@ -58,7 +59,7 @@ describe("public pages", () => {
 it("sends the old address of every public page to its one true address", async () => {
   const { default: config } = await import("../next.config");
   const old = (await config.redirects!()).filter((r) => r.has?.some((h) => h.type === "host" && h.value === "weposted.vercel.app"));
-  expect(old.map((r) => [r.source, r.destination, "permanent" in r && r.permanent])).toEqual(pages.map(([p]) => [p, SITE + p, true]));
+  expect(old.map((r) => [r.source, r.destination, "permanent" in r && r.permanent])).toEqual(pages.map(([p]) => p as string).filter((p) => !versusPage(p)).flatMap((p) => (p === "/compare" ? [p, "/compare/:tool"] : [p])).map((p) => [p, SITE + p, true]));
 });
 
 it("sends an address with a stray backslash to the real page, and leaves the others alone", async () => {
@@ -73,9 +74,9 @@ it("sends an address with a stray backslash to the real page, and leaves the oth
 
 describe("structured data", () => {
   const data = JSON.parse(head.match(/<script type="application\/ld\+json">(.*)<\/script>/)![1])["@graph"] as { "@type": string; offers?: { name: string; price: string }[]; logo?: string }[];
-  it("has the real prices", () => {
-    expect(data.map((x) => x["@type"])).toEqual(["Organization", "WebSite", "WebPage", "Service"]);
-    expect(data[3].offers!.map((o) => [o.name, o.price])).toEqual([["Self-hosted", "0"], ...PLANS.map((p) => [p.name, String(p.price / 100)])]);
+  it("says what this is, and leaves prices to the Pricing page", () => {
+    expect(data.map((x) => x["@type"])).toEqual(["Organization", "WebSite", "WebPage", "Service", "FAQPage"]);
+    expect(data[3].offers).toBeUndefined(); // The plans and their prices are on /pricing, which tests/pages.test.ts checks.
   });
   it("never claims ratings or reviews, because there are none", () => {
     for (const text of [landing, read("src/core/site.ts"), read("src/ui/legal.tsx")]) expect(text).not.toMatch(/aggregateRating|ratingValue|"Review"|reviewCount/);
@@ -112,7 +113,7 @@ describe("robots and sitemap", () => {
     for (const [p] of pages) expect(existsSync(file(p)), p).toBe(true);
   });
   it("links every public page from the front page", () => {
-    for (const [p] of pages) if (p !== "/") expect(landing).toContain(`href="${p}"`);
+    for (const [p] of pages) if (p !== "/" && !versusPage(p)) expect(landing).toContain(`href="${p}"`);
   });
 });
 
@@ -155,7 +156,7 @@ describe("telling Bing about changes", () => {
     onOurSite();
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    await announceChanges(new Date(`${PAGES["/"].changed}T03:00:00Z`));
+    await announceChanges(new Date(`${EVERY["/"].changed}T03:00:00Z`));
     expect(log).toHaveBeenCalledWith("[indexnow]", "offline");
     log.mockRestore();
   });

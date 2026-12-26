@@ -27,7 +27,7 @@ const curly = (s: string) => s.replace(/(\w)'(\w)/g, "$1’$2").replace(/"([^"]*
 /** Pictures of a post box: nothing in them scrolls or takes focus. */
 const box = (id: string, text: string, parts: string[] | undefined, length: { length: number; max: number }) => renderToStaticMarkup(createElement(Composer, {
   v: { platform: id, platformName: platform(id).name, format: parts ? "thread" : "post", body: parts ? "thread" : "single", content: { title: "", text: curly(text), parts: (parts ?? []).map(curly) }, files: [], account: { name: "WePosted", avatar: SHOWCASE_FACE } as never, titled: false }, length,
-})).replace(/^<link[^>]*>| tabindex="0"| referrerPolicy="no-referrer"/g, "").replace(/^<div class="cx-wrap">|<\/div>$/g, "").replaceAll(`<img class="face"`, `<img class="face" width="40" height="40" loading="lazy"`);
+})).replace(/^(<link[^>]*>)+| tabindex="0"| referrerPolicy="no-referrer"/g, "").replace(/^<div class="cx-wrap">|<\/div>$/g, "").replaceAll(`<img class="face"`, `<img class="face" width="40" height="40" loading="lazy"`);
 
 export function panels() {
   return versions.map(([id, { text, parts }]) => {

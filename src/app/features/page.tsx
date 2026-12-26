@@ -1,22 +1,20 @@
 import { pageMetadata } from "@/core/site";
-import { Part, Shot, Site } from "@/ui/site";
+import { Icons, Part, Shot, Site } from "@/ui/site";
 import s from "@/ui/site.module.css";
 
 export const metadata = pageMetadata("/features");
 
 export default function Page() {
   return (
-    <Site at="/features" title="From one link to a week of posts" intro="WePosted drafts your strategy, writes for each channel and publishes what you approve. Here is what each part does, and what it leaves to you." end={{ title: "Start with your link", text: "You see the strategy it drafts before you connect anything." }}>
+    <Site at="/features" title="From one link to a week of posts" intro="WePosted drafts your strategy, writes for each channel and publishes what you approve. Here is what each part does, and what it leaves to you." actions={<Icons size={32} />} end={{ title: "Start with your link", text: "You see the strategy it drafts before you connect anything." }}>
       <section className={s.part} id="start">
-        <div className={s.split}>
-          <h2 className={s.h2}>How it works</h2>
-          <ol className={s.list}>
-            <li><h3>Paste a link</h3><p>Your website, a public profile, a GitHub page or a blog, up to three at once. It reads up to five public pages of a website. A few lines about what you do work too.</p></li>
-            <li><h3>Approve a strategy</h3><p>It drafts who you’re for, what to be known for, your topics and your first post ideas. Nothing is written from it until you’ve changed what’s off and approved it.</p></li>
-            <li><h3>Connect a channel</h3><p>You sign in on the platform’s own page, or paste a key where the platform works that way. One channel is enough to start.</p></li>
-            <li><h3>Approve your week</h3><p>It writes the week’s posts, a version for each channel, and picks the times. After that it writes the next week every Friday, until you switch it off or leave a week unapproved.</p></li>
-          </ol>
-        </div>
+        <h2 className={s.h2}>How it works</h2>
+        <ol className={`${s.grid} ${s.four}`}>
+          <li><h3>Paste a link</h3><p>Your website, a public profile, a GitHub page or a blog, up to three at once. It reads up to five public pages of a website. A few lines about what you do work too.</p></li>
+          <li><h3>Approve a strategy</h3><p>It drafts who you’re for, what to be known for, your topics and your first post ideas. Nothing is written from it until you’ve changed what’s off and approved it.</p></li>
+          <li><h3>Connect a channel</h3><p>You sign in on the platform’s own page, or paste a key where the platform works that way. One channel is enough to start.</p><Icons only={["linkedin","x","instagram","threads","tiktok","youtube"]} size={24} /></li>
+          <li><h3>Approve your week</h3><p>It writes the week’s posts, a version for each channel, and picks the times. After that it writes the next week every Friday, until you switch it off or leave a week unapproved.</p></li>
+        </ol>
       </section>
       <Part id="writing" title="Writing for each channel" items={[
         ["An agent for every channel", "The LinkedIn agent knows LinkedIn’s limits, formats and what LinkedIn says about its own feed. The X agent knows X. You can give each one rules of its own."],

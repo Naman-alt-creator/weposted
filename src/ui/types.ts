@@ -9,6 +9,7 @@ import type { listBrands, listLinks, readForClient, showTeam } from "@/core/team
 import type { getBrand, present } from "@/core/versions";
 import type { listLessons } from "@/core/learn";
 import type { weekSummary } from "@/core/summary";
+import type { ContextFile as ContextFileOf } from "@/core/files";
 import type { approveWeek, showWeek } from "@/core/week";
 import type { fits, mediaSummary, usedIn } from "@/core/library";
 import type { Timing } from "@/db/schema";
@@ -23,6 +24,8 @@ export type Version = Out<typeof present>[number];
 export type Media = Out<typeof showMedia>;
 export type Account = Out<typeof publicAccount>;
 export type Brand = Out<typeof getBrand>;
+export type ContextFile = Json<ContextFileOf>;
+export type FileRow = Omit<ContextFile, "markdown">;
 export type Billing = Out<typeof showBilling>;
 export type PaidPlan = Extract<Billing, { on: true }>["plans"][number];
 export type BrandRow = Out<typeof listBrands>[number];

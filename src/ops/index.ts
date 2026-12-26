@@ -6,6 +6,7 @@ import { agentOps } from "./agents";
 import { billingOps } from "./billing";
 import { chatOps } from "./chat";
 import { contentOps } from "./content";
+import { fileOps } from "./files";
 import { lessonOps } from "./lessons";
 import { libraryOps } from "./library";
 import type { Caller, Context, Operation } from "./define";
@@ -14,7 +15,7 @@ import { teamOps } from "./team";
 import { weekOps } from "./week";
 import { workspaceOps } from "./workspace";
 
-export const OPERATIONS: Operation[] = [...workspaceOps, ...strategyOps, ...weekOps, ...lessonOps, ...agentOps, ...chatOps, ...accountOps, ...contentOps, ...libraryOps, ...teamOps, ...billingOps];
+export const OPERATIONS: Operation[] = [...workspaceOps, ...strategyOps, ...fileOps, ...weekOps, ...lessonOps, ...agentOps, ...chatOps, ...accountOps, ...contentOps, ...libraryOps, ...teamOps, ...billingOps];
 export type { Caller, Operation } from "./define";
 
 export const inputSchema = (o: Operation) => {

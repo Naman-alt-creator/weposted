@@ -15,7 +15,14 @@ node cli/weposted.mjs posts adapt <id> --platforms linkedin,x
 node cli/weposted.mjs posts schedule <id> --mode queue`;
 const MCP = `claude mcp add --transport http weposted http://localhost:3000/api/mcp \\
   --header "Authorization: Bearer YOUR_KEY"`;
-const Term = ({ title, children }: { title: string; children: string }) => <figure className={s.term}><figcaption>{title}</figcaption><pre tabIndex={0}>{children}</pre></figure>;
+const Win = ({ d }: { d: string }) => <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d={d} /></svg>;
+/** A terminal window. The prompts are drawn by the stylesheet, so copying gives only the commands. */
+const Term = ({ title, children }: { title: string; children: string }) => (
+  <figure className={s.term}>
+    <figcaption><span className={s.tab}><i aria-hidden="true">&gt;_</i>{title}<Win d="M3 3l6 6M9 3 3 9" /></span><Win d="M6 2v8M2 6h8" /><span className={s.win} aria-hidden="true"><Win d="M2 6.5h8" /><Win d="M2.5 2.5h7v7h-7z" /><Win d="M2.5 2.5l7 7M9.5 2.5l-7 7" /></span></figcaption>
+    <pre tabIndex={0}>{children.split(/(?<!\\)\n/).map((line, i) => <span key={line}>{i > 0 && "\n"}<i className={s.at} aria-hidden="true" />{line}</span>)}{"\n"}<i className={s.at} aria-hidden="true" /><i className={s.cursor} aria-hidden="true" /></pre>
+  </figure>
+);
 
 export default function Page() {
   return (

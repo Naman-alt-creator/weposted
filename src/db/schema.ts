@@ -54,6 +54,7 @@ export const brandVoices = pgTable("brand_voices", {
   tones: jsonb("tones").$type<string[]>().notNull().default([]),
   useWords: jsonb("use_words").$type<string[]>().notNull().default([]),
   channelRules: jsonb("channel_rules").$type<Record<string, string>>().notNull().default({}), // platform id -> extra writing rules
+  instructions: text("instructions").notNull().default(""), // rules for every channel
   updatedAt: updated(),
 });
 
