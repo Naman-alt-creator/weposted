@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 const THEMES = [["light", "Light"], ["dark", "Dark"], ["device", "Device"]] as const;
 type Theme = (typeof THEMES)[number][0];
@@ -14,6 +14,18 @@ export function ThemePick() {
       <div className="seg" role="group" aria-label="Theme">
         {THEMES.map(([id, name]) => <button key={id} type="button" aria-pressed={now === id} onClick={() => { window.wepostedTheme?.set(id); setNow(id); }}>{name}</button>)}
       </div>
+    </div>
+  );
+}
+
+const still = () => () => {};
+/** The same choice at the bottom of a public page. The server can't know it, so nothing is marked until the page runs. */
+export function ThemeRow({ className }: { className?: string }) {
+  const saved = useSyncExternalStore(still, () => window.wepostedTheme?.get() ?? "light", () => null);
+  const [picked, setPicked] = useState<Theme | null>(null);
+  return (
+    <div className={className} role="group" aria-label="Theme">
+      {THEMES.map(([id, name]) => <button key={id} type="button" aria-pressed={(picked ?? saved) === id} onClick={() => { window.wepostedTheme?.set(id); setPicked(id); }}>{name}</button>)}
     </div>
   );
 }
