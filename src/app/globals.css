@@ -195,8 +195,7 @@ dialog .foot { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wr
 
 /* The post window. The page under it stays where it was. */
 .window { position: fixed; inset: 0; z-index: 40; overflow-y: auto; overscroll-behavior: contain; display: grid; justify-items: center; align-items: start; background: var(--scrim); transition: opacity 200ms ease; }
-.window-in { margin: 6vh 24px 24px; width: min(680px, calc(100% - 48px)); display: flex; flex-direction: column; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; outline: 0; box-shadow: 0 16px 48px var(--shadow); transition: transform 220ms var(--ease-out); }
-.window-in:has(.compose.two) { width: min(1080px, calc(100% - 48px)); }
+.window-in { margin: 4dvh 0; width: 93%; height: 86dvh; min-height: 480px; display: flex; flex-direction: column; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; outline: 0; box-shadow: 0 16px 48px var(--shadow); transition: transform 220ms var(--ease-out); }
 @starting-style { .window { opacity: 0; } .window-in { transform: scale(.98); } }
 .window .strip { padding-inline: 24px; border-radius: 13px 13px 0 0; }
 .window-head, .window-foot { position: sticky; z-index: 2; background: var(--bg-surface); border-radius: 13px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 12px 24px; }
@@ -206,10 +205,14 @@ dialog .foot { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wr
 .window-wait { padding: 24px; min-height: 280px; }
 
 /* Compose */
-.compose { padding: 24px; display: grid; gap: 24px 32px; }
-.compose.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-.compose > section, .compose > aside { display: grid; gap: 16px; align-content: start; }
-.compose .sheet > textarea { min-height: 200px; } .compose .thumbs { padding: 0 12px 12px; } .compose .section .thumbs { padding: 0; }
+/* Your post on the left, the channel's own composer on the right. Each half scrolls by itself. */
+.compose { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.compose > section, .compose > aside { display: flex; flex-direction: column; gap: 16px; padding: 24px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.compose > section > *, .compose > aside > * { flex: none; } .compose > aside { border-left: 1px solid var(--divider); background: var(--bg-base); }
+.compose > aside > :not(.tabs) { width: 100%; max-width: 680px; margin-inline: auto; }
+.compose > section > .sheet { flex: 1 0 auto; display: flex; flex-direction: column; } .compose .sheet > textarea { flex: 1 0 auto; min-height: 240px; }
+@media (min-width: 901px) { .compose > section > .sheet .tools .pop { top: auto; bottom: calc(100% + 6px); max-height: 48dvh; transform-origin: bottom left; } } /* the buttons are at the bottom */
+.compose .tabs { flex: none; } .compose .thumbs { padding: 0 12px 12px; } .compose .section .thumbs { padding: 0; }
 .lead { font-size: var(--t-meta); color: var(--text-secondary); margin-bottom: 10px; }
 .sheet { border: 1px solid var(--border); border-radius: 14px; background: var(--bg-surface); }
 .sheet:focus-within { border-color: var(--accent); }
@@ -342,6 +345,12 @@ button.cx-go:active { transform: scale(.97); } button.cx-go:focus-visible { outl
 .month-grid .day > header { display: flex; justify-content: space-between; align-items: center; font-size: var(--t-meta); min-height: 24px; padding: 0 4px; }
 .month-grid .day.other > header { color: var(--text-secondary); }
 .month-grid .day.today > header a { background: var(--accent); color: var(--on-accent); border-radius: 6px; padding: 1px 6px; font-weight: 600; }
+/* The calendar reaches the edges of the page. On a phone it's a list, with the usual space around it. */
+@media (min-width: 901px) {
+  .page.edge { padding: 0; gap: 0; grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; }
+  .page.edge :is(.week-grid, .month-grid) { border: 0; border-radius: 0; } .page.edge .month-grid { grid-template-rows: auto; grid-auto-rows: minmax(128px, 1fr); }
+  .page.edge > .meta { padding: 10px 16px; border-top: 1px solid var(--divider); }
+}
 .entry { display: grid; gap: 6px; width: 100%; text-align: left; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-surface); cursor: pointer; font-size: var(--t-small); transition: border-color 150ms ease, transform 160ms var(--ease-out); }
 .entry[draggable=true] { cursor: grab; } .entry:active { transform: scale(.98); }
 .entry .top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: var(--t-meta); color: var(--text-secondary); }
@@ -457,8 +466,8 @@ th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; }
   .side .pop.up { position: static; max-width: none; width: 100%; margin-top: 4px; box-shadow: none; }
   .side .rest { display: none; } .side.open .rest { display: contents; }
   .page-head { padding: 14px 16px; } .page { padding: 20px 16px 48px; } 
-  .window-in, .window-in:has(.compose.two) { margin: 0; width: 100%; min-height: 100dvh; border: 0; border-radius: 0; } .window-head, .window-foot { border-radius: 0; }
-  .compose { flex: 1; padding: 16px; align-content: start; } .compose.two { grid-template-columns: minmax(0, 1fr); } .window-head { padding-left: 16px; } .window-foot { padding-inline: 16px; }
+  .window-in { margin: 0; width: 100%; height: auto; min-height: 100dvh; border: 0; border-radius: 0; } .window-head, .window-foot { border-radius: 0; }
+  .compose { grid-template-columns: minmax(0, 1fr); align-content: start; } .compose > section, .compose > aside { padding: 16px; overflow: visible; } .compose > aside { border-left: 0; border-top: 1px solid var(--divider); } .window-head { padding-left: 16px; } .window-foot { padding-inline: 16px; }
   .chat[data-state=open] .chat-in { inset: 0; width: 100%; height: 100dvh; border: 0; border-radius: 0; z-index: 35; }
   .agent-page { grid-template-columns: minmax(0, 1fr); }
   .split, .settings, .media-page, .media-page.open { grid-template-columns: minmax(0, 1fr); gap: 20px; }

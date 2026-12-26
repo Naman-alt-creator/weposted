@@ -97,7 +97,7 @@ export function Composer({ v, length, onEdit, onPost }: Props) {
     {chips}{tools}{foot}
   </>);
 
-  const about = look.who === "top" && <div className="cx-who">{face}<div><div className="cx-name">{who}{!look.nameAfter && !look.handle && look.foot?.clock && <Caret />}</div>{!look.boxed && chips}{look.boxed && <span className="cx-sub">{name}</span>}</div></div>;
+  const about = look.who === "top" && <div className="cx-who">{face}<div><div className="cx-name">{who}{!look.nameAfter && !look.handle && look.foot?.clock && <Caret />}</div>{!look.boxed && chips}{look.boxed && handle && <span className="cx-sub">{name}</span>}</div></div>;
   return frame(<>
     {head}{look.big && !look.who && bar}
     {!look.who && !look.boxed && chips}

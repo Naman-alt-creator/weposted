@@ -77,6 +77,12 @@ describe("the landing page tells the truth", () => {
     const page = plain(text);
     for (const v of [POST.body, ...Object.values(VERSIONS as Record<string, { text: string; parts?: string[] }>).flatMap((x) => x.parts ?? [x.text])]) expect(page).toContain(plain(v));
   });
+  it("shows each version in the app's own post box for that network", async () => {
+    const { written } = await import("../scripts/demo/composers");
+    // Changed a composer, its look or the launch post? Run: npx tsx scripts/demo/composers.ts
+    expect(written(landing.replace(/\r\n/g, "\n")) === landing.replace(/\r\n/g, "\n")).toBe(true);
+    expect(landing.match(/<figure class="cx/g)).toHaveLength(5);
+  });
   it("sends Vercel the bare address only, and counts visits only on public pages", async () => {
     for (const s of ["si", "va"]) expect(landing).toContain(`${s}("beforeSend", (e) => ({ ...e, url: e.url.split(/[?#]/)[0] }));`);
     const { bare, COUNTED, counted } = await import("@/ui/speed"), { PAGES } = await import("@/core/site"), at = (p: string) => `https://weposted.app${p}`;

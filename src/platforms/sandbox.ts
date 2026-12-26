@@ -6,6 +6,8 @@ import type { MetricValues, PublishContext, Published } from "./types";
  * platform's real rules but send nothing. Text containing [fail] or [uncertain] produces that failure.
  */
 export const sandboxEnabled = () => process.env.WEPOSTED_SANDBOX === "true" && process.env.NODE_ENV !== "production";
+/** The picture pretend accounts wear, in the app on a development server and in the landing page's post boxes. Connected accounts show their own. */
+export const SHOWCASE_FACE = "/showcase-face.webp";
 
 export async function sandboxPublish(platformId: string, c: PublishContext): Promise<Published> {
   const externalId = await c.commit("post", async () => {

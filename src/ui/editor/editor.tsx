@@ -146,9 +146,9 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
   return (
     <>
       <WindowHead title={adapted ? name : "New post"} meta={saved}>{made && id.current && <PostMenu id={id.current} title={name} after="/drafts" />}</WindowHead>
-      <div className={`compose${adapted ? " two" : ""}`}>
+      <div className="compose">
         <section>
-          {adapted && <h2>Your post</h2>}
+          <h2>Your post</h2>
           <div className="sheet">
             {needsTitle && <input className="bare" aria-label="Title" placeholder="Title, for channels that show one" maxLength={300} value={title} onChange={(e) => { setTitle(e.target.value); change({ title: e.target.value }); }} />}
             <textarea aria-label="Your post" autoFocus={!post} placeholder="What do you want to say?" value={body} maxLength={100000} onChange={(e) => write(e.target.value)} />
@@ -163,10 +163,11 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
           {directing && <div className="field"><label htmlFor="direction">Directions for the agents</label><input id="direction" maxLength={2000} value={direction} placeholder="Keep the numbers, drop the jokes" onChange={(e) => setDirection(e.target.value)} />{adapted && <span className="help">Used the next time one writes.</span>}</div>}
         </section>
 
-        {adapted && <aside>
-          <div className="tabs" role="tablist" aria-label="Channels">
+        <aside aria-label="How it will look">
+          {tabs.length > 0 && <div className="tabs" role="tablist" aria-label="Channels">
             {tabs.map((t) => <button key={t.key} type="button" role="tab" aria-selected={t === current} onClick={() => setTab(t.key)}><Glyph id={t.platform} name={info(t.platform)?.name ?? t.platform} bare />{info(t.platform)?.name}{t.v && tabs.filter((x) => x.platform === t.platform).length > 1 ? ` ${t.v.account?.handle ?? ""}` : ""}{t.v && t.v.status !== "published" && t.v.status !== "publishing" && (needsPerson(t.v.status) || !t.v.ready) && <span className="err" title="Needs a fix">●<span className="sr">needs a fix</span></span>}</button>)}
-          </div>
+          </div>}
+          {!tabs.length && <div className="empty"><b>Nowhere to post yet</b><p>Connect a channel and you&apos;ll see your post here, the way it looks there.</p></div>}
           {version && info(version.platform) ? (
             <>
               {version.outdated && version.status === "draft" && <p className="meta warn">Your post changed after this was written.</p>}
@@ -177,12 +178,13 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
             <>
               <Composer v={{ platform: current.platform, platformName: info(current.platform)!.name, format: info(current.platform)!.formats[0].id, body: "single", content: { title, text: body, parts: [] }, files, account: accounts.find((a) => a.platform === current.platform) ?? null, titled: false }} />
               {writing.includes(current.platform) ? <p role="status">The {info(current.platform)?.name} agent is writing…</p>
+                : !adapted ? <p className="meta">This is your own text, until the {info(current.platform)?.name} agent writes its version.</p>
                 : <div className="between"><span className="meta">This is your own text.</span><button type="button" className="btn small" disabled={!!busy || !body.trim()} onClick={() => adapt([current.platform])}>Have the {info(current.platform)?.name} agent write it</button></div>}
             </>
           )}
           {left.length > 0 && <p className="meta">Add to this post: {left.map((p, i) => <span key={p.id}>{i > 0 && ", "}<button type="button" className="link" aria-label={`Add ${p.name}`} onClick={() => { setTargets((t) => [...t, p.id]); setTab(p.id); }}>{p.name}</button></span>)}</p>}
           {kept.filter((k) => !/overwrite/.test(k.reason)).map((k) => <p key={k.platform} className="meta">{info(k.platform)?.name}: {k.reason}</p>)}
-        </aside>}
+        </aside>
       </div>
       <footer className="window-foot">
         <span className="who meta">{adapted ? (!waiting.length ? "" : timed ? "Each version goes out at its time." : "Nothing goes out until you schedule it.") : chosen.length ? <><span className="glyphs">{chosen.slice(0, 8).map((p) => <Glyph key={p} id={p} name={info(p)?.name ?? p} size="s" />)}</span>{writing.length ? <span role="status">Writing…</span> : chosen.length === 1 ? `The ${agents[0]} agent writes its version` : `${agents.length} agents each write their own version`}</> : connected.length ? "" : "Your post goes to every channel you connect."}</span>

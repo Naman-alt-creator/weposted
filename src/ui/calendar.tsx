@@ -96,7 +96,7 @@ export function Calendar({ view, date, today, days, items, timezone, platform, p
         </Menu>
         <nav className="seg" aria-label="View">{(["week", "month"] as const).map((v) => <Link key={v} href={href({ view: v })} aria-current={v === view ? "true" : undefined}>{v[0].toUpperCase() + v.slice(1)}</Link>)}</nav>
       </Head>
-      <div className="page" aria-busy={!!busy}>
+      <div className="page edge" aria-busy={!!busy}>
         <div className={`${view}-grid`}>
           {view === "month" && [1, 2, 3, 4, 5, 6, 0].map((d) => <div className="dow" key={d}>{WEEKDAYS[d].slice(0, 3)}</div>)}
           {days.map((d) => (

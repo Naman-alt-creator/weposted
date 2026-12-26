@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { and, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { getDb, schema, type DB } from "@/db";
 import { hasPlatform, oauthApp, platform } from "@/platforms";
-import { sandboxEnabled } from "@/platforms/sandbox";
+import { sandboxEnabled, SHOWCASE_FACE } from "@/platforms/sandbox";
 import type { Field, Meta, OAuthApp, Profile, Session, Tokens } from "@/platforms/types";
 import { decrypt, encrypt, token } from "./crypto";
 import { AppError, PlatformError } from "./errors";
@@ -162,7 +162,7 @@ export async function addSandboxAccount(workspaceId: string, platformId: string,
   if (!sandboxEnabled()) throw new AppError("unavailable", "Sandbox accounts are off. Set WEPOSTED_SANDBOX=true on a development server.");
   const p = platform(platformId);
   const id = token(4);
-  return saveAccount(workspaceId, p.id, { externalId: `sandbox-${id}`, handle: name ?? `sandbox-${id}`, name: name ?? `${p.name} sandbox` }, undefined, { sandbox: true });
+  return saveAccount(workspaceId, p.id, { externalId: `sandbox-${id}`, handle: name ?? `sandbox-${id}`, name: name ?? `${p.name} sandbox`, avatar: SHOWCASE_FACE }, undefined, { sandbox: true });
 }
 
 export async function defaultAccount(workspaceId: string, platformId: string): Promise<AccountRow | undefined> {
