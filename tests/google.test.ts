@@ -1,7 +1,7 @@
 // Reading a brand's own numbers from Search Console and Analytics, against a pretend Google.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { finishGoogle, matching } from "@/core/google";
+import { finishGoogle, matching, startedFrom } from "@/core/google";
 import { getDb, schema } from "@/db";
 import { mockNetwork, ok, person, type Sent } from "./helpers";
 
@@ -46,7 +46,7 @@ async function brand(name: string, website = "https://www.acme.com") {
   const me = await person(name);
   await (await getDb()).insert(schema.searchSetups).values({ workspaceId: me.workspaceId, link: website, name: "Acme" });
   const signIn = async (from = "seo") => new URL(ok(await me.web("POST", "/google/connect", { from })).url);
-  const connect = async () => { const u = await signIn(); return finishGoogle(me.userId, u.searchParams.get("state")!, "code"); };
+  const connect = async (from = "analytics") => { const u = await signIn(from); return finishGoogle(me.userId, u.searchParams.get("state")!, "code"); };
   return { ...me, signIn, connect, get: async () => ok(await me.web("GET", "/google")) };
 }
 
@@ -78,13 +78,30 @@ describe("connecting Google", () => {
     expect((await b.web("PUT", "/google", { site: "https://rival.example/" })).status).toBe(400);
     expect(ok(await b.web("PUT", "/google", { site: "https://acme.com/" })).numbers).toMatchObject({ search: { clicks: 40 }, visits: null });
   });
-  it("works with one of the two permissions, and says so when none was given", async () => {
-    scope = SCOPES.split(" ")[0];
-    const b = await brand("gone");
-    await b.connect();
+  it("asks for Search Console alone first, then adds Analytics without losing the site they picked", async () => {
+    const [search] = SCOPES.split(" "), b = await brand("gtwo");
+    expect((await b.signIn("seo")).searchParams.get("scope")).toBe(search);
+    scope = search; await b.connect("seo");
     expect(await b.get()).toMatchObject({ properties: [], numbers: { search: { clicks: 40 }, visits: null } });
+    ok(await b.web("PUT", "/google", { site: "https://acme.com/" }));
+    scope = SCOPES; await b.connect("analytics");
+    expect(await b.get()).toMatchObject({ site: "https://acme.com/", property: "properties/2", numbers: { search: { clicks: 40 }, visits: { sessions: 90 } } });
+    // Connecting again from the SEO page must not drop Analytics.
+    expect((await b.signIn("seo")).searchParams.get("scope")).toBe(SCOPES);
+  });
+  it("keeps what is connected when the next sign-in brings nothing, and says why", async () => {
+    const b = await brand("gone"); scope = SCOPES.split(" ")[0]; await b.connect("seo");
+    await expect(b.connect("analytics")).rejects.toThrow(/Analytics box/);
+    expect(await b.get()).toMatchObject({ connected: true, site: "sc-domain:acme.com", numbers: { search: { clicks: 40 } } });
     scope = "openid";
-    await expect(b.connect()).rejects.toThrow(/at least one box/);
+    await expect(b.connect("seo")).rejects.toThrow(/at least one box/);
+    scope = SCOPES; sites = [];
+    await expect(b.connect("seo")).rejects.toThrow(/no Search Console site/);
+  });
+  it("goes back to the page it was started from when it is cancelled", async () => {
+    const b = await brand("gback"), other = await person("gbackother");
+    for (const from of ["seo", "analytics"]) expect(await startedFrom(b.userId, (await b.signIn(from)).searchParams.get("state")!)).toBe(from);
+    expect(await startedFrom(other.userId, (await b.signIn("analytics")).searchParams.get("state")!)).toBe("seo");
   });
   it("isn't offered on a server without it", async () => {
     vi.stubEnv("GOOGLE_DATA", "");

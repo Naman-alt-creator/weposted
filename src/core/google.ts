@@ -18,9 +18,11 @@ const SEARCH = "https://www.googleapis.com/auth/webmasters.readonly", VISITS = "
 const CONSOLE = "https://www.googleapis.com/webmasters/v3/sites", ADMIN = "https://analyticsadmin.googleapis.com/v1beta", DATA = "https://analyticsdata.googleapis.com/v1beta";
 export const DAYS = 28;
 const DAY = 86400_000, KIND = "google-data", platform = "Google";
+/** Where someone started. Each page asks only for what it shows: Google warns people about Analytics until it has verified the app, not about Search Console. */
 export type From = "seo" | "analytics";
 const callback = () => `${baseUrl()}/api/google/callback`;
-const oauth = googleOAuth({ name: platform, envPrefix: "GOOGLE_DATA", scopes: [SEARCH, VISITS], some: true, destinations: async () => [] });
+const asking = (scopes: string[]) => googleOAuth({ name: platform, envPrefix: "GOOGLE_DATA", scopes, some: true, destinations: async () => [] });
+const oauth = asking([SEARCH, VISITS]);
 
 /** The Google app people allow: one made for this, or the one they sign in to WePosted with when GOOGLE_DATA is true. */
 export function googleApp(): OAuthApp | null {
@@ -46,12 +48,20 @@ export async function startGoogle(workspaceId: string, userId: string, from: Fro
   const app = googleApp();
   if (!app) throw new AppError("unavailable", "Google isn't set up on this server. docs/GOOGLE.md says how.");
   const db = await getDb(), state = token(), verifier = token(48);
+  // One key reads both, so whoever has Analytics already is asked for it again.
+  const scopes = from === "analytics" || (await rowOf(workspaceId))?.properties.length ? [SEARCH, VISITS] : [SEARCH];
   await db.delete(states).where(lt(states.expiresAt, new Date()));
   await db.insert(states).values({ state, workspaceId, userId, platform: KIND, data: encrypt(JSON.stringify({ verifier, from })), expiresAt: new Date(Date.now() + 15 * 60_000) });
-  return { url: oauth.authorizeUrl({ clientId: app.clientId, redirectUri: callback(), state, challenge: createHash("sha256").update(verifier).digest("base64url"), meta: {} }) };
+  return { url: asking(scopes).authorizeUrl({ clientId: app.clientId, redirectUri: callback(), state, challenge: createHash("sha256").update(verifier).digest("base64url"), meta: {} }) };
 }
 
 const tokens = (t: Tokens) => ({ accessToken: encrypt(t.accessToken), ...(t.refreshToken ? { refreshToken: encrypt(t.refreshToken) } : {}), expiresAt: t.expiresAt ?? null });
+
+/** The page to go back to when the sign-in was cancelled or failed. */
+export async function startedFrom(userId: string, state: string): Promise<From> {
+  const [saved] = await (await getDb()).select().from(states).where(and(eq(states.state, state), eq(states.userId, userId), eq(states.platform, KIND)));
+  return saved ? (JSON.parse(decrypt(saved.data)) as { from: From }).from : "seo";
+}
 
 /** The same signed-in person must come back, and each sign-in works once. */
 export async function finishGoogle(userId: string, state: string, code: string): Promise<{ from: From; choose: boolean }> {
@@ -62,9 +72,13 @@ export async function finishGoogle(userId: string, state: string, code: string):
   const { verifier, from } = JSON.parse(decrypt(saved.data)) as { verifier: string; from: From };
   const t = await oauth.exchange({ ...app, redirectUri: callback(), code, verifier, meta: {} });
   const given = (t.scopes ?? `${SEARCH} ${VISITS}`).split(" ");
-  const [sites, properties, { link }] = await Promise.all([given.includes(SEARCH) ? sitesOf(t.accessToken) : [], given.includes(VISITS) ? propertiesOf(t.accessToken) : [], setupOf(saved.workspaceId)]);
-  if (!sites.length && !properties.length) throw new AppError("invalid", "That Google account has no Search Console site and no Analytics property. Try the account you use for them.");
-  const site = matching(sites, link), property = await propertyFor(t.accessToken, properties, link);
+  const [sites, properties, { link }] = await Promise.all([given.includes(SEARCH) ? sitesOf(t.accessToken) : [] as string[], given.includes(VISITS) ? propertiesOf(t.accessToken) : [], setupOf(saved.workspaceId)]);
+  // What is connected already stays as it is when this one brings nothing.
+  if (from === "analytics" && !properties.length) throw new AppError("invalid", given.includes(VISITS) ? "That Google account has no Analytics property. Try the account you use for Analytics." : "The Analytics box on Google's screen wasn't ticked. Connect again and tick it.");
+  if (from === "seo" && !sites.length) throw new AppError("invalid", "That Google account has no Search Console site. Try the account you use for Search Console.");
+  const old = await rowOf(saved.workspaceId);
+  const site = old?.site && sites.includes(old.site) ? old.site : matching(sites, link);
+  const property = old?.property && properties.some((p) => p.id === old.property) ? old.property : await propertyFor(t.accessToken, properties, link);
   const values = { ...tokens(t), status: "active" as const, sites, properties, site, property, numbers: null, checkedAt: null, updatedAt: new Date() };
   await db.insert(links).values({ workspaceId: saved.workspaceId, ...values }).onConflictDoUpdate({ target: links.workspaceId, set: values });
   if (site || property) await refreshGoogle(saved.workspaceId).catch(() => {}); // the page says what is missing

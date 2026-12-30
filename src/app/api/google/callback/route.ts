@@ -1,6 +1,6 @@
 import { currentUserId } from "@/auth";
 import { AppError, PlatformError } from "@/core/errors";
-import { finishGoogle } from "@/core/google";
+import { finishGoogle, startedFrom } from "@/core/google";
 import { baseUrl } from "@/core/media";
 
 /** Where Google sends people back after they let WePosted read their Search Console and Analytics. */
@@ -10,13 +10,14 @@ export async function GET(req: Request) {
   const userId = await currentUserId();
   if (!userId) return Response.redirect(`${baseUrl()}/signin`, 303);
   const [code, state] = [q.get("code"), q.get("state")];
-  if (!code || !state) return back("/agents/seo", { google: "cancelled" });
+  const page = state && (await startedFrom(userId, state)) === "analytics" ? "/analytics" : "/agents/seo";
+  if (!code || !state) return back(page, { google: "cancelled" });
   try {
-    const { from, choose } = await finishGoogle(userId, state, code);
-    return back(from === "analytics" ? "/analytics" : "/agents/seo", { google: choose ? "choose" : "done" });
+    const { choose } = await finishGoogle(userId, state, code);
+    return back(page, { google: choose ? "choose" : "done" });
   } catch (e) {
     const known = e instanceof AppError || e instanceof PlatformError;
     if (!known) console.error("[google]", e);
-    return back("/agents/seo", { google: "failed", message: known ? e.message.slice(0, 300) : "The sign-in didn't finish. Start it again." });
+    return back(page, { google: "failed", message: known ? e.message.slice(0, 300) : "The sign-in didn't finish. Start it again." });
   }
 }

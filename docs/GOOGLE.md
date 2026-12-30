@@ -13,8 +13,8 @@ WePosted can show a brand's own numbers from both: clicks, average position and 
 
 To keep it apart from signing in, make a second web client and put it in `GOOGLE_DATA_CLIENT_ID` and `GOOGLE_DATA_CLIENT_SECRET` instead of step 4.
 
-If Google marks a scope as sensitive, it shows people a warning until it has [verified your app](https://support.google.com/cloud/answer/7454865), and lets in 100 new users until then.
+Google counts `analytics.readonly` as sensitive. Until it has [verified your app](https://support.google.com/cloud/answer/7454865), it shows people who connect Analytics a warning and lets in 100 of them. That is why Search Console is connected on its own: it has no warning.
 
 ## Use it
 
-Open the SEO agent or Analytics and press **Connect Google**. WePosted picks the site and property whose address matches the brand's website, and asks when none does. It reads the last 28 days with every SEO check, or when you press **Refresh**.
+Open the SEO agent and press **Connect Search Console**. For visits, open Analytics and press **Connect Analytics**. WePosted picks the site and property whose address matches the brand's website, and asks when none does. It reads the last 28 days with every SEO check, or when you press **Refresh**.

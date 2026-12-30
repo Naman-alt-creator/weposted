@@ -63,7 +63,7 @@ export const searchOps = [
   }),
   op({
     name: "google.connect", summary: "Start connecting Google Search Console and Google Analytics, read only. Returns a Google sign-in address for the person to open.", scope: "account", method: "POST", path: "/google/connect",
-    input: z.object({ from: z.enum(["seo", "analytics"]).default("seo").describe("The page to come back to") }), run: (ctx, i) => startGoogle(ctx.workspaceId, ctx.userId, i.from),
+    input: z.object({ from: z.enum(["seo", "analytics"]).default("seo").describe("The page to come back to, and what to ask for: `seo` is Search Console, `analytics` is Search Console and Analytics. Google warns people about Analytics until it has verified the server's Google app.") }), run: (ctx, i) => startGoogle(ctx.workspaceId, ctx.userId, i.from),
   }),
   op({
     name: "google.choose", summary: "Pick which Search Console site and Analytics property belong to this brand, from `sites` and `properties` in google.get. Empty turns one off.", scope: "account", method: "PUT", path: "/google",

@@ -31,7 +31,7 @@ function Offer({ google: g, from, title, text }: { google: Google; from: From; t
   if (!g.available) return null;
   return (
     <div className={`banner${g.expired ? " failed" : ""}`}><span><b>{g.expired ? "WePosted lost access to Google" : title}</b><br /><span className="muted">{g.expired ? "Connect it again to get new numbers." : text}</span></span>
-      <button type="button" className={g.expired ? "btn primary" : "btn"} disabled={!!busy} onClick={connect}>{busy ? "Opening Google…" : g.expired ? "Connect again" : "Connect Google"}</button></div>
+      <button type="button" className={g.expired ? "btn primary" : "btn"} disabled={!!busy} onClick={connect}>{busy ? "Opening Google…" : g.expired ? "Connect again" : from === "analytics" ? "Connect Analytics" : "Connect Search Console"}</button></div>
   );
 }
 
@@ -42,10 +42,8 @@ function Choose({ google: g, onClose }: { google: Google; onClose: () => void })
   return (
     <Dialog title="Which ones are yours?" onClose={onClose}>
       <form className="form" onSubmit={(e) => { e.preventDefault(); const d = e.currentTarget.closest("dialog"); run("choose", async () => { await api("PUT", "/google", { site, property }); d?.close(); router.refresh(); }); }}>
-        <div className="field"><label htmlFor="g-site">Search Console site</label><select id="g-site" value={site} disabled={!g.sites.length} onChange={(e) => setSite(e.target.value)}><option value="">None</option>{g.sites.map((s) => <option key={s} value={s}>{siteName(s)}{s.startsWith("sc-domain:") ? " (whole domain)" : ""}</option>)}</select>
-          {!g.sites.length && <span className="help">This Google account has none, or you left its box unticked.</span>}</div>
-        <div className="field"><label htmlFor="g-property">Analytics property</label><select id="g-property" value={property} disabled={!g.properties.length} onChange={(e) => setProperty(e.target.value)}><option value="">None</option>{g.properties.map((p) => <option key={p.id} value={p.id}>{p.name}{p.account && p.account !== p.name ? ` (${p.account})` : ""}</option>)}</select>
-          {!g.properties.length && <span className="help">This Google account has none, or you left its box unticked.</span>}</div>
+        {g.sites.length > 0 && <div className="field"><label htmlFor="g-site">Search Console site</label><select id="g-site" value={site} onChange={(e) => setSite(e.target.value)}><option value="">None</option>{g.sites.map((s) => <option key={s} value={s}>{siteName(s)}{s.startsWith("sc-domain:") ? " (whole domain)" : ""}</option>)}</select></div>}
+        {g.properties.length > 0 && <div className="field"><label htmlFor="g-property">Analytics property</label><select id="g-property" value={property} onChange={(e) => setProperty(e.target.value)}><option value="">None</option>{g.properties.map((p) => <option key={p.id} value={p.id}>{p.name}{p.account && p.account !== p.name ? ` (${p.account})` : ""}</option>)}</select></div>}
         <div className="foot"><button type="button" className="btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Cancel</button><button className="btn primary" disabled={!!busy}>{busy ? "Reading the numbers…" : "Save"}</button></div>
       </form>
     </Dialog>
@@ -81,7 +79,7 @@ export function GoogleReturn({ result, google: g }: { result: GoogleResult; goog
 export function SearchNumbers({ google: g, timezone }: { google: Google; timezone: string }) {
   const [choosing, setChoosing] = useState(false);
   const s = g.numbers?.search;
-  if (!g.connected) return <Offer google={g} from="seo" title="See what people search before they find you" text="Connect Google Search Console and Analytics. WePosted can only read them." />;
+  if (!g.connected) return <Offer google={g} from="seo" title="See what people search before they find you" text="Connect Google Search Console. WePosted can only read it." />;
   return (
     <section className="section">
       <div className="between"><div><h2>In Google search</h2><p className="meta">{g.site ? siteName(g.site) : "No Search Console site picked"}{s && `, ${dayText(s.from)} to ${dayText(s.to)}`}{g.checkedAt && `. Read ${date(g.checkedAt, timezone)}`}</p></div><Tools google={g} choose={() => setChoosing(true)} /></div>
@@ -119,7 +117,7 @@ const SAY: Record<string, string> = { "Organic Search": "Search", Direct: "Typed
 export function Visits({ google: g, timezone }: { google: Google; timezone: string }) {
   const [choosing, setChoosing] = useState(false);
   const v = g.numbers?.visits;
-  if (!g.connected) return <Offer google={g} from="analytics" title="See which posts bring people to your website" text="Connect Google Analytics and Search Console. WePosted can only read them." />;
+  if (!g.properties.length) return <Offer google={{ ...g, expired: false }} from="analytics" title="See which posts bring people to your website" text="Connect Google Analytics. WePosted can only read it. If Google says it hasn't verified this app, press the small link in the red box to go on. The blue button cancels." />;
   return (
     <section className="section">
       <div className="between"><div><h2>Visits to your website</h2><p className="meta">{g.properties.find((p) => p.id === g.property)?.name ?? "No Analytics property picked"}{v && `, ${dayText(v.from)} to ${dayText(v.to)}`}{g.checkedAt && `. Read ${date(g.checkedAt, timezone)}`}</p></div><Tools google={g} choose={() => setChoosing(true)} /></div>
