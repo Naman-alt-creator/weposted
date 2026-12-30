@@ -39,14 +39,16 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sharp": "^0.35.6",
+    "tsx": "^4.23.16",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.6.0",
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "tsx": "^4.23.16",
+    "jsdom": "^31.3.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },

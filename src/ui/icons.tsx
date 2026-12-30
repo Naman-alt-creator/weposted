@@ -24,6 +24,21 @@ const PATHS = {
   person: "M10 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM4.5 16.5c.6-2.6 2.8-4 5.5-4s4.9 1.4 5.5 4",
   people: "M7.5 5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM3 15.5c.5-2.2 2.3-3.3 4.5-3.3s4 1.1 4.5 3.3M12.8 5.3a2.5 2.5 0 0 1 0 4.5M14.3 12.5c1.4.5 2.3 1.5 2.7 3",
   pause: "M7.5 5v10M12.5 5v10",
+  bullets: "M8 5.5h8.5M8 10h8.5M8 14.5h8.5M4 5.5h.01M4 10h.01M4 14.5h.01",
+  numbers: "M9 5.5h7.5M9 10h7.5M9 14.5h7.5M3.5 4.5l1.3-.7V8M3.3 12.6c.3-1.2 2.2-1 2.2.1 0 .9-2.2 1.6-2.2 2.7h2.4",
+  link: "M8.5 11.5a3 3 0 0 0 4.3 0l2.4-2.4a3 3 0 0 0-4.3-4.3l-1 1M11.5 8.5a3 3 0 0 0-4.3 0l-2.4 2.4a3 3 0 0 0 4.3 4.3l1-1",
+  table: "M3.5 4.5h13v11h-13zM3.5 8.2h13M3.5 11.8h13M8 4.5v11",
+  image: "M3.5 4.5h13v11h-13zM3.5 13l3.8-3.8 3.4 3.4 2-2 3.8 3.4M12.8 7.8h.01",
+  box: "M3.5 5.5a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5zM6.5 7.5h4M6.5 10.5h7M6.5 13h7",
+  plug: "M7.5 3v4M12.5 3v4M5.5 7h9v2.500a4.500 4.500 0 0 1-9 0zM10 14v3.500",
+  key: "M12.500 11a4 4 0 1 0-3.700-2.500L3.500 13.800v2.700h2.700v-2h2v-2l1.300-1.300a4 4 0 0 0 3 .8zM13.200 6.800h.01",
+  globe: "M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM3 10h14M10 3c2.200 2 3.200 4.400 3.200 7s-1 5-3.200 7c-2.200-2-3.200-4.400-3.200-7s1-5 3.200-7z",
+  chart: "M3.500 16.500h13M6 13.500V10M10 13.500V5M14 13.500V8",
+  code: "M7 6l-4 4 4 4M13 6l4 4-4 4",
+  pen: "M12.800 4.200l3 3-8.600 8.600-3.700.7.700-3.700zM11 6l3 3",
+  shield: "M10 3l6 2v4.500c0 3.500-2.500 6-6 7.500-3.500-1.500-6-4-6-7.500V5zM7.500 10l1.800 1.800 3.200-3.400",
+  copy: "M7.500 7.500h9v9h-9zM4.500 12.500h-1v-9h9v1",
+  marker: "M12.5 3.5l4 4-7 7H6.8l-1.3-1.3v-2.7zM4 17h12",
 } as const;
 export type IconName = keyof typeof PATHS;
 
@@ -31,8 +46,9 @@ export const Icon = ({ name, size = 18 }: { name: IconName; size?: number }) => 
   <svg width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={name === "more" ? 2.2 : 1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={PATHS[name]} /></svg>
 );
 
+/** The WePosted logo: a circle with a W cut out of it. The cut is part of the shape, so it works on any colour. */
 export const Mark = () => (
-  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><path d="M2 9h2M6 5v8M10 2v14M14 6v6" /></svg>
+  <svg width="18" height="18" viewBox="10 10 80 80" fill="currentColor" aria-hidden><path d="M28.75 18.5 37 56l13-24 13 24 8.250-37.500A38 38 0 1 1 28.750 18.500Z" /></svg>
 );
 
 /** Platforms with an icon in public/platforms. */

@@ -10,14 +10,14 @@ import { Menu } from "./menu";
 import { ThemePick } from "./theme";
 import type { AgentRow, BrandRow, Counts, Notice } from "./types";
 
-type Props = { brands: BrandRow[]; workspace: string; website: string | null; timezone: string; user: string; plan: string; counts: Counts; agents: AgentRow[]; unread: number; notices: Notice[]; signOut: () => Promise<void> };
+type Props = { brands: BrandRow[]; workspace: string; website: string | null; timezone: string; user: string; plan: string; counts: Counts; agents: AgentRow[]; unread: number; notices: Notice[]; more?: React.ReactNode; signOut: () => Promise<void> };
 /** The files read most. The rest are on the Context page. */
 const CONTEXT = [["/context/product-information", "Product information"], ["/context/positioning", "Positioning"], ["/context/content-strategy", "Content strategy"], ["/context/brand-voice", "Brand voice"], ["/context/content-pillars", "Content pillars"]] as const;
 /** Where a file is edited still counts as being in that file. */
 const EDITS: Record<string, string> = { "/strategy": "/context/content-strategy", "/settings/brand-voice": "/context/brand-voice", "/settings/pillars": "/context/content-pillars", "/settings/signatures": "/context" };
 const LIBRARY = [["/drafts", "Drafts"], ["/media", "Media"], ["/templates", "Templates"]] as const;
 
-export function Sidebar({ brands, workspace, website, timezone, user, plan, counts, agents, unread, notices, signOut }: Props) {
+export function Sidebar({ brands, workspace, website, timezone, user, plan, counts, agents, unread, notices, more, signOut }: Props) {
   const at = usePathname(), path = EDITS[at] ?? at;
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [at]);
@@ -55,7 +55,7 @@ export function Sidebar({ brands, workspace, website, timezone, user, plan, coun
           <div className="set end">
             <Notifications unread={unread} notices={notices} timezone={timezone} />
             <Menu className="item user" up name={`${user}. Account`} label={<><span className="tile-mark face" aria-hidden>{user.slice(0, 1).toUpperCase()}</span><span className="grow two-lines"><span className="clip">{user}</span>{plan && <span className="meta clip">{plan}</span>}</span><Icon name="updown" size={14} /></>}>
-              <Link className="opt" href="/settings">Settings</Link>
+              <Link className="opt" href="/settings">Settings</Link>{more}
               <ThemePick />
               <form action={signOut}><button className="opt">Sign out</button></form>
             </Menu>

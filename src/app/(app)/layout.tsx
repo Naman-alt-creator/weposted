@@ -2,6 +2,7 @@ import { signOut } from "@/auth";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { isFounder } from "@/core/access";
 import { accessOf, assertTeam, billingOn } from "@/core/plans";
 import { load, viewer } from "@/server/page";
 import { Chat } from "@/ui/chat";
@@ -21,6 +22,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
     <>
       <div className={`app${team ? "" : " solo"}`} data-brand={workspace.id}>
         <Sidebar brands={brands} workspace={workspace.name} website={brand.website} timezone={workspace.timezone} user={user.name ?? user.email} plan={billingOn() ? access.plan?.name ?? "No plan" : user.name ? user.email : ""} counts={counts} unread={unread} notices={notifications} agents={agents}
+          more={isFounder(user.email) ? <a className="opt" href="/blog-editor">Write the blog</a> : null} // drawn here, so nobody else is sent even its name
           signOut={async () => { "use server"; await signOut({ redirectTo: "/signin" }); }} />
         <main className="main">
           {!brands.find((b) => b.open)?.covered && <p className="strip" role="note"><b style={{ fontWeight: 500 }}>This brand isn&apos;t on a paid plan right now.</b> You can draft its strategy. Writing posts, connecting channels and scheduling need one. <Link className="link" href="/settings/plan">See plans</Link></p>}

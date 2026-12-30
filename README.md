@@ -2,7 +2,13 @@
 
 **Your autonomous AI social media manager.**
 
-From strategy to publishing, WePosted manages your social media for you. Give it a link that says who you are and it drafts a strategy. Once you approve that, it plans your week: it picks the ideas and times and writes each post for every channel in your voice. It schedules and publishes what you approve. Nothing goes out without your approval, and the code is open source.
+From strategy to publishing, WePosted manages your social media for you. It's an open-source alternative to tools like Buffer and Hootsuite that also decides what to post and writes it.
+
+![WePosted](public/share.png)
+
+[Run it yourself](docs/SELF_HOSTING.md) · [Use the hosted version](https://weposted.app) · [What works](#what-works) · [Channels](docs/CHANNELS.md) · [Contribute](CONTRIBUTING.md)
+
+Give it a link that says who you are and it drafts a strategy. Once you approve that, it plans your week: it picks the ideas and times and writes each post for every channel in your voice. It schedules and publishes what you approve. Nothing goes out without your approval, and the code is open source.
 
 > **Status: early.** The app, API, command line and MCP server all work with test accounts. There are 38 channels. Most have only been tested against pretend servers so far, and 14 need your own developer app with that network.
 
@@ -80,13 +86,15 @@ The CLI has no dependencies and reads its commands from the server, so new featu
 
 ## MCP
 
-Point an MCP client at `{WEPOSTED_URL}/api/mcp` with an API key as a Bearer token, or run it through the CLI for desktop apps:
+Give your AI agent the address `{WEPOSTED_URL}/api/mcp`. It opens WePosted in your browser, where you sign in, pick a brand and choose whether it may look, write or publish. There are [steps for 22 agents](https://weposted.app/mcp), such as ChatGPT, Claude and Codex.
+
+Without a browser, send an API key as a Bearer token, or run it through the CLI:
 
 ```json
 { "mcpServers": { "weposted": { "command": "node", "args": ["/path/to/weposted/cli/weposted.mjs", "mcp"], "env": { "WEPOSTED_URL": "http://localhost:3000", "WEPOSTED_API_KEY": "wep_..." } } } }
 ```
 
-Give a key the `publish` permission only if that assistant may put posts live.
+Give an agent or a key the `publish` permission only if it may put posts live.
 
 ## Connecting real accounts
 
@@ -96,22 +104,20 @@ Create a developer app with each platform, add the redirect address `{WEPOSTED_U
 - **LinkedIn** apps need "Share on LinkedIn" and "Sign In with LinkedIn using OpenID Connect". Most apps get 60-day access without renewal, so people reconnect every two months.
 - **X** charges per use. Check its current prices.
 
-## Running it for real
+## Running it on your own server
 
 ```bash
-docker compose up -d     # Postgres
-# in .env: DATABASE_URL=postgres://weposted:weposted@localhost:5432/weposted and WEPOSTED_INLINE_WORKER=false
-npm run build && npm start
-npm run worker           # in a second terminal; you can run several
+cp .env.example .env     # set AUTH_SECRET and the Google sign-in
+docker compose up -d --build
 ```
 
-Set a real `WEPOSTED_URL`, Google sign-in, who may sign in (`WEPOSTED_ALLOWED_EMAILS`) and your own database password. Uploaded files are stored on disk, so the web server and workers must share `WEPOSTED_MEDIA_DIR`.
+This starts the app, the worker that publishes and a Postgres database. [Running WePosted on your own server](docs/SELF_HOSTING.md) goes through it step by step, with https, updates and backups.
 
-To host it on Vercel instead, see [Hosting on Vercel](docs/VERCEL.md).
+Without Docker: set `DATABASE_URL` and `WEPOSTED_INLINE_WORKER=false` in `.env`, run `npm run build && npm start`, and run `npm run worker` in a second terminal. You can run several workers. Uploaded files are stored on disk, so the web server and the workers must share `WEPOSTED_MEDIA_DIR`.
 
-To charge people for it, see [Billing](docs/BILLING.md).
+To host it on Vercel instead, see [Hosting on Vercel](docs/VERCEL.md). To charge people for it, see [Billing](docs/BILLING.md).
 
-**Not built yet:** email notifications, file storage other than disk and Vercel Blob, request rate limits, and signing in to the MCP server without a key.
+**Not built yet:** email notifications, file storage other than disk and Vercel Blob, and request rate limits.
 
 ## How it's built
 

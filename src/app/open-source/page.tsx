@@ -13,8 +13,7 @@ const CLI = `node cli/weposted.mjs login
 node cli/weposted.mjs posts create --title "Shorter onboarding" --body-file post.md
 node cli/weposted.mjs posts adapt <id> --platforms linkedin,x
 node cli/weposted.mjs posts schedule <id> --mode queue`;
-const MCP = `claude mcp add --transport http weposted http://localhost:3000/api/mcp \\
-  --header "Authorization: Bearer YOUR_KEY"`;
+const MCP = `claude mcp add --transport http weposted http://localhost:3000/api/mcp`;
 const Win = ({ d }: { d: string }) => <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d={d} /></svg>;
 /** A terminal window. The prompts are drawn by the stylesheet, so copying gives only the commands. */
 const Term = ({ title, children }: { title: string; children: string }) => (
@@ -32,7 +31,7 @@ export default function Page() {
       <section className={s.part} id="run">
         <div className={s.split}>
           <div><h2 className={s.h2}>Run your own copy</h2><p className={s.lede}>You need Node.js 20.9 or later. A database is built in, and without an AI key it uses simple templates, so you can look around before you set up anything else.</p></div>
-          <div><Term title="In a terminal">{START}</Term><p className={s.fine}>In .env, set AUTH_SECRET. Add WEPOSTED_SANDBOX=true to try publishing with test accounts that post nothing. Then open localhost:3000. For real writing, add a Claude or OpenAI key.</p></div>
+          <div><Term title="In a terminal">{START}</Term><p className={s.fine}>In .env, set AUTH_SECRET. Add WEPOSTED_SANDBOX=true to try publishing with test accounts that post nothing. Then open localhost:3000. For real writing, add a Claude or OpenAI key. To put it on a server, <a className={s.u} href={`${REPO}/blob/main/docs/SELF_HOSTING.md`}>follow the Docker guide</a>.</p></div>
         </div>
       </section>
       <section className={s.part} id="tools">

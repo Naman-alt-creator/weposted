@@ -5,39 +5,51 @@ import { describe, expect, it } from "vitest";
 import Compare from "@/app/compare/page";
 import { Comparison } from "@/app/compare/[tool]/page";
 import Features from "@/app/features/page";
+import Mcp from "@/app/mcp/page";
+import { AgentPage } from "@/app/mcp/[agent]/page";
 import OpenSource from "@/app/open-source/page";
 import Platforms from "@/app/platforms/page";
 import Pricing from "@/app/pricing/page";
-import { publicPlan } from "@/core/billing";
+import { agentPath, AGENTS } from "@/core/ai-agents";
 import { PLANS } from "@/core/plans";
 import { OURS, pathOf, RIVALS } from "@/core/rivals";
 import { EVERY, REPO } from "@/core/site";
 import { PLATFORMS } from "@/platforms";
-import { includes } from "@/ui/plan-list";
 import { namesIn } from "@/ui/named";
-import { MENU } from "@/ui/site";
+import { withMenu } from "../scripts/demo/menu";
 
 const landing = readFileSync("public/landing.html", "utf8");
 const plain = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
-const HTML: Record<string, string> = Object.fromEntries(([["/features", Features], ["/platforms", Platforms], ["/pricing", Pricing], ["/open-source", OpenSource], ["/compare", Compare]] as const).map(([p, Page]) => [p, renderToStaticMarkup(createElement(Page))]));
+const HTML: Record<string, string> = Object.fromEntries(([["/features", Features], ["/platforms", Platforms], ["/pricing", Pricing], ["/open-source", OpenSource], ["/compare", Compare], ["/mcp", Mcp]] as const).map(([p, Page]) => [p, renderToStaticMarkup(createElement(Page))]));
+for (const a of AGENTS) HTML[agentPath(a)] = renderToStaticMarkup(createElement(AgentPage, { a }));
 for (const r of RIVALS) HTML[pathOf(r)] = renderToStaticMarkup(createElement(Comparison, { r }));
 const pages = Object.entries(HTML);
-const menuOf = (html: string) => [...html.match(/<nav aria-label="Main">(.*?)<\/nav>/)![1].matchAll(/href="([^"]+)"[^>]*>([^<]+)</g)].map((m) => [m[1], m[2]]);
+const menuOf = (html: string) => html.match(/<nav aria-label="Main" class="mm">[\s\S]*?<\/nav>/)![0];
+const same = (menu: string) => menu.replace(/ (aria-current="page"|data-here="true")/g, "");
 
 it("has the same menu on every page, the front page included", () => {
-  for (const html of [landing, ...Object.values(HTML)]) expect(menuOf(html)).toEqual(MENU.map((m) => [...m]));
+  for (const [path, html] of pages) expect(same(menuOf(html)), path).toBe(same(menuOf(landing)));
+  // When this fails: npx tsx scripts/demo/menu.ts
+  expect(withMenu(landing.replace(/\r/g, ""))).toBe(landing.replace(/\r/g, ""));
+});
+
+it("leads from the menu to every AI agent, and every button opens a part that is there", () => {
+  const menu = menuOf(landing);
+  for (const a of AGENTS) expect(menu).toContain(`href="${agentPath(a)}"`);
+  for (const [, id] of menu.matchAll(/aria-controls="([^"]+)"/g)) expect(menu).toContain(`id="${id}"`);
+  expect(new Set([...menu.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])).size).toBe([...menu.matchAll(/ id="/g)].length);
 });
 
 describe.each(pages)("%s", (path, html) => {
   it("has one main heading and marks itself in the menu", () => {
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
-    if (MENU.some(([to]) => to === path)) expect(html.match(/<nav aria-label="Main">.*?<\/nav>/)![0].match(/<a[^>]*aria-current="page"[^>]*>/g)!.join()).toContain(`href="${path}"`);
+    expect(menuOf(html).match(/data-here="true"|href="\/pricing" aria-current="page"/g), path).toHaveLength(1);
   });
   it("only links to places and pictures that exist", () => {
     for (const [, to, id] of html.matchAll(/href="(\/[a-z0-9/-]*)(?:#([^"]+))?"/g)) {
       if (to === "/signin") continue;
       if (to !== "/" && !to.startsWith("/api") && !to.startsWith("/settings")) expect(Object.keys(EVERY), to).toContain(to);
-      if (id) expect(HTML[to], `${to}#${id}`).toContain(`id="${id}"`);
+      if (id) expect(to === "/" ? landing : HTML[to], `${to}#${id}`).toContain(`id="${id}"`);
     }
     for (const [, file] of html.matchAll(/ src="(\/[^"]+)"/g)) expect(statSync(`public${file}`).size, file).toBeGreaterThan(0);
     for (const [, file] of html.matchAll(new RegExp(`href="${REPO}/blob/main/([^"]+)"`, "g"))) expect(existsSync(file), file).toBe(true);
@@ -91,11 +103,13 @@ it("lists every platform once, with its real limit, numbers and way of posting",
 });
 
 it("has the real prices and limits, and tells search engines the same questions and answers", () => {
-  const html = HTML["/pricing"].replace(/<span class="appname"><img[^>]*>([^<]*)<\/span>/g, "$1").replace(/<li><span>([^<]*)<\/span><\/li>/g, "<li>$1</li>"), text = plain(html);
-  for (const p of PLANS) {
-    expect(html).toContain(`<b>$${p.price / 100}</b> a month`);
-    for (const line of includes(publicPlan(p))) expect(html).toContain(`<li>${line}</li>`);
-  }
+  const html = HTML["/pricing"].replace(/<span class="appname"><img[^>]*>([^<]*)<\/span>/g, "$1"), text = plain(html);
+  const cards = html.slice(html.indexOf(">Starter<")).split(/<\/ul><\/li>/).map(plain);
+  PLANS.forEach((p, i) => {
+    expect(cards[i]).toContain(p.name);
+    for (const said of [`$${p.price / 100}a month`, `${p.brands} brand`, p.channels === Infinity ? `All ${PLATFORMS.length} channels` : `Any ${p.channels} of ${PLATFORMS.length} channels`, `${p.drafts} AI drafts a month`, p.ownAppOnly ? "your own X app" : `${p.paidPosts} X posts a month, ${p.paidLinks} with a link`]) expect(cards[i], p.name).toContain(said);
+    for (const [has, said] of [[p.learning, "Learns from your edits"], [p.team, "Unlimited teammates"], [p.team, "Approval links for clients"]] as const) expect(cards[i].includes(said), `${p.name}: ${said}`).toBe(has);
+  });
   const graph = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []);
   const faq = graph.find((x) => x["@type"] === "FAQPage").mainEntity as { name: string; acceptedAnswer: { text: string } }[];
   expect(faq.length).toBeGreaterThan(4);

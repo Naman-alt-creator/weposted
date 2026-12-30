@@ -1,8 +1,6 @@
-import { publicPlan } from "@/core/billing";
 import { CHANNELS_PER_DRAFT, PLANS, type Plan } from "@/core/plans";
-import { pageMetadata, REPO, SITE } from "@/core/site";
-import { PLATFORMS } from "@/platforms";
-import { includes } from "@/ui/plan-list";
+import { pageMetadata, SITE } from "@/core/site";
+import { Prices } from "@/ui/prices";
 import { Site } from "@/ui/site";
 import s from "@/ui/site.module.css";
 
@@ -45,10 +43,7 @@ export default function Page() {
   return (
     <Site at="/pricing" title="Pricing" intro="Run it yourself for free, or let us run it for you." data={data} end={{ title: "Look around first", text: "See the strategy it drafts from your link, then choose a plan." }}>
       <div className={`${s.part} ${s.near}`}>
-        <ul className={s.plans} style={{ marginTop: 0 }}>
-          <li><h2>Self-hosted</h2><p className={s.price}><b>$0</b> on your own server</p><ul><li>Every feature, no limits</li><li>All {PLATFORMS.length} channels, with your own API keys</li><li>Your own AI key</li><li>Open source under AGPL-3.0</li></ul><a className={s.b} href={`${REPO}#quick-start`}>Get the code</a></li>
-          {PLANS.map((p) => <li key={p.id}><h2>{p.name}</h2><p className={s.price}><b>${p.price / 100}</b> a month</p><ul>{includes(publicPlan(p)).map((line) => <li key={line}>{line}</li>)}</ul><a className={s.b} href="/signin">Choose {p.name}</a></li>)}
-        </ul>
+        <Prices as="h2" />
         <p className={s.fine}>In US dollars, before any sales tax. <a className={s.u} href="/refunds">Full refund</a> within 7 days of your first payment.</p>
       </div>
       <section className={s.part} id="compare">

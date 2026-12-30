@@ -1,4 +1,5 @@
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { challenge } from "@/core/agent-access";
 import { AppError, PlatformError } from "@/core/errors";
 import { OPERATIONS, runOperation, type Caller } from "@/ops";
 import { errorResponse } from "./api";
@@ -8,7 +9,8 @@ const INSTRUCTIONS = `WePosted writes one post and adapts it for each social pla
 Usual flow: ai_generate or the person's own text -> posts_create -> posts_adapt -> show the person each version -> versions_update for changes -> posts_schedule.
 Publishing is real and public. Before posts_schedule or versions_retry, show the person the exact text for each platform and get a clear yes.
 Each version lists issues: "block" ones must be fixed before it can be scheduled, and "warn" ones, such as facts that aren't in the original, should be pointed out to the person.
-Times without an offset are in the workspace timezone (workspace_get). Numbers that are null in analytics are not reported by that platform; don't treat them as zero.`;
+Times without an offset are in the workspace timezone (workspace_get). If posts_schedule isn't among your tools, this connection may not publish: leave the posts as drafts and tell the person to approve them in WePosted.
+Numbers that are null in analytics are not reported by that platform; don't treat them as zero.`;
 
 /** Tools come straight from the operation registry, limited to what this key may do. */
 export function buildMcpServer(caller: Caller): McpServer {
@@ -36,13 +38,15 @@ export function buildMcpServer(caller: Caller): McpServer {
   return server;
 }
 
-/** MCP over HTTP. Only API keys are accepted, never browser sessions. */
+/** MCP over HTTP. Accepts a key, made by hand or by an agent that signed in (core/agent-access.ts), never a browser session. */
 export async function handleMcp(req: Request): Promise<Response> {
   try {
     const caller = await callerFromKey(req);
-    if (!caller) throw new AppError("unauthorized", "Send a WePosted API key as a Bearer token.");
+    if (!caller) throw new AppError("unauthorized", "Sign in, or send a WePosted API key as a Bearer token.");
     return await createMcpHandler(() => buildMcpServer(caller)).fetch(req);
   } catch (e) {
-    return errorResponse(e);
+    const res = errorResponse(e);
+    if (res.status === 401) res.headers.set("www-authenticate", challenge(req.headers.has("authorization")));
+    return res;
   }
 }

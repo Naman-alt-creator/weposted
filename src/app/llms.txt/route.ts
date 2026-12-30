@@ -1,5 +1,6 @@
 import { publicPlan } from "@/core/billing";
 import { PLANS } from "@/core/plans";
+import { MCP_ADDRESS } from "@/core/ai-agents";
 import { EVERY, REPO, SITE } from "@/core/site";
 import { PLATFORMS } from "@/platforms";
 import { includes } from "@/ui/plan-list";
@@ -47,12 +48,16 @@ A first payment is refunded in full within 7 days. After that you can cancel any
 
 **Can other software use it?** Yes, through a REST API, a command line and an MCP server for AI assistants.
 
+## Use it from an AI agent
+
+The MCP server is at ${MCP_ADDRESS}. It uses streamable HTTP. An agent signs the person in through their browser (OAuth), or sends a key made in Settings, Developer, as a Bearer token. The person chooses the brand and whether the agent may only look, also write drafts, or also publish. Publishing is off unless they turn it on.
+
 ## Links
 
 - [Website](${SITE}/)
 - [Source code and setup guide](${REPO})
 - [API reference](${SITE}/api/v1/openapi.json)
-${Object.entries(EVERY).filter(([path]) => path !== "/").map(([path, p]) => `- [${path.startsWith("/compare/") ? `WePosted or ${p.name}` : p.name}](${SITE}${path})`).join("\n")}
+${Object.entries(EVERY).filter(([path]) => path !== "/").map(([path, p]) => `- [${path.startsWith("/compare/") ? `WePosted or ${p.name}` : path.startsWith("/mcp/") ? p.title : p.name}](${SITE}${path})`).join("\n")}
 `;
   return new Response(text, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } });
 }

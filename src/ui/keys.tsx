@@ -4,9 +4,28 @@ import { useState } from "react";
 import { api } from "./api";
 import { ConfirmButton, CopyButton, Dialog, useAction } from "./feedback";
 import { date } from "./format";
+import { agentAt } from "@/core/ai-agents";
+import { Icon } from "./icons";
 import type { ApiKey } from "./types";
 
 const SCOPES = [["write", "Write", "Create and edit drafts, use writing help, upload files"], ["publish", "Publish", "Schedule and publish posts. Only for tools you trust to post for you"]] as const;
+
+/** AI agents that signed in through the browser. */
+export function ConnectedAgents({ list, timezone }: { list: ApiKey[]; timezone: string }) {
+  const router = useRouter();
+  return (
+    <ul className="rows">{list.map((k) => {
+      const known = agentAt(k.sentTo!), may = [k.scopes.includes("write") ? "look and write drafts" : "look", ...(k.scopes.includes("publish") ? ["publish"] : [])].join(", and ");
+      return (
+        <li className="row" key={k.id}>
+          {known ? <img src={`/agents/${known.logo}`} width={32} height={32} alt="" /> : <span className="muted" style={{ width: 32, display: "grid", placeItems: "center" }}><Icon name="plug" /></span>}
+          <span className="grow"><span style={{ fontWeight: 500 }}>{k.name}</span><br /><span className="muted">On {k.sentTo}. It may {may}. {k.lastUsedAt ? `Last used ${date(k.lastUsedAt, timezone)}.` : "Not used yet."}</span></span>
+          <ConfirmButton title={`Disconnect ${k.name}?`} body="It can't use WePosted any more, starting now. Drafts it made stay. To bring it back, connect it again." confirm="Disconnect" action={async () => { await api("DELETE", `/keys/${k.id}`); router.refresh(); }}>Disconnect</ConfirmButton>
+        </li>
+      );
+    })}</ul>
+  );
+}
 
 export function Keys({ keys, timezone }: { keys: ApiKey[]; timezone: string }) {
   const [name, setName] = useState("");

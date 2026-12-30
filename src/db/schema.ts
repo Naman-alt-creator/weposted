@@ -243,6 +243,27 @@ export const apiKeys = pgTable("api_keys", {
   lastUsedAt: ts("last_used_at"),
   revokedAt: ts("revoked_at"),
   createdAt: created(),
+  // Only for an AI agent that signed in through the browser (core/agent-access.ts):
+  clientId: text("client_id"),
+  sentTo: text("sent_to"),
+  expiresAt: ts("expires_at"),
+  refreshHash: text("refresh_hash").unique(),
+  oldRefreshHash: text("old_refresh_hash"),
+  refreshedAt: ts("refreshed_at"),
+  refreshExpiresAt: ts("refresh_expires_at"),
+});
+
+/** What a person has just allowed an AI agent to do, until the agent collects it. Each works once. */
+export const agentCodes = pgTable("agent_codes", {
+  hash: text("hash").primaryKey(),
+  clientId: text("client_id").notNull(),
+  name: text("name").notNull(),
+  redirectUri: text("redirect_uri").notNull(),
+  challenge: text("challenge").notNull(),
+  workspaceId: ws(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  scopes: jsonb("scopes").$type<string[]>().notNull(),
+  expiresAt: ts("expires_at").notNull(),
 });
 
 export const aiCalls = pgTable("ai_calls", {
@@ -430,4 +451,20 @@ export const chatMessages = pgTable("chat_messages", {
   drafts: jsonb("drafts").$type<ChatDraft[]>().notNull().default([]),
   rules: jsonb("rules").$type<ChatRule[]>().notNull().default([]),
   createdAt: created(),
+});
+
+/** The public blog. A scheduled post is a published one whose time is still ahead. */
+export const blogPosts = pgTable("blog_posts", {
+  id: id(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull().default(""),
+  description: text("description").notNull().default(""),
+  body: text("body").notNull().default(""), // Markdown, see src/ui/blog/markdown.tsx
+  topic: text("topic").notNull().default(""),
+  cover: text("cover").notNull().default(""),
+  status: text("status").$type<"draft" | "published">().notNull().default("draft"),
+  publishedAt: ts("published_at"),
+  oldSlugs: text("old_slugs").array().notNull().default([]),
+  createdAt: created(),
+  updatedAt: updated(),
 });

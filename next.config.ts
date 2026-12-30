@@ -7,7 +7,7 @@ const config: NextConfig = {
   rewrites: async () => ({ beforeFiles: [{ source: "/", destination: "/landing.html" }], afterFiles: [], fallback: [] }),
   redirects: async () => [
     // The public pages have one address, on weposted.app. The app itself still opens at the first one, for people signed in there.
-    ...["/", "/features", "/platforms", "/pricing", "/open-source", "/compare", "/compare/:tool", "/terms", "/privacy", "/refunds"].map((page) => ({ source: page, has: [{ type: "host" as const, value: "weposted.vercel.app" }], destination: `https://weposted.app${page}`, permanent: true })),
+    ...["/", "/features", "/platforms", "/pricing", "/mcp", "/mcp/:agent", "/open-source", "/compare", "/compare/:tool", "/blog", "/blog/:post", "/terms", "/privacy", "/refunds"].map((page) => ({ source: page, has: [{ type: "host" as const, value: "weposted.vercel.app" }], destination: `https://weposted.app${page}`, permanent: true })),
     { source: "/landing.html", destination: "/", permanent: true },
     // Some robots read links out of the page data and keep the backslash that follows them. Vercel answers those with an error, so send them to the page.
     { source: "/:page(\\w[\\w/-]*):slash((?:%5C|%5c|\\\\)+)", destination: "/:page", permanent: true },
@@ -17,6 +17,11 @@ const config: NextConfig = {
       ["/settings/preferences", "/settings/workspace"], ["/settings/keys", "/settings/developer"],
     ].map(([source, destination]) => ({ source, destination, permanent: false })),
   ],
+  // Another site must not be able to show "Let it use WePosted?" inside itself and trick someone into pressing Allow.
+  headers: async () => [{ source: "/oauth/:path*", headers: [{ key: "x-frame-options", value: "DENY" }, { key: "content-security-policy", value: "frame-ancestors 'none'" }] }],
+  // A kept page that is more than 5 minutes old is drawn anew before anyone sees it. Otherwise the first visitor to a post
+  // that has just come out could still get the "not found" page kept from before.
+  expireTime: 300,
   // Always put a page's title and its one true address in the first piece of HTML. Next.js can send slow ones later, and not every robot waits for them.
   htmlLimitedBots: /.*/,
   // PGlite ships WebAssembly and must be loaded by Node, not bundled.

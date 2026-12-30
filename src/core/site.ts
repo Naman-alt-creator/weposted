@@ -1,9 +1,12 @@
 // The public pages of weposted.app: what search engines, AI answers and link previews are told about them.
 import type { Metadata } from "next";
+import { AGENT_PAGES } from "./ai-agents";
+import { livePosts } from "./blog";
 import { baseUrl } from "./media";
 import { RIVAL_PAGES } from "./rivals";
+import { SITE } from "./site-address";
 
-export const SITE = "https://weposted.app";
+export { SITE };
 /** Only the WePosted we host asks to be found. A copy on someone's own server, or a test address, stays out of search. */
 export const isOurSite = () => baseUrl() === SITE;
 export const REPO = "https://github.com/Naman-alt-creator/weposted";
@@ -14,18 +17,20 @@ export const PAGES = {
   "/features": { name: "Features", title: "Features: strategy, writing and scheduling | WePosted", description: "What WePosted does: a strategy from one link, a version of each post for every channel, approval by you or a client, scheduling and honest results.", changed: "2026-12-26" },
   "/platforms": { name: "Platforms", title: "38 social media platforms and their limits | WePosted", description: "Every platform WePosted writes for: the longest post, the formats, what you need to connect it, and the numbers it gives back.", changed: "2026-12-26" },
   "/pricing": { name: "Pricing", title: "Pricing: free to self-host, or from $39 | WePosted", description: "Run WePosted yourself for $0, or let us run it for $39, $79 or $149 a month. Compare brands, channels, AI drafts and X posts in each plan.", changed: "2026-12-26" },
+  "/mcp": { name: "MCP server", title: "WePosted MCP server for ChatGPT, Claude and Grok", description: "Use WePosted from the AI you already have open. Paste one address into ChatGPT, Claude, Codex or 19 others, sign in, and ask for a post.", changed: "2026-12-26" },
   "/open-source": { name: "Open source", title: "Open source social media manager | WePosted", description: "Read, change and run WePosted on your own server under AGPL-3.0. It has a REST API, a command line and an MCP server for AI assistants.", changed: "2026-12-26" },
   "/compare": { name: "Compare", title: "WePosted compared with 30 alternatives", description: "How WePosted differs from Postiz, Buffer, Hootsuite, ChatGPT, a freelancer and 25 others: prices, limits, and when each is the better choice.", changed: "2026-12-26" },
+  "/blog": { name: "Blog", title: "Blog: social media for software founders | WePosted", description: "How to choose what to post, write it for each channel and learn from the results, by the people who make WePosted.", changed: "2026-12-26" },
   "/terms": { name: "Terms", title: "Terms of service | WePosted", description: "The terms for the WePosted we host: your account, your posts, payments and what isn't allowed. On your own server, only the AGPL-3.0 licence applies.", changed: "2026-12-25" },
   "/privacy": { name: "Privacy", title: "Privacy | WePosted", description: "What the WePosted we host keeps about you, who else handles it, how long we keep it and how to have it deleted.", changed: "2026-12-25" },
   "/refunds": { name: "Refunds", title: "Refunds and cancelling | WePosted", description: "Get a full refund within 7 days of your first WePosted payment. After that you can cancel any time and keep your plan until the paid month ends.", changed: "2026-12-25" },
 } as const satisfies Record<string, { name: string; title: string; description: string; changed: string }>;
-export type Path = keyof typeof PAGES | `/compare/${string}`;
-/** The pages above and one for each comparison in src/core/rivals.ts. */
-export const EVERY: Record<string, { name: string; title: string; description: string; changed: string }> = { ...PAGES, ...RIVAL_PAGES };
+export type Path = keyof typeof PAGES | `/compare/${string}` | `/mcp/${string}`;
+/** The pages above, one for each comparison in src/core/rivals.ts and one for each AI agent in src/core/ai-agents.ts. */
+export const EVERY: Record<string, { name: string; title: string; description: string; changed: string }> = { ...PAGES, ...RIVAL_PAGES, ...AGENT_PAGES };
 
 /** Parts of the site that belong to one person, so robots have nothing to read there. tests/search.test.ts checks that no page of the app is forgotten. */
-export const PRIVATE = ["/api/", "/approve/", "/join/", "/onboarding", "/agents", "/analytics", "/calendar", "/channels", "/compose", "/context", "/drafts", "/home", "/media", "/queue", "/settings", "/strategy", "/templates", "/week"];
+export const PRIVATE = ["/api/", "/approve/", "/join/", "/oauth/", "/onboarding", "/agents", "/analytics", "/calendar", "/channels", "/compose", "/context", "/drafts", "/home", "/media", "/queue", "/settings", "/strategy", "/templates", "/week"];
 
 export const SHARE = { url: "/share.png", width: 1200, height: 630, alt: "WePosted. Your autonomous AI social media manager. You approve every post before it goes out. Beside it, the icons of 16 channels." };
 
@@ -39,10 +44,10 @@ export function pageMetadata(path: Path): Metadata {
   };
 }
 
-/** The "WePosted > Compare > Buffer" trail that search results can show. */
-export const breadcrumbs = (path: Path) => ({
+/** The "WePosted > Compare > Buffer" trail that search results can show. `last`: a page that isn't in the list above, such as a post. */
+export const breadcrumbs = (path: Path, last?: { name: string; path: string }) => ({
   "@context": "https://schema.org", "@type": "BreadcrumbList",
-  itemListElement: ["/", ...(path.startsWith("/compare/") ? ["/compare"] : []), path].map((p, i) => ({ "@type": "ListItem", position: i + 1, name: EVERY[p].name, item: SITE + p })),
+  itemListElement: [...["/", ...["/compare", "/mcp"].filter((p) => path.startsWith(`${p}/`)), path].map((p) => ({ name: EVERY[p].name, path: p })), ...(last ? [last] : [])].map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, item: SITE + p.path })),
 });
 
 /** Proves to Bing and the others that a notice about weposted.app comes from us. It's meant to be public: they read it at /<key>.txt. */
@@ -63,5 +68,6 @@ export async function announce(paths: readonly string[] = Object.keys(EVERY)): P
 export async function announceChanges(now = new Date()) {
   if (now.getUTCHours() !== 3) return;
   const since = new Date(+now - DAY).toISOString().slice(0, 10);
-  await announce(Object.entries(EVERY).filter(([, p]) => p.changed >= since).map(([path]) => path)).catch((e) => console.error("[indexnow]", e instanceof Error ? e.message : e));
+  const posts = async () => (await livePosts()).filter((p) => p.updatedAt >= since || p.publishedAt! >= since).map((p) => `/blog/${p.slug}`);
+  await posts().then((blog) => announce([...Object.entries(EVERY).filter(([, p]) => p.changed >= since).map(([path]) => path), ...blog])).catch((e) => console.error("[indexnow]", e instanceof Error ? e.message : e));
 }

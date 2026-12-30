@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, lt, or } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, lt, or } from "drizzle-orm";
 import { mayUse } from "@/core/access";
 import { sha256 } from "@/core/crypto";
 import { AppError } from "@/core/errors";
@@ -16,7 +16,7 @@ export async function callerFromKey(req: Request): Promise<Caller | null> {
   const [row] = await db.select({ key: k, email: schema.users.email, role: schema.members.role }).from(k)
     .innerJoin(schema.members, and(eq(schema.members.workspaceId, k.workspaceId), eq(schema.members.userId, k.userId)))
     .innerJoin(schema.users, eq(schema.users.id, k.userId))
-    .where(and(eq(k.hash, sha256(key)), isNull(k.revokedAt)));
+    .where(and(eq(k.hash, sha256(key)), isNull(k.revokedAt), or(isNull(k.expiresAt), gt(k.expiresAt, new Date()))));
   if (!row || !mayUse(row.email) || !(await mayWorkIn(row.key.workspaceId, row.role))) throw new AppError("unauthorized", "This API key isn't valid.");
   await db.update(k).set({ lastUsedAt: new Date() }).where(and(eq(k.id, row.key.id), or(isNull(k.lastUsedAt), lt(k.lastUsedAt, new Date(Date.now() - 60_000)))));
   return { userId: row.key.userId, workspaceId: row.key.workspaceId, via: "api", scopes: row.key.scopes.filter((s): s is Scope => s !== "account") };

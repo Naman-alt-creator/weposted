@@ -14,8 +14,8 @@ import { PLATFORMS } from "@/platforms";
 const read = (file: string) => readFileSync(file, "utf8");
 const landing = read("public/landing.html"), head = landing.slice(0, landing.indexOf("</head>"));
 const pages = Object.entries(EVERY) as [Path, (typeof EVERY)[string]][];
-const versusPage = (p: string) => p.startsWith("/compare/");
-const file = (p: Path) => (p === "/" ? "public/landing.html" : versusPage(p) ? "src/core/rivals.ts" : `src/app${p}/page.tsx`);
+const versusPage = (p: string) => p.startsWith("/compare/"), agentPage = (p: string) => p.startsWith("/mcp/");
+const file = (p: Path) => (p === "/" ? "public/landing.html" : versusPage(p) ? "src/core/rivals.ts" : agentPage(p) ? "src/core/ai-agents.ts" : `src/app${p}/page.tsx`);
 const onOurSite = () => vi.stubEnv("WEPOSTED_URL", SITE);
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
@@ -31,7 +31,8 @@ describe("public pages", () => {
     const m = pageMetadata(p);
     expect(m.alternates!.canonical).toBe(SITE + p);
     expect(m.openGraph).toMatchObject({ url: SITE + p, images: [SHARE] });
-    if (p !== "/" && !versusPage(p)) expect(read(file(p))).toContain(`export const metadata = pageMetadata("${p}");`);
+    if (p === "/blog") expect(read(file(p))).toContain('pageMetadata("/blog")'); // asks to stay out of search while it is empty
+    else if (p !== "/" && !versusPage(p) && !agentPage(p)) expect(read(file(p))).toContain(`export const metadata = pageMetadata("${p}");`);
   });
   it("the front page says the same as the list, in its own file", () => {
     const { title, description } = EVERY["/"], tag = (name: string) => head.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`))?.[1];
@@ -59,7 +60,7 @@ describe("public pages", () => {
 it("sends the old address of every public page to its one true address", async () => {
   const { default: config } = await import("../next.config");
   const old = (await config.redirects!()).filter((r) => r.has?.some((h) => h.type === "host" && h.value === "weposted.vercel.app"));
-  expect(old.map((r) => [r.source, r.destination, "permanent" in r && r.permanent])).toEqual(pages.map(([p]) => p as string).filter((p) => !versusPage(p)).flatMap((p) => (p === "/compare" ? [p, "/compare/:tool"] : [p])).map((p) => [p, SITE + p, true]));
+  expect(old.map((r) => [r.source, r.destination, "permanent" in r && r.permanent])).toEqual(pages.map(([p]) => p as string).filter((p) => !versusPage(p) && !agentPage(p)).flatMap((p) => (p === "/compare" ? [p, "/compare/:tool"] : p === "/mcp" ? [p, "/mcp/:agent"] : p === "/blog" ? [p, "/blog/:post"] : [p])).map((p) => [p, SITE + p, true]));
 });
 
 it("sends an address with a stray backslash to the real page, and leaves the others alone", async () => {
@@ -108,8 +109,8 @@ describe("robots and sitemap", () => {
     vi.stubEnv("WEPOSTED_URL", "https://posts.example.com");
     expect(robots()).toEqual({ rules: { userAgent: "*", disallow: "/" } });
   });
-  it("lists every public page once, with the day it changed", () => {
-    expect(sitemap()).toEqual(pages.map(([p, x]) => ({ url: SITE + p, lastModified: x.changed })));
+  it("lists every public page once, with the day it changed", async () => {
+    expect(await sitemap()).toEqual(pages.filter(([p]) => p !== "/blog").map(([p, x]) => ({ url: SITE + p, lastModified: x.changed })));
     for (const [p] of pages) expect(existsSync(file(p)), p).toBe(true);
   });
   it("links every public page from the front page", () => {

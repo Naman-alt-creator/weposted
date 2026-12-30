@@ -3,7 +3,7 @@ import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import type { Provider } from "next-auth/providers";
 import { eq } from "drizzle-orm";
-import { mayUse } from "@/core/access";
+import { maySignIn, mayUse } from "@/core/access";
 import { getDb, schema } from "@/db";
 
 declare module "next-auth" {
@@ -44,7 +44,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
   pages: { signIn: "/signin" },
   callbacks: {
-    signIn: ({ user, account, profile }) => account?.provider === "dev" || (profile?.email_verified === true && mayUse(user.email)),
+    signIn: ({ user, account, profile }) => maySignIn(account?.provider, user.email, profile?.email_verified),
     async jwt({ token, user }) {
       if (user?.email) token.uid = (await upsertUser(user.email, user.name, user.image)).id;
       return token;

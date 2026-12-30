@@ -63,4 +63,4 @@ export type PostingSet = { id: string; name: string; platforms: string[]; timing
 export type MediaDetails = Media & { fits: Json<ReturnType<typeof fits>>; usedIn: Out<typeof usedIn> };
 export type MediaSummary = Out<typeof mediaSummary>;
 export type Notice = { id: string; type: string; title: string; body: string; postId: string | null; readAt: string | null; createdAt: string };
-export type ApiKey = { id: string; name: string; prefix: string; scopes: string[]; lastUsedAt: string | null; createdAt: string };
+export type ApiKey = { id: string; name: string; prefix: string; scopes: string[]; lastUsedAt: string | null; createdAt: string; /** Where an AI agent that signed in sends people back to. Null for a key made by hand. */ sentTo: string | null };

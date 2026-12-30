@@ -30,7 +30,7 @@ try {
 } finally { await c.close(); }
 
 const png = (size) => sharp(icon, { density: 72 * (size / 32) * 2 }).resize(size, size).png().toBuffer();
-writeFileSync(at("src/app/apple-icon.png"), await sharp(icon, { density: 810 }).resize(180, 180).flatten({ background: "#1F1E1C" }).png().toBuffer());
+writeFileSync(at("src/app/apple-icon.png"), await sharp(icon, { density: 810 }).resize(180, 180).flatten({ background: "#111110" }).png().toBuffer());
 writeFileSync(at("public/logo.png"), await png(512));
 // An .ico file can simply hold a PNG: a 6-byte header, one 16-byte entry, then the picture.
 const small = await png(48), head = Buffer.alloc(22);

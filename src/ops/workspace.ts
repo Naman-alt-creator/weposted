@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { learnVoice } from "@/ai/writer";
 import { sha256, token } from "@/core/crypto";
@@ -169,11 +169,11 @@ export const workspaceOps = [
     },
   }),
   op({
-    name: "keys.list", summary: "List API keys. The keys themselves are never shown again.", scope: "account", method: "GET", path: "/keys", input: z.object({}),
+    name: "keys.list", summary: "List API keys and the AI agents that signed in. The keys themselves are never shown again.", scope: "account", method: "GET", path: "/keys", input: z.object({}),
     async run(ctx) {
       const k = schema.apiKeys;
-      return (await getDb()).select({ id: k.id, name: k.name, prefix: k.prefix, scopes: k.scopes, lastUsedAt: k.lastUsedAt, createdAt: k.createdAt }).from(k)
-        .where(and(eq(k.workspaceId, ctx.workspaceId), isNull(k.revokedAt))).orderBy(desc(k.createdAt));
+      return (await getDb()).select({ id: k.id, name: k.name, prefix: k.prefix, scopes: k.scopes, lastUsedAt: k.lastUsedAt, createdAt: k.createdAt, sentTo: k.sentTo }).from(k)
+        .where(and(eq(k.workspaceId, ctx.workspaceId), isNull(k.revokedAt), or(isNull(k.refreshExpiresAt), gte(k.refreshExpiresAt, new Date())))).orderBy(desc(k.createdAt));
     },
   }),
   op({
@@ -187,7 +187,7 @@ export const workspaceOps = [
     },
   }),
   op({
-    name: "keys.revoke", summary: "Turn off an API key immediately.", scope: "account", method: "DELETE", path: "/keys/{id}", destructive: true,
+    name: "keys.revoke", summary: "Turn off an API key, or disconnect an AI agent, immediately.", scope: "account", method: "DELETE", path: "/keys/{id}", destructive: true,
     input: z.object({ id: z.string() }),
     async run(ctx, i) {
       const k = schema.apiKeys;

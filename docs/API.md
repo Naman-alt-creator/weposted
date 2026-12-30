@@ -18,6 +18,12 @@ Send an API key as `Authorization: Bearer wep_...`. Keys hold one or more permis
 - **write**: create and edit drafts, use the AI, upload files, take a post off the schedule
 - **publish**: schedule and publish, retry, and edit posts that are already scheduled
 
+## Signing in from an AI agent
+
+The MCP server at `/api/mcp` also takes a browser sign-in, so an agent needs no key. It follows the MCP authorization spec: OAuth 2.1 with PKCE (S256), public clients, dynamic client registration and rotating refresh tokens. Everything is announced at `/.well-known/oauth-protected-resource/api/mcp` and `/.well-known/oauth-authorization-server`.
+
+The person picks one brand and what the agent may do. Publishing starts switched off, and an agent without it doesn't see the publishing tools. Access lasts an hour and is renewed by the agent. Connected agents are listed in Settings, under Developer, where one click ends them.
+
 Connecting accounts and managing keys can only be done by a signed-in person, so a leaked key can't create more keys.
 
 ## The usual flow

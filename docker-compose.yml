@@ -1,15 +1,52 @@
-# Optional: a real Postgres for development. Start with `docker compose up -d`
-# and set DATABASE_URL=postgres://weposted:weposted@localhost:5432/weposted in .env
+# The app, the worker that publishes posts, and Postgres. The steps are in docs/SELF_HOSTING.md:
+#   cp .env.example .env          then fill in AUTH_SECRET and the Google sign-in
+#   docker compose up -d --build  then open http://localhost:3000
+# Only the database, for development:  docker compose up -d db
+#   and DATABASE_URL=postgres://weposted:weposted@localhost:5432/weposted in .env
+x-weposted: &weposted
+  build: .
+  image: weposted
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://weposted:${POSTGRES_PASSWORD:-weposted}@db:5432/weposted
+    WEPOSTED_INLINE_WORKER: "false"
+    WEPOSTED_MEDIA_DIR: /data/media
+  volumes:
+    - weposted-files:/data
+  depends_on:
+    db:
+      condition: service_healthy
+
 services:
+  app:
+    <<: *weposted
+    ports:
+      - "${WEPOSTED_PORT:-3000}:3000"
+
+  worker:
+    <<: *weposted
+    command: ["npm", "run", "worker"]
+    healthcheck:
+      disable: true # the image's check asks the web server, which this one doesn't run
+
   db:
     image: postgres:17
+    restart: unless-stopped
     environment:
       POSTGRES_USER: weposted
-      POSTGRES_PASSWORD: weposted
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-weposted}
       POSTGRES_DB: weposted
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432" # this computer only
     volumes:
       - weposted-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U weposted -d weposted"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   weposted-db:
+  weposted-files:
