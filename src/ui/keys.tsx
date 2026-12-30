@@ -47,7 +47,7 @@ export function Keys({ keys, timezone }: { keys: ApiKey[]; timezone: string }) {
       <form className="form" onSubmit={(e) => { e.preventDefault(); run("make", async () => { const r = await api<{ key: string }>("POST", "/keys", { name, scopes: ["read", ...scopes] }); setMade(r.key); setName(""); router.refresh(); }); }}>
         <div className="field"><label htmlFor="key-name">Name for a new key</label><input id="key-name" required maxLength={80} value={name} placeholder="My laptop" onChange={(e) => setName(e.target.value)} /></div>
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}><legend style={{ fontWeight: 500, padding: 0, marginBottom: 6 }}>What it can do</legend>
-          <label className="check"><input type="checkbox" checked disabled /><span>Read <span className="muted">Look at anything in this workspace</span></span></label>
+          <label className="check"><input type="checkbox" checked disabled /><span>Read <span className="muted">Look at anything in this brand</span></span></label>
           {SCOPES.map(([id, label, text]) => <label className="check" key={id}><input type="checkbox" checked={scopes.includes(id)} onChange={(e) => setScopes(e.target.checked ? [...scopes, id] : scopes.filter((s) => s !== id))} /><span>{label} <span className="muted">{text}</span></span></label>)}
         </fieldset>
         <div><button className="btn primary" disabled={!!busy || !name.trim()}>{busy ? "Creating…" : "Create key"}</button></div>

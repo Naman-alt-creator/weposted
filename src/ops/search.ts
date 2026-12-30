@@ -1,12 +1,15 @@
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { checkArticle, slugOf, wordCount } from "@/core/article";
+import { usualSettings } from "@/core/adapt";
+import { proposeArticle } from "@/core/article-file";
+import { linkOf } from "@/core/code-host";
 import { AppError } from "@/core/errors";
 import { accountsOf } from "@/core/agents";
 import { CHOICES, everyOf, setEvery } from "@/core/auto";
 import { chooseGoogle, disconnectGoogle, googleOf, refreshGoogle, startGoogle } from "@/core/google";
 import { addThread, changeThread, draftReply, findNew, redditOf, setWords } from "@/core/reddit";
-import { changePart, drawFor, geoOf, llmsFor, MAX_QUESTIONS, MAX_RIVALS, newArticle, refreshArticle, rewriteSeo, runGeo, runSeo, seoOf, setRivals, setupOf, suggestQuestions, suggestTopics, writePitch } from "@/core/search";
+import { changePart, drawFor, geoOf, llmsFor, markFix, MAX_QUESTIONS, MAX_RIVALS, newArticle, refreshArticle, rewriteSeo, runGeo, runSeo, seoOf, setRivals, setupOf, suggestQuestions, suggestTopics, writePitch } from "@/core/search";
 import type { AutoAgent } from "@/db/schema";
 import { platform } from "@/platforms";
 import { toHtml } from "@/platforms/blog";
@@ -24,7 +27,7 @@ const name = z.string().trim().min(2).max(80).describe("The name to look for in 
 const show = ({ workspaceId: _, ...x }: typeof a.$inferSelect) => ({ ...x, words: wordCount(x.body), checks: checkArticle(x) });
 async function find(ctx: Context, articleId: string) {
   const [row] = await (await getDb()).select().from(a).where(and(eq(a.id, articleId), eq(a.workspaceId, ctx.workspaceId)));
-  if (!row) throw new AppError("not_found", "Article not found.");
+  if (!row) throw new AppError("not_found", "WePosted can\'t find that article. It may have been deleted.");
   return row;
 }
 
@@ -36,6 +39,11 @@ async function postFor(ctx: Context, row: typeof a.$inferSelect) {
   return { postId: post.id };
 }
 const blogsOf = async (ctx: Context) => (await accountsOf(ctx.workspaceId)).filter((x) => platform(x.platform).group === "blog").map((x) => ({ accountId: x.id, platform: x.platform, name: platform(x.platform).name, handle: x.handle }));
+/** Each connected blog, and how far this article got there. */
+async function outOf(ctx: Context, row: typeof a.$inferSelect) {
+  const [blogs, versions] = await Promise.all([blogsOf(ctx), row.postId ? (await getDb()).select().from(v).where(and(eq(v.postId, row.postId), eq(v.workspaceId, ctx.workspaceId))) : []]);
+  return blogs.map((b) => { const x = versions.find((y) => y.accountId === b.accountId); return { ...b, status: x?.status ?? null, at: x?.publishedAt ?? x?.scheduledAt ?? null, url: x?.externalUrl ?? null, error: x?.errorMessage ?? null }; });
+}
 const tone = z.enum(["authoritative", "conversational", "direct"]).optional().describe("How it should sound. The brand's own voice, when left out");
 
 export const searchOps = [
@@ -79,7 +87,7 @@ export const searchOps = [
   }),
   // ---------- GEO agent ----------
   op({
-    name: "geo.get", summary: "Get the GEO agent's last check: which AI crawlers may read the site, and for each question whether an AI with live web search named the brand, who it named instead and what it read. Null until geo.check has run.", scope: "read", method: "GET", path: "/geo", input: z.object({}),
+    name: "geo.get", summary: "Get the GEO agent's last check: a visibility score out of 100, overall and for each AI assistant, with the change since the check before; for each question who was named and what was read; which AI crawlers may read the site; and changes to the brand's own pages with text ready to paste (`fixes`: today's two and the rest). Null until geo.check has run.", scope: "read", method: "GET", path: "/geo", input: z.object({}),
     run: (ctx) => geoOf(ctx.workspaceId),
   }),
   op({
@@ -87,9 +95,13 @@ export const searchOps = [
     input: z.object({ link: link.optional(), name: name.optional() }), run: (ctx, i) => suggestQuestions(ctx.workspaceId, i),
   }),
   op({
-    name: "geo.check", summary: "Ask an AI with live web search each question, and see whether it names or links the brand. The AI isn't told whose questions they are. Also reads which AI crawlers the site lets in. Each question answered counts toward the plan's questions. Takes up to a minute.", scope: "write", method: "POST", path: "/geo/check",
+    name: "geo.check", summary: "Ask each AI assistant this server has a key for (`asks` in geo.get), with live web search, every question, and see whether it names or links the brand. They aren't told whose questions they are. Also reads which AI crawlers the site lets in, and writes changes for the brand's own pages. Each question answered counts once toward the plan's questions. Takes up to a minute.", scope: "write", method: "POST", path: "/geo/check",
     input: z.object({ link: link.optional(), name: name.optional(), questions: z.array(z.string().trim().max(200)).max(MAX_QUESTIONS).optional().describe("Questions that don't name the brand. Uses the saved ones when left out") }),
     run: (ctx, i) => runGeo(ctx.workspaceId, i),
+  }),
+  op({
+    name: "geo.fix", summary: "Mark one of the changes from geo.get as done, skipped or open again. The person makes the change on their own site.", scope: "write", method: "PATCH", path: "/geo/fixes/{id}",
+    input: z.object({ id, state: z.enum(["done", "skipped", "open"]) }), run: (ctx, i) => markFix(ctx.workspaceId, i.id, i.state),
   }),
   op({
     name: "geo.pitch", summary: "Write a short message to whoever runs a page the AI answers were read from, asking them to consider mentioning the brand. `url` is one of the places from geo.get. The person sends it themselves. Uses 1 AI draft.", scope: "write", method: "POST", path: "/geo/pitch",
@@ -128,8 +140,8 @@ export const searchOps = [
   // ---------- Working by themselves ----------
   op({
     name: "schedules.set", summary: `Set how often an agent works by itself. ${(Object.keys(CHOICES) as AutoAgent[]).map((x) => `${x}: ${CHOICES[x].join(", ")}`).join(". ")}. often is about three times a week. What it finds waits to be read, and counts toward the plan as if the person had asked.`, scope: "write", method: "PUT", path: "/schedules/{agent}",
-    input: z.object({ agent: z.enum(["seo", "geo", "reddit", "writer"]), every: z.enum(["day", "often", "week", "off"]) }),
-    run: async (ctx, i) => { await setEvery(ctx.workspaceId, i.agent, i.every); return i; },
+    input: z.object({ agent: z.enum(["seo", "aeo", "geo", "reddit", "writer", "code"]), every: z.enum(["day", "often", "week", "off"]) }),
+    run: async (ctx, i) => { if (i.agent === "code" && i.every !== "off" && !ctx.scopes.includes("publish")) throw new AppError("forbidden", "This API key doesn't have the publish permission."); await setEvery(ctx.workspaceId, i.agent, i.every); return i; },
   }),
   // ---------- Writer agent ----------
   op({
@@ -144,13 +156,13 @@ export const searchOps = [
     run: async (ctx) => ({ topics: await suggestTopics(ctx.workspaceId) }),
   }),
   op({
-    name: "articles.write", summary: `Write an article for the brand's own website that answers one search, from its own pages and the notes given. Saves it as a draft with the claims to check and what only the person can add. Counts toward the plan's articles. Takes up to two minutes.`, scope: "write", method: "POST", path: "/articles",
-    input: z.object({ phrase: z.string().trim().min(3).max(200).describe("What someone types into Google or asks an AI"), notes: z.string().trim().max(20_000).default("").describe("Facts, examples and links to use. Nothing is made up, so what isn't here or on their pages is left out"), tone }),
+    name: "articles.write", summary: `Write an article for the brand's own website that answers one search, from its own pages and the notes given, with links to other pages of theirs and a picture for the top. Saves it as a draft with the claims to check and what only the person can add. Counts toward the plan's articles. Takes up to three minutes.`, scope: "write", method: "POST", path: "/articles",
+    input: z.object({ phrase: z.string().trim().min(3).max(200).describe("What someone types into Google or asks an AI"), notes: z.string().trim().max(20_000).default("").describe("Facts, examples and links to use. Nothing is made up, so what isn't here or on their pages is left out"), tone, picture: z.boolean().default(true).describe("Also make the picture for the top. Uses 1 picture") }),
     run: async (ctx, i) => show(await newArticle(ctx.workspaceId, i)),
   }),
   op({
-    name: "articles.refresh", summary: "Bring a page that is already online up to date: keep what helps, fix what is thin or old, and answer its search better. Saves it as a new article; the live page changes only when the person puts it there. Counts toward the plan's articles. Takes up to two minutes.", scope: "write", method: "POST", path: "/articles/refresh",
-    input: z.object({ url: z.string().trim().min(3).max(500).describe("A page on the brand's own website"), phrase: z.string().trim().min(3).max(200).describe("The search it should answer"), notes: z.string().trim().max(20_000).default("").describe("What has changed since it was written"), tone }),
+    name: "articles.refresh", summary: "Bring a page that is already online up to date: keep what helps, fix what is thin or old, and answer its search better. With Search Console connected it also looks at what Google already shows the page for. Saves it as a new article; the live page changes only when the person puts it there. Counts toward the plan's articles. Takes up to two minutes.", scope: "write", method: "POST", path: "/articles/refresh",
+    input: z.object({ url: z.string().trim().min(3).max(500).describe("A page on the brand's own website"), phrase: z.string().trim().max(200).default("").describe("The search it should answer. The one it is already found with most, when left out"), notes: z.string().trim().max(20_000).default("").describe("What has changed since it was written"), tone }),
     run: async (ctx, i) => show(await refreshArticle(ctx.workspaceId, i)),
   }),
   op({
@@ -164,7 +176,7 @@ export const searchOps = [
     async run(ctx, i) {
       const row = await find(ctx, i.id);
       const file = await drawFor(ctx.workspaceId, { ...i, text: `${row.title}\n\n${row.body}`, shape: "wide" });
-      await (await getDb()).update(a).set({ mediaId: file.id }).where(eq(a.id, row.id));
+      await (await getDb()).update(a).set({ mediaId: file.id, updatedAt: new Date() }).where(eq(a.id, row.id));
       return showMedia(file);
     },
   }),
@@ -173,24 +185,36 @@ export const searchOps = [
     input: z.object({ about: z.string().trim().max(500).default("").describe("What it shows"), text: z.string().max(100_000).default("").describe("The post it goes with. Used to work out what to show when `about` is empty"), change: z.string().trim().max(300).default("").describe("With `about`: what to do differently this time, such as: at night"), look: z.enum(["illustration", "photo", "simple"]).default("illustration"), shape: z.enum(["square", "wide", "tall"]).default("square") }), run: async (ctx, i) => showMedia(await drawFor(ctx.workspaceId, i)),
   }),
   op({
-    name: "articles.publish", summary: "Get an article ready for a connected blog, word for word and with its picture. Returns the version; next, use posts.approve once the person says yes.", scope: "write", method: "POST", path: "/articles/{id}/publish", input: z.object({ id, accountId: z.string().describe("One of the blogs from articles.get") }),
+    name: "articles.publish", summary: "Get an article ready for a connected blog, word for word, with its picture, page address and description. Changes made since are taken over until it is approved. Returns the version; next, use posts.approve now or for a set time, once the person says yes.", scope: "write", method: "POST", path: "/articles/{id}/publish", input: z.object({ id, accountId: z.string().describe("One of the blogs from articles.get") }),
     async run(ctx, i) {
       const row = await find(ctx, i.id);
       if (!row.body.trim()) throw new AppError("invalid", "The article is empty.");
       const account = (await blogsOf(ctx)).find((x) => x.accountId === i.accountId);
       if (!account) throw new AppError("not_found", "That blog isn't connected.");
       const { postId } = await postFor(ctx, row);
-      const [had] = await (await getDb()).select({ id: v.id }).from(v).where(and(eq(v.postId, postId), eq(v.accountId, i.accountId)));
-      if (had) return { postId, versionId: had.id };
-      const made = await addVersion(ctx, { postId, platform: account.platform, accountId: account.accountId, title: row.title, text: row.body.trim(), mediaIds: row.mediaId ? [row.mediaId] : [] });
+      const p = platform(account.platform), keys = Object.keys(p.settings?.shape ?? {}), mediaIds = row.mediaId && p.formats[0].media.max ? [row.mediaId] : [];
+      const page = Object.fromEntries(Object.entries({ slug: row.slug, description: row.description }).filter(([k, x]) => x && keys.includes(k)));
+      const db = await getDb();
+      const [had] = await db.select().from(v).where(and(eq(v.postId, postId), eq(v.accountId, i.accountId)));
+      if (had) {
+        // What the person changed on the post itself stays, unless the article is newer.
+        if (["draft", "failed"].includes(had.status) && row.updatedAt > had.updatedAt) await db.update(v).set({ content: { ...had.content, title: row.title, text: row.body.trim() }, mediaIds, settings: { ...had.settings, ...page }, updatedAt: new Date() }).where(eq(v.id, had.id));
+        return { postId, versionId: had.id };
+      }
+      const made = await addVersion(ctx, { postId, platform: account.platform, accountId: account.accountId, title: row.title, text: row.body.trim(), mediaIds, settings: { ...(await usualSettings(ctx.workspaceId, account.platform, account.accountId)), ...page } });
       return { postId, versionId: made.id };
     },
   }),
   op({
-    name: "articles.get", summary: "Get one article with its checks, as Markdown and HTML.", scope: "read", method: "GET", path: "/articles/{id}", input: z.object({ id }),
-    async run(ctx, i) { const row = await find(ctx, i.id); 
+    name: "articles.pull", summary: "Propose an article to the GitHub repository the person's website is made from, as a Markdown file written like the ones already there, in a pull request. An update of a page changes that page's file. The site changes only when the person merges it. On a public repository everyone can see it.", scope: "publish", method: "POST", path: "/articles/{id}/pull", input: z.object({ id }),
+    run: async (ctx, i) => proposeArticle(ctx.workspaceId, await find(ctx, i.id)),
+  }),
+  op({
+    name: "articles.get", summary: "Get one article with its checks, as Markdown and HTML, and where it was or can be published.", scope: "read", method: "GET", path: "/articles/{id}", input: z.object({ id }),
+    async run(ctx, i) {
+      const row = await find(ctx, i.id), code = await linkOf(ctx.workspaceId);
       const [file] = row.mediaId ? await (await getDb()).select().from(schema.media).where(eq(schema.media.id, row.mediaId)) : [];
-      return { ...show(row), html: toHtml(row.body), picture: file ? showMedia(file) : null, blogs: await blogsOf(ctx) };
+      return { ...show(row), html: toHtml(row.body), picture: file ? showMedia(file) : null, blogs: await outOf(ctx, row), repo: code?.repo ? { name: code.repo, public: code.public } : null };
     },
   }),
   op({

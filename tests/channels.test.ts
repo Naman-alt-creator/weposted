@@ -33,7 +33,7 @@ it("offers the 6 channels and the blogs, and says which ones need an app registe
   expect(list.filter((p) => !p.connect.available).map((p) => p.id).sort()).toEqual(["facebook", "instagram", "linkedin", "tiktok"]); // X can always go through an app of your own
   expect(list.some((p) => p.connected)).toBe(false);
   // One that isn't offered any more stays in sight for whoever connected it earlier.
-  expect(ADAPTERS).toHaveLength(38);
+  expect(ADAPTERS).toHaveLength(41);
   const old = ok(await me.web("POST", "/accounts/sandbox", { platform: "telegram" }));
   expect((await get()).find((p) => p.id === "telegram")).toMatchObject({ main: false, connected: true });
   ok(await me.web("DELETE", `/accounts/${old.id}`));

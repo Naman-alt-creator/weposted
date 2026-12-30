@@ -87,7 +87,7 @@ function ChannelList({ accounts, platforms, sandbox, busy, start, startOwn, run,
     <div className="section" style={{ gap: 20 }}>
       <input ref={search} type="search" aria-label="Find a channel" placeholder="Find a channel" value={find} onChange={(e) => setFind(e.target.value)} />
       {near.length > 0 && list(near)}
-      {blog.length > 0 && <section className="section"><h3>Your blog</h3><p className="meta">Where the Writer agent can put an article once you&apos;ve read it.</p>{list(blog)}</section>}
+      {blog.length > 0 && <section className="section"><h2>Your blog</h2><p className="meta">Where the Writer agent can put an article once you&apos;ve read it.</p>{list(blog)}</section>}
       {!found.length && <p className="muted">No channel matches &quot;{find.trim()}&quot;.</p>}
       {later.length > 0 && <details open={Boolean(wanted) || undefined} className="later"><summary>{plural(later.length, "channel")} not set up yet</summary>
         <p className="meta">These networks want whoever runs WePosted to register an app with them first, and some review it. Until then nobody can connect here.</p>
@@ -115,7 +115,7 @@ export function Accounts({ accounts, platforms, sandbox, returning, children }: 
   return (
     <>
       <Head title="Channels" meta={`${accounts.length} connected`}>
-        <button type="button" className="btn primary" onClick={() => search.current?.focus()}><Icon name="plus" size={16} />Connect channel</button>
+        <button type="button" className="btn primary" onClick={() => search.current?.focus()}><Icon name="plus" size={16} />Connect a channel</button>
       </Head>
       <div className="page mid">
         {children}
@@ -146,7 +146,7 @@ export function Accounts({ accounts, platforms, sandbox, returning, children }: 
           </table></div>
         ) : <div className="empty"><b>No channels yet</b><p>Connect the accounts you post from. You can write without them, but WePosted needs one before it can publish.</p></div>}
         <p className="meta">What each channel supports depends on its own rules for apps.{platforms.some((p) => p.publishing === "assisted") && " Where WePosted can't publish for you, it reminds you with the text ready to paste."}</p>
-        <section className="section"><h2>{accounts.length ? "Add a channel" : "Connect a channel"}</h2>
+        <section className="section"><h2>{accounts.length ? "Connect another channel" : "Connect a channel"}</h2>
           <ChannelList {...{ accounts, platforms, sandbox, busy, start, startOwn, run, search }} />
         </section>
       </div>

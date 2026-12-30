@@ -5,6 +5,8 @@ import { CopyButton } from "@/ui/feedback";
 import { ConnectedAgents, Keys } from "@/ui/keys";
 import type { ApiKey, Workspace } from "@/ui/types";
 
+export const metadata = { title: "Developer · MCP & CLI" };
+
 export default async function KeysPage() {
   const [all, { timezone }] = await Promise.all([load<ApiKey[]>("keys.list"), load<Workspace>("workspace.get")]);
   const agents = all.filter((k) => k.sentTo), keys = all.filter((k) => !k.sentTo), address = `${baseUrl()}/api/mcp`;

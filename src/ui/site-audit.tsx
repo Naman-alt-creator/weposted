@@ -8,22 +8,12 @@ import { api } from "./api";
 import { useAction } from "./feedback";
 import { date, plural } from "./format";
 import { Icon } from "./icons";
-import { Problem } from "./search-agents";
+import { Ring, tone } from "./ring";
+import { AI_LEVELS, change, Problem } from "./search-agents";
 import type { Geo, Seo, SeoCheck } from "./types";
 
 type Tab = "health" | Area | "ai";
 const host = (url: string) => { try { return new URL(url).host; } catch { return url; } };
-const tone = (share: number) => (share >= 0.9 ? "good" : share >= 0.7 ? "fair" : "poor");
-
-function Ring({ value, of = 100, label, small }: { value: number; of?: number; label: string; small?: boolean }) {
-  const share = of ? value / of : 0;
-  return (
-    <span className={`ring${small ? " small" : ""}`} data-tone={tone(share)} role="img" aria-label={label}>
-      <svg viewBox="0 0 100 100" aria-hidden><circle cx="50" cy="50" r="45" pathLength="100" /><circle className="on" cx="50" cy="50" r="45" pathLength="100" strokeDasharray={`${share * 100} 100`} visibility={share ? undefined : "hidden"} /></svg>
-      <b className="num" aria-hidden>{of === 100 ? value : `${value}/${of}`}</b>
-    </span>
-  );
-}
 const Fact = ({ name, value, unit, children }: { name: string; value: string | number; unit?: string; children: React.ReactNode }) => <div><span className="meta">{name}</span><p><b className="num">{value}</b>{unit && <span className="muted">{unit}</span>}</p><span className="meta">{children}</span></div>;
 
 export function SiteAudit({ seo, geo, timezone }: { seo: Seo; geo: Geo; timezone: string }) {
@@ -77,8 +67,8 @@ const Right = ({ list }: { list: string[] }) => list.length > 0 && <ul className
 function Health({ c, open }: { c: SeoCheck; open: (t: Tab) => void }) {
   return (
     <section className="section">
-      <div className="areas">{c.areas.map((a) => { const all = a.passed.length + a.issues.length; return <button key={a.id} type="button" className="area card press" onClick={() => open(a.id)}><Ring small value={a.passed.length} of={all} label="" /><span><b>{a.name}</b><span className="meta">{a.passed.length} of {plural(all, "check")} right</span></span></button>; })}</div>
-      {c.issues.length > 0 ? <><div className="between"><h2>{c.issues.length > 2 ? "Start with these two" : "What to fix"}</h2><Link className="link" href="/agents/seo">Open the SEO agent</Link></div><div className="cards">{c.issues.slice(0, 2).map((i) => <Problem key={i.id} issue={i} />)}</div></> : <p className="muted">Nothing to fix on the pages it read.</p>}
+      <div className="areas">{c.areas.map((a) => { const all = a.passed.length + a.issues.length; return <button key={a.id} type="button" className="area card press" onClick={() => open(a.id)}><Ring small value={a.passed.length} of={all} /><span><b>{a.name}</b><span className="meta">{a.passed.length} of {plural(all, "check")} right</span></span></button>; })}</div>
+      {c.issues.length > 0 ? <><div className="between"><h2>{c.issues.length > 2 ? "Start with these two" : "What to fix"}</h2><div className="actions"><Link className="link" href="/agents/seo">Open the SEO agent</Link><Link className="link" href="/agents/code">See what the Coding agent can fix</Link></div></div><div className="cards">{c.issues.slice(0, 2).map((i) => <Problem key={i.id} issue={i} />)}</div></> : <p className="muted">Nothing to fix on the pages it read.</p>}
       <p className="meta">The score starts at 100. Each problem to fix takes off 4 to 12, and each one that could be better 1 to 4, depending on how many pages have it. If search engines can&apos;t show your front page, it stays at 40 or less.</p>
     </section>
   );
@@ -91,7 +81,7 @@ function Ai({ geo, timezone }: { geo: Geo; timezone: string }) {
   return (
     <section className="section">
       <div className="between">
-        <div className="area">{g.asked > 0 && <Ring small value={g.named} of={g.asked} label={`Named in ${g.named} of ${g.asked} answers`} />}<div><h2>AI visibility</h2><p className="muted">{g.asked ? `Named in ${g.named} of ${plural(g.asked, "answer")}, and a source for ${g.linked}.` : "No questions asked yet."} Checked {date(g.checkedAt, timezone)}.</p></div></div>
+        <div className="area">{g.asked > 0 && <Ring small levels={AI_LEVELS} value={g.score} label={`AI visibility ${g.score} out of 100`} />}<div><h2>AI visibility</h2><p className="muted">{g.asked ? `Named in ${g.named} of ${plural(g.asked, "answer")}, and a source for ${g.linked}.${g.before ? ` ${change(g.score, g.before.score)} since ${date(g.before.checkedAt, timezone)}.` : ""}` : "No questions asked yet."} Checked {date(g.checkedAt, timezone)}.</p></div></div>
         <Link className="link" href="/agents/geo">Open the GEO agent</Link>
       </div>
       {geo.share.length > 1 && <ul className="share">{geo.share.map((x) => <li key={x.name} data-you={x.you || undefined}><span className="clip">{x.name}{x.you && " (you)"}</span><span className="bar" aria-hidden><span style={{ width: `${(x.answers / Math.max(1, g.asked)) * 100}%` }} /></span><span className="num meta">{x.answers}</span></li>)}</ul>}

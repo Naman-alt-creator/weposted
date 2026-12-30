@@ -12,7 +12,7 @@ export function GET() {
 
 > WePosted does social and organic marketing for you. It drafts a strategy from your website, writes posts for every channel and articles for your site, and helps people find you in Google and in AI answers. You approve what goes out. It is open source.
 
-Each social channel has its own agent. Three more help people find your own website: SEO, GEO and Writer. It runs no ads. It is made for founders and small teams without a marketing team: SaaS founders, people building alone, small businesses, marketing teams of one or two, and agencies with several clients.
+Each social channel has its own agent. Five more help people find your own website: SEO, AEO, GEO, Writer and Coding. It runs no ads. It is made for founders and small teams without a marketing team: SaaS founders, people building alone, small businesses, marketing teams of one or two, and agencies with several clients.
 
 ## How it works
 
@@ -24,9 +24,11 @@ Each social channel has its own agent. Three more help people find your own webs
 ## Search and Reddit agents
 
 - Reddit agent: finds threads where you could help, reads the community's rules, and drafts a reply that says who you are. You post it yourself.
-- SEO agent: reads up to 50 pages of your website every day, puts the two most important fixes first, and shows the pages competitors add. It changes nothing on the site.
-- GEO agent: every week it asks an AI with live web search the questions your buyers might ask, and shows whether you were named, who was, how it described you and which pages it read. It also checks which AI crawlers your robots.txt lets in.
-- Writer agent: writes an article for your site that answers one search, from your own pages and notes, or brings an old page up to date. You publish it, to a connected blog or by hand. Your channels' agents can write posts about it.
+- SEO agent: reads up to 50 pages of your website every day, puts the two most important fixes first, and shows the pages competitors add.
+- AEO agent: checks whether the site's own pages answer what people ask, quotes the sentence it found, and writes the short answers that are missing, only from facts on the site.
+- GEO agent: every week it asks an AI with live web search the questions your buyers might ask, scores how often you are named, and shows who was named instead, how it described you and which pages it read. It writes two changes a day for your own pages, ready to paste, only from facts on them. It also checks which AI crawlers your robots.txt lets in.
+- Writer agent: writes articles for your site, each for one search, from your own pages and notes, with links to your other pages and a picture. It can do so by itself every day, three times a week or weekly, and brings old pages up to date. You publish them: now or at a set time to a connected blog, as a pull request if your articles are Markdown files on GitHub, or by hand. Your channels' agents can write posts about it.
+- Coding agent: reads the website's code on GitHub, fixes up to five things the other agents found, and opens one pull request. It never merges; the site changes when the person does. Without GitHub, the same fixes can be copied for another coding tool.
 - It can make a picture for a post or an article: an illustration, a photo or simple shapes, without words, logos or real people. It makes no video.
 - Google Search Console and Google Analytics can be connected, read only. They show the brand's own clicks, average positions and visits, and tell the Writer agent which searches the site nearly ranks for.
 - It has no search volumes and no backlink data.
@@ -35,7 +37,7 @@ Each social channel has its own agent. Three more help people find your own webs
 
 - WePosted posts to these itself: ${names("api")}.
 - These let no apps or almost none post, so WePosted writes the post and you paste it: ${names("assisted")}.
-- Articles can go to ${BLOGS.map((p) => p.name).join(", ")}, or be copied to any site.
+- Articles can go to ${BLOGS.map((p) => p.name).join(", ")}, to a GitHub repository in a pull request, or be copied to any site.
 - Some networks must approve an app before anyone can connect through it.
 
 ## Prices

@@ -35,7 +35,7 @@ export function BrandForm({ brand, platforms, workspace, learned }: { brand: Bra
   );
   return (
     <>
-      <div className="between"><div><h2 className="big">Brand voice</h2><p className="muted">WePosted follows this every time it drafts or adapts a post for {workspace}.</p></div>
+      <div className="between"><div><h2 className="big">Brand voice</h2><p className="muted">WePosted follows this in every post it writes for {workspace}.</p></div>
         {save.state === "failed" ? <button type="button" className="link err" onClick={() => save.flush().catch((e) => toast(messageOf(e), true))}>Not saved. Try again</button> : <span className="meta" role="status">{save.state === "saved" ? "Changes save automatically" : "Saving…"}</span>}</div>
       {learned}
       {area("tone", "Describe how you sound", "Plain and warm. Short sentences, specific numbers, no hype.", 1000)}
@@ -56,7 +56,7 @@ export function BrandForm({ brand, platforms, workspace, learned }: { brand: Bra
           <div className="inline" key={i}><textarea aria-label={`Example post ${i + 1}`} maxLength={5000} value={s} onChange={(e) => set({ samples: v.samples.map((x, n) => (n === i ? e.target.value : x)) })} /><button type="button" className="btn ghost icon" aria-label={`Remove example ${i + 1}`} onClick={() => set({ samples: v.samples.filter((_, n) => n !== i) })}><Icon name="close" size={16} /></button></div>
         ))}</section>
       <div className="field"><label htmlFor="website">Start from your website</label>
-        <div className="inline"><input id="website" value={v.website} maxLength={500} placeholder="yoursite.com" onChange={(e) => set({ website: e.target.value })} /><button type="button" className="btn" disabled={!!busy || v.website.trim().length < 3} onClick={learn}>{busy === "learn" ? "Reading…" : "Fill in from it"}</button></div>
+        <div className="inline"><input id="website" value={v.website} maxLength={500} placeholder="yourcompany.com" onChange={(e) => set({ website: e.target.value })} /><button type="button" className="btn" disabled={!!busy || v.website.trim().length < 3} onClick={learn}>{busy === "learn" ? "Reading…" : "Fill in from it"}</button></div>
         <span className="help">WePosted reads that one page and rewrites your description, who you are and who you write for.</span></div>
       {testing && (
         <Dialog title="Test voice" onClose={() => { setTesting(false); setSample(""); }}>

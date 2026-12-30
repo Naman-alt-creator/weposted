@@ -4,7 +4,7 @@ import { AppError } from "./errors";
 import { CHECKS } from "./site-score";
 import { websiteOf } from "./links";
 import { mayRead, sitemapsIn } from "./robots";
-import { decode, htmlParts, meta, normalizeUrl, safeFetch } from "./safe-fetch";
+import { decode, htmlParts, meta, normalizeUrl, PageError, safeFetch } from "./safe-fetch";
 import { worthReading } from "./source";
 
 export const MAX_PAGES = 50;
@@ -167,9 +167,9 @@ export async function checkSite(link: string): Promise<SeoResult> {
   const broken: Site["broken"] = [];
   const slow: { url: string; found: string }[] = [];
   const read = await eachOf(pages, 8, async (u) => { const from = Date.now(); return safeFetch(u, QUICK).then((r) => { const ms = Date.now() - from; times.push(ms); if (ms > SLOW) slow.push({ url: u, found: `Took ${(ms / 1000).toFixed(1)} seconds` }); return r; }).then((r) => (/html/i.test(r.type) && inside(r.url) ? look(r.body.toString("utf8"), r.url, String(r.headers["x-robots-tag"] ?? "")) : null), (e: Error) => {
-    const status = e.message.match(/answered (4\d\d|5\d\d)/)?.[1];
+    const status = e instanceof PageError && e.status >= 400 ? e.status : undefined;
     // Pages that only refuse us (401, 403, 429) are not broken for everyone.
-    if (status && !["401", "403", "429"].includes(status)) broken.push({ url: u, found: `Answers ${status}` });
+    if (status && ![401, 403, 429].includes(status)) broken.push({ url: u, found: `Answers ${status}` });
     return null;
   }); });
   // Two links can lead to one page.

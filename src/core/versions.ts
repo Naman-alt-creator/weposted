@@ -20,21 +20,21 @@ export const sourceHash = (p: { title: string; body: string }) => sha256(`${p.ti
 export async function getPost(workspaceId: string, id: string): Promise<PostRow> {
   const db = await getDb();
   const [row] = await db.select().from(schema.posts).where(and(eq(schema.posts.id, id), eq(schema.posts.workspaceId, workspaceId)));
-  if (!row) throw new AppError("not_found", "Post not found.");
+  if (!row) throw new AppError("not_found", "WePosted can\'t find that post. It may have been deleted.");
   return row;
 }
 
 export async function getVersion(workspaceId: string, id: string): Promise<VersionRow> {
   const db = await getDb();
   const [row] = await db.select().from(schema.versions).where(and(eq(schema.versions.id, id), eq(schema.versions.workspaceId, workspaceId)));
-  if (!row) throw new AppError("not_found", "Version not found.");
+  if (!row) throw new AppError("not_found", "WePosted can\'t find that version. It may have been deleted.");
   return row;
 }
 
 export async function getBrand(workspaceId: string) {
   const db = await getDb();
   const [row] = await db.select().from(schema.brandVoices).innerJoin(schema.workspaces, eq(schema.workspaces.id, schema.brandVoices.workspaceId)).leftJoin(schema.strategies, eq(schema.strategies.workspaceId, schema.brandVoices.workspaceId)).where(eq(schema.brandVoices.workspaceId, workspaceId));
-  if (!row) throw new AppError("not_found", "This workspace has no brand voice.");
+  if (!row) throw new AppError("not_found", "This brand has no voice yet. Add one in Brand voice.");
   const lessons = await db.select({ rule: schema.lessons.rule }).from(schema.lessons).where(and(eq(schema.lessons.workspaceId, workspaceId), eq(schema.lessons.active, true))).orderBy(asc(schema.lessons.createdAt), asc(schema.lessons.id));
   // The one thing to be known for guides writing only once the strategy is approved.
   return { ...row.brand_voices, channelRules: inForce(row.brand_voices, dayKey(new Date(), row.workspaces.timezone)), lessons: lessons.map((l) => l.rule), message: row.strategies?.approvedAt ? row.strategies.plan.message : "" };

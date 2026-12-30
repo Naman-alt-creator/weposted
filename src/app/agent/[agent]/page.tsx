@@ -36,7 +36,7 @@ export function OurAgentPage({ a }: { a: OurAgent }) {
       <Part id="limits" title="What to know first" items={a.keeps} />
       <section className={s.part} id="plans"><h2 className={s.h2}>What each plan includes</h2>
         <table><thead><tr><th scope="col">Plan</th><th scope="col">{label}</th><th scope="col">Price</th></tr></thead>
-          <tbody>{PLANS.map((p) => <tr key={p.id}><th scope="row">{p.name}</th><td data-label={label}>{of(p)}</td><td data-label="Price">${p.price / 100} a month</td></tr>)}<tr><th scope="row">Self-hosted</th><td data-label={label}>{a.id === "seo" ? "Up to 50" : "No limit, with your own keys"}</td><td data-label="Price">$0</td></tr></tbody></table>
+          <tbody>{PLANS.map((p) => <tr key={p.id}><th scope="row">{p.name}</th><td data-label={label}>{of(p)}</td><td data-label="Price">${p.price / 100} a month</td></tr>)}<tr><th scope="row">Self-hosted</th><td data-label={label}>{a.id === "seo" ? "Up to 50" : a.id === "geo" ? "25" : "No limit, with your own keys"}</td><td data-label="Price">$0</td></tr></tbody></table>
         <p className={s.fine}>Every plan has all the agents. <a className={s.u} href="/pricing">Compare the plans</a>.</p></section>
       <section className={s.part} id="questions"><h2 className={s.h2}>Questions</h2><Faq list={a.asks} /></section>
       <section className={s.part} id="more" data-plain><h2 className={s.sub}>Other agents</h2>

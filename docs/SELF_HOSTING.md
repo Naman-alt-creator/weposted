@@ -34,11 +34,13 @@ This starts three things: the app, the worker that publishes posts when they're 
 
 Put `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` in `.env` and run `docker compose up -d` again. Until then, writing uses simple templates.
 
-To see Search Console and Analytics numbers in the app, follow [Google Search Console and Google Analytics](GOOGLE.md).
+The GEO agent asks the same AI what your buyers would ask. Add `PERPLEXITY_API_KEY` and it asks Perplexity too, with a score for each. `WEPOSTED_GEO_ASK` names others, such as `openai, claude, perplexity`.
+
+To see Search Console and Analytics numbers in the app, follow [Google Search Console and Google Analytics](GOOGLE.md). To let the Coding agent connect to GitHub with one button, follow [The Coding agent](CODING_AGENT.md).
 
 ## 5. Connect your channels
 
-Reddit works straight away, and so do the blogs articles can go to: WordPress, Ghost, Dev.to and Hashnode. LinkedIn, X, Instagram and the others need an app of your own with that network. [Channels](CHANNELS.md) lists what each one asks for.
+Reddit works straight away, and so do the blogs articles can go to: WordPress, Webflow, Wix, HubSpot, Ghost, Dev.to and Hashnode. LinkedIn, X, Instagram and the others need an app of your own with that network. [Channels](CHANNELS.md) lists what each one asks for.
 
 ## Put it on the internet
 

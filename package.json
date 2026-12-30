@@ -15,6 +15,7 @@
     "worker": "tsx --env-file-if-exists=.env src/worker/main.ts",
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate-cli.ts",
     "billing:setup": "tsx --env-file-if-exists=.env scripts/billing-setup.ts",
+    "github:setup": "tsx --env-file-if-exists=.env scripts/github-setup.ts",
     "margins": "tsx --env-file-if-exists=.env scripts/margins.ts",
     "indexnow": "tsx scripts/indexnow.ts",
     "typecheck": "tsc --noEmit",

@@ -48,10 +48,9 @@ export type ConnectResult = { status: "sign_in"; url: string } | { status: "conn
 export async function startConnect(workspaceId: string, userId: string, platformId: string, values: Record<string, string>, ownKeys?: OAuthApp): Promise<ConnectResult> {
   const p = platform(platformId);
   if (billingOn()) {
-    const { plan } = await planFor(workspaceId);
+    await planFor(workspaceId);
     // Say so before sending someone away to sign in. Reconnecting an account that is already here is always fine.
     if (!(await defaultAccount(workspaceId, p.id))) await assertRoomForChannel(workspaceId);
-    if (plan.ownAppOnly && p.charges && !ownKeys) throw new AppError("plan", `On ${plan.name}, ${p.name} works with your own ${p.name} app. Add your app's client ID and secret to connect.`);
   }
   if (p.connect.type === "fields") {
     const { profile, secret } = await p.connect.connect(answers(p.connect.fields, values));

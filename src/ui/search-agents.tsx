@@ -10,6 +10,7 @@ import { date, plural } from "./format";
 import { Head } from "./head";
 import { AgentTile, Icon } from "./icons";
 import { EveryPick } from "./every";
+import { Ring } from "./ring";
 import { FromAi, GoogleReturn, SearchNumbers } from "./google";
 import type { Geo, Google, GoogleResult, RivalRow, Seo, SeoCheck } from "./types";
 
@@ -32,7 +33,7 @@ export function SeoPage({ seo, google, back, timezone }: { seo: Seo; google: Goo
       <div className="page mid">
         {changing && <form className="section narrow" onSubmit={(e) => { e.preventDefault(); check(link); }}>
           <div className="field"><label htmlFor="site">Your website</label><input id="site" inputMode="url" autoCapitalize="off" spellCheck={false} required maxLength={500} placeholder="yourcompany.com" value={link} onChange={(e) => setLink(e.target.value)} />
-            <span className="help">It reads up to 50 pages and lists what keeps people from finding them in search. It changes nothing on your site and uses no AI drafts.</span></div>
+            <span className="help">It reads up to 50 pages and lists what keeps people from finding them in search. It uses no AI drafts and changes nothing by itself.</span></div>
           <div className="actions">{c && <button type="button" className="btn" onClick={() => setChanging(false)}>Cancel</button>}<button className="btn primary" disabled={!!busy || !link.trim()}>{busy === "check" ? "Reading your site…" : "Check my site"}</button></div>
         </form>}
         {c && !changing && <EveryPick key={seo.every} agent="seo" every={seo.every} label="Checks your site" />}
@@ -51,11 +52,12 @@ function Found({ check: c, quiet, busy, rewrite }: { check: SeoCheck; /** Pages 
   return (
     <>
       <p className="lead"><b>{c.passed.length} of {c.passed.length + c.issues.length} checks right.</b> {c.issues.length ? <>{c.fix > 0 && <>{c.fix} to fix</>}{c.fix > 0 && c.improve > 0 && ", "}{c.improve > 0 && <>{c.improve} could be better</>}.</> : "Nothing to fix on these pages."} <span className="muted">{plural(c.pages.length, "page")} read{c.more > 0 && `, ${c.more} more not opened`}.{fewer !== 0 && ` ${Math.abs(fewer)} ${fewer > 0 ? "fewer" : "more"} than last time.`}</span></p>
+      {c.issues.length > 0 && <p className="muted">Is your site&apos;s code on GitHub? <Link className="link" href="/agents/code">See what the Coding agent can fix</Link></p>}
       {c.issues.length > 2 && <section className="section"><h2>Start with these two</h2><div className="cards">{c.issues.slice(0, 2).map((i) => <Problem key={i.id} issue={i} />)}</div></section>}
       {(["fix", "improve"] as const).map((level) => { const list = c.issues.slice(c.issues.length > 2 ? 2 : 0).filter((i) => i.level === level); return list.length > 0 && (
         <section key={level} className="section"><h2>{level === "fix" ? (c.issues.length > 2 ? "Then fix these" : "Fix these") : "Could be better"}</h2><div className="cards">{list.map((i) => <Problem key={i.id} issue={i} />)}</div></section>); })}
       {(heads || c.rewrites) && <section className="section">
-        <div className="between"><div><h2>Titles and descriptions</h2><p className="meta">Written from what each page says. You add them to your site.</p></div>
+        <div className="between"><div><h2>Titles and descriptions</h2><p className="meta">Written from what each page says. Copy them to your site.</p></div>
           {heads && <button type="button" className="btn" disabled={!!busy} onClick={rewrite}>{busy === "rewrite" ? "Writing…" : c.rewrites ? "Write them again (1 AI draft)" : "Write them for me (1 AI draft)"}</button>}</div>
         {c.rewrites && <div className="cards">{c.rewrites.map((r) => (
           <article key={r.url} className="card"><Result url={r.url} title={r.title} description={r.description} />
@@ -105,66 +107,126 @@ export const Result = ({ url, title, description }: { url: string; title: string
   <div className="result"><span className="meta clip">{short(url)}</span><b>{title || "No title yet"}</b><p>{description || "No description yet"}</p></div>
 );
 
+/** From how many answers out of 100 a brand is well known to assistants, and fairly. */
+export const AI_LEVELS: [number, number] = [0.6, 0.3];
+/** How a score moved, in words. */
+export const change = (now: number, before: number) => (now === before ? "Same as last time" : `${now > before ? "Up" : "Down"} ${Math.abs(now - before)}`);
+const PIC: Record<string, string> = { OpenAI: "openai", Claude: "claude", Perplexity: "perplexity" };
+const Mark = ({ name }: { name: string }) => PIC[name] ? <span className="glyph" aria-hidden><img src={`/agents/${PIC[name]}.svg`} width="16" height="16" alt="" /></span> : null;
+const and = (list: string[]) => (list.length < 2 ? list[0] ?? "" : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`);
+
 export function GeoPage({ geo, google, timezone }: { geo: Geo; google: Google; timezone: string }) {
+  const c = geo.check;
   const [link, setLink] = useState(geo.link);
   const [name, setName] = useState(geo.name);
   const [questions, setQuestions] = useState(() => (geo.questions.length ? geo.questions : ["", "", ""]));
+  const [changing, setChanging] = useState(!c || !c.answers.length);
   const { busy, run } = useAction();
   const router = useRouter();
-  const c = geo.check;
   const asked = questions.map((q) => q.trim()).filter(Boolean);
   const readers = c?.readers;
   const about = { ...(link.trim() ? { link } : {}), ...(name.trim() ? { name } : {}) };
   const suggest = () => run("suggest", async () => { const g = await api<Geo>("POST", "/geo/questions", about); setQuestions(g.questions); });
-  const check = () => run("check", async () => { await api("POST", "/geo/check", { ...about, questions: asked }); router.refresh(); });
+  const check = () => run("check", async () => { await api("POST", "/geo/check", { ...about, questions: asked }); setChanging(false); router.refresh(); });
+  const groups = c ? [...new Set(c.answers.map((a) => a.question))].map((question) => ({ question, answers: c.answers.filter((a) => a.question === question) })) : [];
   return (
     <>
-      <Head title={<span className="actions"><AgentTile id="geo" />GEO agent</span>} meta={c ? `Checked ${date(c.checkedAt, timezone)}` : "Whether AI assistants name you"} />
+      <Head title={<span className="actions"><AgentTile id="geo" />GEO agent</span>} meta={c ? `Checked ${date(c.checkedAt, timezone)}` : "Whether AI assistants name you"}>
+        {!changing && <><button type="button" className="btn ghost" disabled={!!busy} onClick={() => setChanging(true)}>Change questions</button><button type="button" className="btn primary" disabled={!!busy || !geo.assistant} onClick={check}>{busy === "check" ? "Asking… up to two minutes" : "Ask again"}</button></>}
+      </Head>
       <div className="page mid">
-        <form className="section ask-ai" onSubmit={(e) => { e.preventDefault(); check(); }}>
+        {changing && <form className="section ask-ai" onSubmit={(e) => { e.preventDefault(); check(); }}>
           <div className="pair">
             <div className="field"><label htmlFor="geo-name">The name to look for</label><input id="geo-name" required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></div>
             <div className="field"><label htmlFor="geo-site">Your website</label><input id="geo-site" inputMode="url" autoCapitalize="off" spellCheck={false} maxLength={500} placeholder="yourcompany.com" value={link} onChange={(e) => setLink(e.target.value)} /></div>
           </div>
           <fieldset className="field"><legend className="label">What would a buyer ask before they know you?</legend>
             {questions.map((q, i) => <input key={i} aria-label={`Question ${i + 1}`} maxLength={200} value={q} placeholder={["best payroll software for a small bakery", "which tool …", "alternatives to …"][i] ?? "who can …"} onChange={(e) => setQuestions(questions.map((x, n) => (n === i ? e.target.value : x)))} />)}
-            <span className="help">Leave your own name out. {geo.assistant ? `It asks ${geo.assistant}'s AI, with live web search, without saying who wants to know. It can follow ${plural(geo.tracked, "question")}.` : "This server has no AI key, so it can only check which AI crawlers your site lets in."}</span></fieldset>
+            <span className="help">Leave your own name out. {geo.assistant ? `It asks ${and(geo.asks.map((x) => `${x}'s AI`))}, with live web search, without saying who wants to know. It can follow ${plural(geo.tracked, "question")}.` : "This server has no AI key, so it can only check which AI crawlers your site lets in."}</span></fieldset>
           <div className="actions">
-            <button className="btn primary" disabled={!!busy || (!asked.length && !link.trim()) || (!geo.assistant && !link.trim())}>{busy === "check" ? "Asking… up to a minute" : geo.assistant && asked.length ? `Ask ${plural(asked.length, "question")}` : "Check my site"}</button>
+            <button className="btn primary" disabled={!!busy || (!asked.length && !link.trim()) || (!geo.assistant && !link.trim())}>{busy === "check" ? "Asking… up to two minutes" : geo.assistant && asked.length ? `Ask ${plural(asked.length, "question")}` : "Check my site"}</button>
             {geo.assistant && <button type="button" className="btn" disabled={!!busy} onClick={suggest}>{busy === "suggest" ? "Reading your site…" : "Suggest questions"}</button>}
             {questions.length < geo.tracked && <button type="button" className="btn ghost" onClick={() => setQuestions([...questions, ""])}><Icon name="plus" size={16} />Add a question</button>}
+            {groups.length > 0 && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => setChanging(false)}>Cancel</button>}
           </div>
-        </form>
+        </form>}
         {c && geo.assistant && <EveryPick key={geo.every} agent="geo" every={geo.every} label="Asks them again" />}
-        <FromAi google={google} />
-        {c && c.answers.length > 0 && <section className="section">
-          <div><h2>{c.asked === 0 ? "No answers this time" : c.named ? `You were named in ${c.named} of ${plural(c.asked, "answer")}` : `You weren't named in ${c.asked === 1 ? "the answer" : `any of ${c.asked} answers`}`}</h2>
-            {c.asked > 0 && <p className="meta">{c.linked ? `Your site was a source for ${c.linked}.` : "Your site wasn't a source for any."} From {c.assistant}&apos;s AI with live web search. The same question can get another answer tomorrow, and other assistants may answer differently.</p>}</div>
-          <div className="cards">{c.answers.map((a) => (
-            <article key={a.question} className="card">
-              <div className="between top"><h3>{a.question}</h3>{!a.failed && <span className={`tag plain ${a.named ? "ok" : ""}`}>{a.named ? "Named" : "Not named"}</span>}</div>
-              {a.failed ? <p className="err">{a.failed} It wasn&apos;t counted.</p> : <>
-                {a.others.length > 0 && <div><p className="meta">{a.named ? "Also named" : "Named instead"}</p><div className="chips">{a.others.map((o) => <span key={o} className="tag plain">{o}</span>)}</div></div>}
-                {a.said && <div><p className="meta">How it describes you{a.said.tone === "good" ? ", in good words" : a.said.tone === "bad" ? ", not kindly" : ""}</p><p>&ldquo;{a.said.quote}&rdquo;</p></div>}
-                <details><summary className="link">Read the answer</summary><p className="prose">{a.answer}</p></details>
-                {a.sources.length > 0 && <details><summary className="link">{plural(a.sources.length, "source")} it read</summary><ul className="where">{a.sources.map((s) => <li key={s.url}><a className="clip" href={s.url} target="_blank" rel="noreferrer nofollow" title={s.url}>{s.title || short(s.url)}</a><span className="meta clip">{short(s.url).split("/")[0]}</span></li>)}</ul></details>}
-                {!a.named && <Link className="btn small" href={`/agents/writer?for=${encodeURIComponent(a.question)}`}>Write an article that answers it</Link>}
-              </>}
-            </article>))}</div>
-          {geo.history.length > 1 && <p className="meta num">{geo.history.map((h) => `${date(h.checkedAt, timezone)}: ${h.named} of ${h.asked}`).join("  ·  ")}</p>}
-        </section>}
+        {c && groups.length > 0 && <Visibility c={c} history={geo.history} timezone={timezone} />}
+        <Fixes fixes={geo.fixes} />
         {geo.share.length > 1 && c && <section className="section"><div><h2>Who the answers name</h2><p className="meta">Out of {plural(c.asked, "answer")}.</p></div>
           <ul className="share">{geo.share.map((x) => <li key={x.name} data-you={x.you || undefined}><span className="clip">{x.name}{x.you && " (you)"}</span><span className="bar" aria-hidden><span style={{ width: `${(x.answers / Math.max(1, c.asked)) * 100}%` }} /></span><span className="num meta">{x.answers}</span></li>)}</ul></section>}
+        {c && groups.length > 0 && <section className="section"><h2>What they answered</h2>
+          <div className="cards">{groups.map((g) => (
+            <article key={g.question} className="card">
+              <h3>{g.question}</h3>
+              {g.answers.map((a) => <Answer key={a.assistant ?? c.assistant} a={a} by={a.assistant ?? c.assistant} />)}
+              {!g.answers.some((a) => a.named) && g.answers.some((a) => !a.failed) && <Link className="btn small" href={`/agents/writer?for=${encodeURIComponent(g.question)}`}>Write an article that answers it</Link>}
+            </article>))}</div></section>}
         {geo.places.length > 0 && <section className="section"><div><h2>Pages these answers were read from</h2><p className="meta">A mention there can reach the AI&apos;s next answer. You send the message yourself.</p></div>
           <div className="cards">{geo.places.map((p) => <Place key={p.url} place={p} />)}</div></section>}
+        <FromAi google={google} />
         <Llms on={!!geo.link} />
         {readers && <section className="section">
           <div><h2>{readers.every((r) => r.allowed) ? "AI assistants may read your site" : "Your robots.txt keeps some AI assistants out"}</h2><p className="meta">{c.words !== null && (c.words < 50 ? `Your home page has only ${plural(c.words, "word")} before scripts run, so a crawler that doesn't run them sees almost nothing.` : `Your home page has ${c.words.toLocaleString("en-US")} words before any script runs, so crawlers can read it.`)}</p></div>
           <div className="files wide">{readers.map((r) => <div key={r.id} className="file"><Icon name={r.allowed ? "check" : "close"} size={16} /><span className="grow"><b>{r.name}</b><span className="meta">{r.what}</span></span><span className={r.allowed ? "meta" : "meta err"}>{r.allowed ? "Allowed" : "Blocked"}</span></div>)}</div>
-          {readers.some((r) => !r.allowed) && <p className="meta">To let one in, add its name to robots.txt with &ldquo;Allow: /&rdquo;: {readers.filter((r) => !r.allowed).map((r) => r.id).join(", ")}.</p>}
         </section>}
       </div>
     </>
+  );
+}
+
+/** One number for all of them, one for each, and how they moved. */
+function Visibility({ c, history, timezone }: { c: NonNullable<Geo["check"]>; history: Geo["history"]; timezone: string }) {
+  if (!c.asked) return <section className="section"><h2>No answers this time</h2><p className="muted">{c.answers[0]?.failed} It wasn&apos;t counted.</p></section>;
+  const names = [...new Set(history.flatMap((h) => h.by.map((b) => b.name)))];
+  return (
+    <section className="section">
+      <div className="area"><Ring value={c.score} levels={AI_LEVELS} label={`AI visibility ${c.score} out of 100`} />
+        <div><h2>AI visibility</h2><p className="muted">Named in {c.named} of {plural(c.asked, "answer")}{c.linked ? `, and your site was a source for ${c.linked}` : ". Your site wasn't a source for any"}.</p>{c.before && <p className="meta">{change(c.score, c.before.score)} since {date(c.before.checkedAt, timezone)}</p>}</div></div>
+      {c.by.length > 1 && <div className="areas">{c.by.map((b) => <div key={b.name} className="area card still"><Ring small levels={AI_LEVELS} value={b.score} label={`${b.name}: ${b.score} out of 100`} /><span><b className="who"><Mark name={b.name} />{b.name}</b><span className="meta">{b.named} of {plural(b.asked, "answer")}{b.before !== null && `. ${change(b.score, b.before)}`}</span></span></div>)}</div>}
+      <p className="meta">The score is the share of answers that name you. {and(c.by.map((b) => b.name))} {c.by.length > 1 ? "were" : "was"} asked with live web search, and the same question can get another answer tomorrow. People&apos;s own ChatGPT or Perplexity can answer differently, because it knows them.</p>
+      {history.length > 1 && <details><summary className="link">Every check so far</summary><div className="table scores"><table><thead><tr><th>Checked</th><th>Score</th>{names.length > 1 && names.map((n) => <th key={n}>{n}</th>)}<th>Named</th></tr></thead>
+        <tbody>{history.map((h) => <tr key={h.checkedAt}><td>{date(h.checkedAt, timezone)}</td><td className="num">{h.score}</td>{names.length > 1 && names.map((n) => <td key={n} className="num">{h.by.find((b) => b.name === n)?.score ?? "Not asked"}</td>)}<td className="num">{h.named} of {h.asked}</td></tr>)}</tbody></table></div></details>}
+    </section>
+  );
+}
+
+function Fixes({ fixes: f }: { fixes: Geo["fixes"] }) {
+  const [all, setAll] = useState(false);
+  if (!f.today.length && !f.more.length) return null;
+  return (
+    <section className="section">
+      <div className="between"><div><h2>{f.today.length === 2 ? "Two changes for today" : f.today.length ? "One more for today" : "Today's changes are done"}</h2><p className="meta">Written from your own pages, for the questions you weren&apos;t named for. Paste them into your site, or <Link className="link" href="/agents/code">let the Coding agent do it</Link>.{f.done > 0 && ` ${f.done} done so far.`}</p></div>
+        {f.more.length > 0 && <button type="button" className="btn small" onClick={() => setAll(!all)}>{all ? "Only today's" : `Show ${f.more.length} more`}</button>}</div>
+      <div className="cards">{[...f.today, ...(all ? f.more : [])].map((x) => <Fix key={x.id} fix={x} />)}</div>
+    </section>
+  );
+}
+function Fix({ fix: f }: { fix: Geo["fixes"]["today"][number] }) {
+  const { busy, run } = useAction();
+  const router = useRouter();
+  const mark = (state: "done" | "skipped") => run(state, async () => { await api("PATCH", `/geo/fixes/${f.id}`, { state }); router.refresh(); });
+  return (
+    <article className="card">
+      <div><h3>{f.title}</h3><p className="muted">{f.why}</p></div>
+      <p className="meta">On <a className="mono" href={f.page} target="_blank" rel="noreferrer">{path(f.page)}</a>{f.place && `, ${f.place[0].toLowerCase()}${f.place.slice(1)}`}</p>
+      <p className="paste">{f.text}</p>
+      <div className="actions"><CopyButton text={f.text} className="btn small primary">Copy text</CopyButton><button type="button" className="btn small" disabled={!!busy} onClick={() => mark("done")}>I&apos;ve added it</button><button type="button" className="btn small ghost" disabled={!!busy} onClick={() => mark("skipped")}>Skip</button></div>
+    </article>
+  );
+}
+
+function Answer({ a, by }: { a: NonNullable<Geo["check"]>["answers"][number]; by: string }) {
+  return (
+    <div className="answer">
+      <div className="between top"><b className="who"><Mark name={by} />{by}</b>{!a.failed && <span className={`tag plain ${a.named ? "ok" : ""}`}>{a.named ? "Named" : "Not named"}</span>}</div>
+      {a.failed ? <p className="err">{a.failed} It wasn&apos;t counted.</p> : <>
+        {a.others.length > 0 && <div><p className="meta">{a.named ? "Also named" : "Named instead"}</p><div className="chips">{a.others.map((o) => <span key={o} className="tag plain">{o}</span>)}</div></div>}
+        {a.said && <div><p className="meta">How it describes you{a.said.tone === "good" ? ", in good words" : a.said.tone === "bad" ? ", not kindly" : ""}</p><p>&ldquo;{a.said.quote}&rdquo;</p></div>}
+        <details><summary className="link">Read the answer</summary><p className="prose">{a.answer}</p></details>
+        {a.sources.length > 0 && <details><summary className="link">{plural(a.sources.length, "source")} it read</summary><ul className="where">{a.sources.map((s) => <li key={s.url}><a className="clip" href={s.url} target="_blank" rel="noreferrer nofollow" title={s.url}>{s.title || short(s.url)}</a><span className="meta clip">{short(s.url).split("/")[0]}</span></li>)}</ul></details>}
+      </>}
+    </div>
   );
 }
 
@@ -188,7 +250,7 @@ function Llms({ on }: { on: boolean }) {
   const { busy, run } = useAction();
   return on && (
     <section className="section">
-      <div className="between"><div><h2>Your llms.txt</h2><p className="meta">A list of your pages for AI assistants, made from their own titles. Put it at yoursite.com/llms.txt. Some assistants read it, and none promise to.</p></div>
+      <div className="between"><div><h2>Your llms.txt</h2><p className="meta">A list of your pages for AI assistants, made from their own titles. Put it at yourcompany.com/llms.txt. Some assistants read it, and none promise to.</p></div>
         {text ? <CopyButton text={text} /> : <button type="button" className="btn small" disabled={!!busy} onClick={() => run("llms", async () => setText((await api<{ text: string }>("GET", "/geo/llms")).text))}>{busy ? "Reading your site…" : "Make it"}</button>}</div>
       {text && <code className="terminal tall">{text}</code>}
     </section>

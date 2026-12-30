@@ -4,6 +4,7 @@ import { getDb, schema } from "@/db";
 import { accountOps } from "./accounts";
 import { agentOps } from "./agents";
 import { billingOps } from "./billing";
+import { codeOps } from "./code";
 import { chatOps } from "./chat";
 import { contentOps } from "./content";
 import { fileOps } from "./files";
@@ -16,7 +17,7 @@ import { teamOps } from "./team";
 import { weekOps } from "./week";
 import { workspaceOps } from "./workspace";
 
-export const OPERATIONS: Operation[] = [...workspaceOps, ...strategyOps, ...fileOps, ...weekOps, ...lessonOps, ...agentOps, ...searchOps, ...chatOps, ...accountOps, ...contentOps, ...libraryOps, ...teamOps, ...billingOps];
+export const OPERATIONS: Operation[] = [...workspaceOps, ...strategyOps, ...fileOps, ...weekOps, ...lessonOps, ...agentOps, ...searchOps, ...codeOps, ...chatOps, ...accountOps, ...contentOps, ...libraryOps, ...teamOps, ...billingOps];
 export type { Caller, Operation } from "./define";
 
 export const inputSchema = (o: Operation) => {
@@ -29,7 +30,7 @@ export async function runOperation(o: Operation, caller: Caller, rawInput: unkno
   if (!caller.scopes.includes(o.scope)) {
     throw new AppError("forbidden", o.scope === "account" ? "This can only be done by signing in to WePosted." : `This API key doesn't have the ${o.scope} permission.`);
   }
-  if (!caller.workspaceId && !o.withoutWorkspace) throw new AppError("conflict", "Create a workspace first.");
+  if (!caller.workspaceId && !o.withoutWorkspace) throw new AppError("conflict", "Set up your brand first.");
   const parsed = o.input.safeParse(rawInput ?? {});
   if (!parsed.success) {
     const details = parsed.error.issues.map((i) => ({ field: i.path.join("."), message: i.message }));

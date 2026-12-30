@@ -27,8 +27,8 @@ export function WorkspaceForm({ workspace }: { workspace: Workspace }) {
         router.refresh();
       });
     }}>
-      <div className="field"><label htmlFor="name">Workspace name</label><input id="name" required maxLength={80} value={name} placeholder="Your name or business" onChange={(e) => setName(e.target.value)} /></div>
-      <div className="field"><label htmlFor="tz">Timezone</label>
+      <div className="field"><label htmlFor="name">Brand name</label><input id="name" required maxLength={80} value={name} placeholder="Your name or business" onChange={(e) => setName(e.target.value)} /></div>
+      <div className="field"><label htmlFor="tz">Time zone</label>
         <select id="tz" value={timezone} onChange={(e) => setTimezone(e.target.value)}>{(zones.length ? zones : [timezone]).map((z) => <option key={z} value={z}>{z.replaceAll("_", " ")}</option>)}</select>
         <span className="help">Every time in WePosted uses this. Posts you already approved keep their exact moment.</span></div>
       <div><button className="btn primary" disabled={!!busy || !name.trim()}>{busy ? "Saving…" : "Save"}</button></div>

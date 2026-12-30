@@ -11,7 +11,9 @@ export const includes = (p: PaidPlan) => [
   `${p.replies} Reddit replies a month`,
   `${p.tracked} questions tracked in AI answers`,
   "Daily SEO checks",
-  p.ownAppOnly ? "X through your own X app" : `${p.paidPosts} X posts a month, ${p.paidLinks} with a link`,
+  `${p.answers} AEO checks a month`,
+  `${p.fixes} pull requests with site fixes a month`,
+  `${p.paidPosts} X posts a month, ${p.paidLinks} with a link`,
   ...(p.learning ? ["Learns from your edits"] : []),
   ...(p.team ? ["Unlimited teammates", "Approval links for clients"] : []),
 ];

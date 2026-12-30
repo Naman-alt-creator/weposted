@@ -63,7 +63,7 @@ export const libraryOps = [
     name: "templates.update", summary: "Change a template. Posts already made from it stay as they are.", scope: "write", method: "PATCH", path: "/templates/{id}", input: z.object({ id }).extend(z.object(template).partial().shape),
     async run(ctx, { id, ...change }) {
       const [row] = await (await getDb()).update(t).set({ ...change, updatedAt: new Date() }).where(and(eq(t.id, id), eq(t.workspaceId, ctx.workspaceId))).returning();
-      if (!row) throw new AppError("not_found", "Template not found.");
+      if (!row) throw new AppError("not_found", "WePosted can\'t find that template. It may have been deleted.");
       return hide(row);
     },
   }),
@@ -72,7 +72,7 @@ export const libraryOps = [
     async run(ctx, i) {
       const db = await getDb();
       const [row] = await db.update(t).set({ used: sql`${t.used} + 1` }).where(and(eq(t.id, i.id), eq(t.workspaceId, ctx.workspaceId))).returning();
-      if (!row) throw new AppError("not_found", "Template not found.");
+      if (!row) throw new AppError("not_found", "WePosted can\'t find that template. It may have been deleted.");
       const [post] = await db.insert(schema.posts).values({ workspaceId: ctx.workspaceId, createdBy: ctx.userId, body: row.body, pillar: row.pillar }).returning();
       return { ...hide(post), versions: [] };
     },
@@ -81,7 +81,7 @@ export const libraryOps = [
     name: "templates.delete", summary: "Delete a template.", scope: "write", method: "DELETE", path: "/templates/{id}", destructive: true, input: z.object({ id }),
     async run(ctx, i) {
       const rows = await (await getDb()).delete(t).where(and(eq(t.id, i.id), eq(t.workspaceId, ctx.workspaceId))).returning({ id: t.id });
-      if (!rows.length) throw new AppError("not_found", "Template not found.");
+      if (!rows.length) throw new AppError("not_found", "WePosted can\'t find that template. It may have been deleted.");
       return { deleted: true };
     },
   }),
@@ -101,7 +101,7 @@ export const libraryOps = [
     async run(ctx, { id, ...change }) {
       change.platforms?.forEach(platform);
       const [row] = await (await getDb()).update(s).set({ ...change, updatedAt: new Date() }).where(and(eq(s.id, id), eq(s.workspaceId, ctx.workspaceId))).returning();
-      if (!row) throw new AppError("not_found", "Posting set not found.");
+      if (!row) throw new AppError("not_found", "WePosted can\'t find that posting set. It may have been deleted.");
       return hide(row);
     },
   }),
@@ -109,7 +109,7 @@ export const libraryOps = [
     name: "sets.delete", summary: "Delete a posting set.", scope: "write", method: "DELETE", path: "/sets/{id}", destructive: true, input: z.object({ id }),
     async run(ctx, i) {
       const rows = await (await getDb()).delete(s).where(and(eq(s.id, i.id), eq(s.workspaceId, ctx.workspaceId))).returning({ id: s.id });
-      if (!rows.length) throw new AppError("not_found", "Posting set not found.");
+      if (!rows.length) throw new AppError("not_found", "WePosted can\'t find that posting set. It may have been deleted.");
       return { deleted: true };
     },
   }),

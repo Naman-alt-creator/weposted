@@ -18,7 +18,7 @@ export async function serveMedia(req: Request, id: string, signedInUser: () => P
       const { workspaceId } = await getCaller(req, signedInUser);
       if (workspaceId) [row] = await loadMedia(workspaceId, [id]);
     }
-    if (!row) throw new AppError("not_found", "File not found.");
+    if (!row) throw new AppError("not_found", "WePosted can\'t find that file. It may have been deleted.");
     const convert = q.get("as") === "jpeg" && row.kind === "image" && row.mime !== "image/jpeg";
     const { data, mime } = convert ? await readMedia(row, { jpeg: true }) : { data: null, mime: row.mime };
     const size = data ? data.length : row.bytes;

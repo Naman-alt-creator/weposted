@@ -25,7 +25,7 @@ export async function listBrands(userId: string, openId: string | null) {
 export async function openBrand(userId: string, id: string) {
   const db = await getDb();
   const [row] = await db.select().from(m).where(and(eq(m.userId, userId), eq(m.workspaceId, id)));
-  if (!row) throw new AppError("not_found", "Brand not found.");
+  if (!row) throw new AppError("not_found", "WePosted can\'t find that brand. It may have been deleted.");
   if (!(await mayWorkIn(id, row.role))) throw new AppError("plan", "The owner's plan doesn't include teammates any more.");
   await db.update(u).set({ workspaceId: id }).where(eq(u.id, userId));
   return { id };
@@ -66,7 +66,7 @@ export async function invite(workspaceId: string, userId: string, name: string) 
 export async function uninvite(workspaceId: string, userId: string, id: string) {
   await assertOwner(workspaceId, userId);
   const rows = await (await getDb()).delete(inv).where(and(eq(inv.id, id), eq(inv.workspaceId, workspaceId))).returning();
-  if (!rows.length) throw new AppError("not_found", "Invite not found.");
+  if (!rows.length) throw new AppError("not_found", "WePosted can\'t find that invite. It may have been deleted.");
   return { revoked: true };
 }
 const GONE = "This link no longer works. Ask for a new one.";
@@ -129,7 +129,7 @@ export async function listLinks(workspaceId: string) {
 }
 export async function closeLink(workspaceId: string, id: string) {
   const rows = await (await getDb()).delete(al).where(and(eq(al.id, id), eq(al.workspaceId, workspaceId))).returning();
-  if (!rows.length) throw new AppError("not_found", "Link not found.");
+  if (!rows.length) throw new AppError("not_found", "WePosted can\'t find that link. It may have been deleted.");
   return { revoked: true };
 }
 

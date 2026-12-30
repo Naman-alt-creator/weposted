@@ -39,7 +39,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
       <header><span className="brand"><Mark />WePosted</span><Trail at={n} /></header>
       <main className={id === "channels" ? "wide" : undefined}>
         <div><h1>{title}</h1><p>{text}</p></div>
-        {id === "goals" || id === "content" ? <AskStep key={id} about={id} name={ready ? null : first ? `${first}'s workspace` : "My workspace"} initial={(id === "goals" ? brand?.goals : brand?.contentTypes) ?? []} />
+        {id === "goals" || id === "content" ? <AskStep key={id} about={id} name={ready ? null : first ? `${first}'s brand` : "My brand"} initial={(id === "goals" ? brand?.goals : brand?.contentTypes) ?? []} />
           : id === "link" ? <><AiOff className="note" /><LinkStep initial={strategy?.source} /></>
           : id === "check" ? <CheckStep key={String(strategy!.createdAt)} strategy={strategy!} next={billingOn() ? "/settings/plan" : "/onboarding?step=channels"} />
           : <Channels approved={!!strategy?.approvedAt} />}

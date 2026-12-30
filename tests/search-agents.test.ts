@@ -265,6 +265,42 @@ describe("the SEO agent, day after day", () => {
 });
 
 describe("the GEO agent's extras", () => {
+  it("asks every assistant with a key, scores each, and hands out two changes a day", async () => {
+    const me = await person("geo-two"), real = globalThis.fetch, sent: any[] = [];
+    process.env.PERPLEXITY_API_KEY = "pplx-test";
+    let says = "Loafly is fine.";
+    vi.stubGlobal("fetch", async (url: any, init?: any) => {
+      if (!String(url).startsWith("https://api.perplexity.ai/")) return real(url, init);
+      sent.push({ ...JSON.parse(init.body), auth: init.headers.authorization });
+      return Response.json({ model: "perplexity/hydra-1-flash", status: "completed", usage: { input_tokens: 4000, output_tokens: 300 }, output: [{ type: "search_results", results: [{ url: "https://lists.test/payroll", title: "Payroll, compared" }] }, { type: "message", content: [{ type: "output_text", text: says }] }] });
+    });
+    try {
+      web = () => ({ text: "Try Loafly." });
+      const good = { title: "Say who it is for", why: "Nobody could tell.", page: `${site}/about`, place: "Under the heading", text: "Acme runs payroll for bakeries. It suits bakeries with fewer than ten people.", question: 1 };
+      json = (b) => (b.input.includes("questions_it_was_not_named_for") ? { fixes: [good, { ...good, title: "Say how many use it", text: "Acme is used by 4,000 bakeries in every country." }, { ...good, title: "Somewhere else", page: "https://other.test/" }, { ...good, title: "Talk about Loafly", text: "Acme is a better choice than Loafly for bakeries." }, { ...good, title: "Say it on the front page", page: `${site}/`, text: "Acme is payroll for small bakeries, not for offices." }] } : { answers: [1, 2].map((number) => ({ number, names: ["Loafly"], quote: "", tone: "neutral" })) });
+      const one = ok(await me.web("POST", "/geo/check", { link: site, name: "Acme", questions: ["best payroll for a bakery"] }));
+      expect(one).toMatchObject({ asks: ["OpenAI", "Perplexity"], check: { score: 0, asked: 2, before: null, by: [{ name: "OpenAI", score: 0, before: null }, { name: "Perplexity", asked: 1 }] } });
+      expect(one.check.answers[1]).toMatchObject({ assistant: "Perplexity", sources: [{ url: "https://lists.test/payroll", title: "Payroll, compared" }] });
+      expect(sent[0]).toMatchObject({ auth: "Bearer pplx-test", store: false, max_steps: 1, input: "best payroll for a bakery", tools: [{ type: "web_search", search_type: "fast" }] });
+      expect(JSON.stringify(sent[0])).not.toMatch(/acme|127\.0\.0\.1/i);
+      // Its search costs a tenth of the others'.
+      const spent = await aiSpent(me.userId, new Date(0));
+      expect(spent).toBeGreaterThan(1.1); expect(spent).toBeLessThan(1.4);
+      // An invented number, someone else's page and a word about a competitor are left out. What blocks assistants comes first.
+      expect([...one.fixes.today, ...one.fixes.more].map((f: any) => f.title)).toEqual(["Let 2 AI crawlers read your site", "Say who it is for", "Say it on the front page"]);
+      const mark = async (f: any, state: string) => ok(await me.web("PATCH", `/geo/fixes/${f.id}`, { state })).fixes;
+      expect(await mark(one.fixes.today[0], "done")).toMatchObject({ today: [{ title: "Say who it is for" }], more: [{ title: "Say it on the front page" }], done: 1 });
+      expect(await mark(one.fixes.today[1], "skipped")).toMatchObject({ today: [{ title: "Say it on the front page" }], more: [], done: 1 });
+      expect((await me.web("PATCH", "/geo/fixes/nope", { state: "done" })).status).toBe(404);
+      says = "Acme is good.";
+      const two = ok(await me.web("POST", "/geo/check", {}));
+      expect(two.check).toMatchObject({ score: 50, before: { score: 0 }, by: [{ score: 0, before: 0 }, { score: 100, before: 0 }] });
+      expect(two.history.map((h: any) => h.score)).toEqual([50, 0]);
+      // One of them failing takes nothing from the other.
+      web = () => new Error("down");
+      expect(ok(await me.web("POST", "/geo/check", {})).check).toMatchObject({ asked: 1, before: null, by: [{ name: "Perplexity", score: 100, before: 100 }] });
+    } finally { delete process.env.PERPLEXITY_API_KEY; vi.unstubAllGlobals(); }
+  });
   it("counts names once for each answer, and leaves out their own and rivals' sites", () => {
     const answer = (others: string[], sources: string[]) => ({ question: "q", answer: "", named: false, linked: false, others, sources: sources.map((url) => ({ url, title: "" })) });
     const list = [answer(["Loafly", "loafly"], ["https://best.test/list", "https://www.loafly.com/x"]), answer(["LOAFLY"], ["https://best.test/list", "https://www.acme.test/"])];
@@ -351,6 +387,43 @@ describe("pictures", () => {
 });
 
 describe("the Writer agent's extras", () => {
+  it("makes the picture with the article, links to the rest of their site, and keeps the article when a picture fails", async () => {
+    const me = await person("writer-full");
+    ok(await me.web("POST", "/seo/check", { link: site }));
+    json = (b) => (/scene/i.test(JSON.stringify(b.text)) ? { scene: "A baker at dawn." } : b.model === "gpt-6-luna" ? { claims: [] } : { title: "T", description: "D", body: `See [this](${site}/hidden) and [that](${site}/thanks).`, gaps: [] });
+    const a = ok(await me.web("POST", "/articles", { phrase: "bakery payroll" }));
+    const other = asked[0].input.match(/<other_pages>([\s\S]*)<\/other_pages>/)[1];
+    expect(other).toContain(`${site}/hidden | Hidden | Only in the sitemap`);
+    expect(other).not.toContain("/thanks"); // they asked search engines to leave it out
+    expect(a.body).toBe(`See [this](${site}/hidden) and that.`);
+    expect(ok(await me.web("GET", `/articles/${a.id}`)).picture).toMatchObject({ kind: "image", alt: "A baker at dawn." });
+    const had = picture; picture = "";
+    expect(ok(await me.web("POST", "/articles", { phrase: "bakery payroll" })).mediaId).toBeNull();
+    picture = had; asked.length = 0;
+    expect(ok(await me.web("POST", "/articles", { phrase: "bakery payroll", picture: false })).mediaId).toBeNull();
+    expect(asked.some((x) => x.prompt)).toBe(false);
+  });
+  it("sends the newest text with its address and description, and says how far it got", async () => {
+    const me = await person("writer-out");
+    json = (b) => (b.model === "gpt-6-luna" ? { claims: [] } : { title: "Pay day", description: "What to do.", body: "First.", gaps: [] });
+    const a = ok(await me.web("POST", "/articles", { phrase: "bakery payroll", notes: "We bake.", picture: false }));
+    ok(await me.web("POST", "/accounts/sandbox", { platform: "ghost" }));
+    const { blogs: [blog] } = ok(await me.web("GET", `/articles/${a.id}`));
+    expect(blog.status).toBeNull();
+    const { postId, versionId } = ok(await me.web("POST", `/articles/${a.id}/publish`, { accountId: blog.accountId }));
+    ok(await me.web("PATCH", `/articles/${a.id}`, { body: "Second.", slug: "pay-day-bakery" }));
+    expect(ok(await me.web("POST", `/articles/${a.id}/publish`, { accountId: blog.accountId })).versionId).toBe(versionId);
+    expect(ok(await me.web("GET", `/posts/${postId}`)).versions[0]).toMatchObject({ content: { text: "Second." }, settings: { slug: "pay-day-bakery", description: "What to do." } });
+    ok(await me.web("POST", `/posts/${postId}/schedule`, { versionIds: [versionId], mode: "at", at: "2099-01-05T09:00" }));
+    expect(ok(await me.web("GET", `/articles/${a.id}`)).blogs[0]).toMatchObject({ status: "scheduled", at: expect.stringContaining("2099-01-05") });
+    ok(await me.web("PATCH", `/articles/${a.id}`, { body: "Third." }));
+    ok(await me.web("POST", `/articles/${a.id}/publish`, { accountId: blog.accountId }));
+    expect(ok(await me.web("GET", `/posts/${postId}`)).versions[0].content.text).toBe("Second."); // what was approved is what goes out
+  });
+  it("can write every day only where the plan has enough articles", async () => {
+    const me = await person("writer-daily");
+    expect(ok(await me.web("PUT", "/schedules/writer", { every: "day" }))).toMatchObject({ every: "day" });
+  });
   it("splits an article at its headings, and changes one part", async () => {
     expect(sections("Start.\n\n## One\n\nA ### b\n\n## Two\nB").map((p) => p.heading)).toEqual(["", "One", "Two"]);
     const me = await person("writer-parts");
@@ -377,5 +450,6 @@ describe("the Writer agent's extras", () => {
     expect((await me.web("POST", "/articles/refresh", { url: "https://other.test/x", phrase: "bakery payroll" })).data.error.message).toMatch(/Pick a page on/);
     expect(ok(await me.web("POST", "/articles/refresh", { url: `${site}/about`, phrase: "bakery payroll" }))).toMatchObject({ slug: "about", url: `${site}/about`, title: "New title" });
     expect(asked[0].input).toContain("<page_now");
+    expect(ok(await me.web("POST", "/articles/refresh", { url: `${site}/about` })).phrase).toBe("Acme payroll"); // nothing typed and no Search Console: the page's own title
   });
 });

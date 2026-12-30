@@ -33,7 +33,7 @@ const showChat = (x: typeof c.$inferSelect) => ({ id: x.id, title: x.title, plat
 /** Someone's own chat. A teammate's reads as not found. */
 async function mine(who: Who, id: string) {
   const [row] = await (await getDb()).select().from(c).where(and(eq(c.id, id), eq(c.workspaceId, who.workspaceId), eq(c.userId, who.userId)));
-  if (!row) throw new AppError("not_found", "Chat not found.");
+  if (!row) throw new AppError("not_found", "WePosted can\'t find that chat. It may have been deleted.");
   return row;
 }
 
@@ -109,7 +109,7 @@ export async function sendMessage(who: Who, i: { chatId?: string; platform?: str
     const now = Date.now();
     const [chat] = old ? await tx.update(c).set({ updatedAt: new Date(now) }).where(eq(c.id, old.id)).returning()
       : await tx.insert(c).values({ ...who, platform: agent, title: line(i.message, 60) }).returning();
-    if (!chat) throw new AppError("not_found", "Chat not found.");
+    if (!chat) throw new AppError("not_found", "WePosted can\'t find that chat. It may have been deleted.");
     const rows = await tx.insert(m).values([
       { chatId: chat.id, role: "person" as const, text: i.message, createdAt: new Date(now) },
       { chatId: chat.id, role: "agent" as const, text: said.reply, drafts, rules: said.rules satisfies ChatRule[], createdAt: new Date(now + 1) },
@@ -122,6 +122,6 @@ export async function sendMessage(who: Who, i: { chatId?: string; platform?: str
 export async function suggestion(who: Who, messageId: string) {
   const db = await getDb();
   const [row] = await db.select({ message: m }).from(m).innerJoin(c, eq(c.id, m.chatId)).where(and(eq(m.id, messageId), eq(c.workspaceId, who.workspaceId), eq(c.userId, who.userId)));
-  if (!row) throw new AppError("not_found", "Message not found.");
+  if (!row) throw new AppError("not_found", "WePosted can\'t find that message. It may have been deleted.");
   return { ...row.message, save: (x: { drafts?: ChatDraft[]; rules?: ChatRule[] }) => db.update(m).set(x).where(eq(m.id, messageId)) };
 }

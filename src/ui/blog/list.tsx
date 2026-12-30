@@ -4,6 +4,7 @@ import { stageOf, type BlogPost, type Stage } from "@/core/blog-shared";
 import { useAction } from "@/ui/feedback";
 import { Head } from "@/ui/head";
 import { Icon } from "@/ui/icons";
+import { arrows } from "@/ui/tabs";
 import { act } from "./act";
 import s from "./blog.module.css";
 
@@ -37,7 +38,7 @@ export function PostList({ posts }: { posts: Row[] }) {
     <>
       <Head title="Blog"><a className="btn" href="/blog" target="_blank">View blog</a>{fresh}</Head>
       <div className="page wide">
-        <div className="tabs" role="tablist" aria-label="Posts">{TABS.map(([st, name]) => <button key={st} type="button" role="tab" aria-selected={tab === st} onClick={() => setPicked(st)}>{name}<span className="meta num">{groups[st].length}</span></button>)}</div>
+        <div className="tabs" role="tablist" aria-label="Posts" onKeyDown={arrows}>{TABS.map(([st, name]) => <button key={st} type="button" role="tab" aria-selected={tab === st} tabIndex={tab === st ? 0 : -1} onClick={() => setPicked(st)}>{name}<span className="meta num">{groups[st].length}</span></button>)}</div>
         {rows.length ? (
           // Plain links on purpose: leaving a post that isn't saved then always asks first.
           <ul className={s.posts}>{rows.map((p) => (

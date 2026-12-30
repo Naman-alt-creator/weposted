@@ -25,13 +25,14 @@ export function Frame({ at, data, children }: { at: Path; data: object[]; childr
     <div className={s.site}>
       <script async src="/menu.js" />
       {data.map((d, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={json(d)} />)}
+      <a className="skip" href="#page-content">Skip to content</a>
       <div className={s.promo}>WePosted is open source. <a className={s.u} href={REPO}>Read the code</a></div>
       <header className={s.top}>
         <a className={s.brand} href="/"><span><Mark /></span>WePosted</a>
         <Menu at={at} />
         <div className={s.row}><a className={`${s.b} ${s.login}`} href="/signin">Log in</a><a className={`${s.b} ${s.ink}`} href="/signin">Get started</a></div>
       </header>
-      <main>{children}</main>
+      <main id="page-content" tabIndex={-1}>{children}</main>
       <footer className={s.foot}><div>
         <div className={s.cols}>{COLUMNS.map(([name, links]) => <div key={name}><span>{name}</span>{links.map(([href, label]) => <To key={label} href={href}>{withIcons(label)}</To>)}</div>)}</div>
         <div className={s.end}><span>© 2026 WePosted</span><span>Open source under AGPL-3.0</span></div>

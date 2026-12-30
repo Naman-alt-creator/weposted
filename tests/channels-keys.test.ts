@@ -62,6 +62,57 @@ describe("articles", () => {
     await expect(connectFields("ghost", { site: "mia.ghost.io", key: "short" })).rejects.toThrow("Admin API key");
   });
 
+  it("Webflow: finds the blog collection and its fields, and asks to loosen what it can't fill in", async () => {
+    const field = (slug: string, type: string, more = {}) => ({ slug, type, displayName: slug, ...more });
+    let fields = [field("name", "PlainText", { isRequired: true }), field("slug", "PlainText", { isRequired: true }), field("post-body", "RichText"), field("post-summary", "PlainText"), field("main-image", "Image"), field("color", "Color", { isRequired: true })];
+    net = internet({
+      "GET /v2/sites/s1/collections": { json: { collections: [{ id: "c0", displayName: "Authors", slug: "author" }, { id: "c1", displayName: "Blog Posts", slug: "post" }] } }, "GET /v2/sites": { json: { sites: [{ id: "s1", displayName: "Mia", shortName: "mia", customDomains: [{ url: "mia.test" }] }] } },
+      "GET /v2/collections/c1": () => ({ json: { id: "c1", displayName: "Blog Posts", fields } }), "POST /v2/collections/c1/items/live": { status: 202, json: { id: "i1" } },
+    });
+    await expect(connectFields("webflow", { token: "t" })).rejects.toThrow("needs a value for color");
+    fields = fields.slice(0, 5);
+    const { profile } = await connectFields("webflow", { token: "t" });
+    expect(profile).toMatchObject({ externalId: "c1", handle: "mia.test, Blog Posts", meta: { body: "post-body", summary: "post-summary", image: "main-image" } });
+    const cover = await image("Cover");
+    expect(await publish("webflow", { externalId: "c1", text: TEXT, meta: profile.meta, media: [cover], settings: { slug: "my-post", description: "Short." } })).toMatchObject({ externalId: "i1" });
+    const { fieldData } = net.json("/items/live");
+    expect(fieldData).toMatchObject({ name: "A title", slug: "my-post", "post-summary": "Short.", "main-image": { url: cover.publicUrl(), alt: "Cover" } });
+    expect(fieldData["post-body"]).toContain("<strong>bold</strong>");
+    expect(fieldData["post-body"]).not.toContain("#OpenSource");
+  });
+
+  it("HubSpot: makes a draft nobody sees first, then puts it online once", async () => {
+    net = internet({
+      "GET /cms/blog-settings/": { json: { results: [{ id: "77", name: "Mia's blog", absoluteUrl: "https://mia.test/blog" }] } }, "GET /cms/v3/blogs/authors": { json: { results: [{ id: "a1", fullName: "Mia" }, { id: "a2", fullName: "Noa" }] } },
+      "POST /cms/v3/blogs/posts": { json: { id: "p9" } }, "PATCH /cms/v3/blogs/posts/p9": { json: { id: "p9", url: "https://mia.test/blog/my-post" } },
+    });
+    await expect(connectFields("hubspot", { token: "t" })).rejects.toThrow("Say which author: Mia, Noa.");
+    const { profile } = await connectFields("hubspot", { token: "t", author: "noa" });
+    expect(profile).toMatchObject({ externalId: "77", handle: "mia.test/blog", meta: { author: "a2" } });
+    expect(await publish("hubspot", { externalId: "77", text: TEXT, meta: profile.meta, settings: { slug: "my-post", description: "Short." } })).toMatchObject({ externalId: "p9", url: "https://mia.test/blog/my-post" });
+    expect(net.json("/blogs/posts")).toMatchObject({ name: "A title", contentGroupId: "77", blogAuthorId: "a2", slug: "my-post", metaDescription: "Short.", useFeaturedImage: false });
+    expect(net.json("/blogs/posts")).not.toHaveProperty("state");
+    expect(net.json("/blogs/posts/p9", "PATCH")).toEqual({ state: "PUBLISHED" });
+  });
+
+  it("Wix: writes as the author of the last post, and says when there is none", async () => {
+    const site = "1a2b3c4d-1234-1234-1234-1a2b3c4d5e6f", url = { base: "https://mia.test", path: "/post/my-post" };
+    let posts: object[] = [];
+    net = internet({
+      "POST /blog/v3/posts/query": () => ({ json: { posts } }), "POST /convert/to-ricos": { json: { document: { nodes: [1] } } },
+      "POST /blog/v3/draft-posts/d1/publish": { json: { postId: "w1" } }, "POST /blog/v3/draft-posts": { json: { draftPost: { id: "d1" } } },
+    });
+    await expect(connectFields("wix", { site: "mia.test", key: "k" })).rejects.toThrow("isn't a Wix site ID");
+    await expect(connectFields("wix", { site, key: "k" })).rejects.toThrow("Publish one post in Wix by hand first");
+    posts = [{ id: "w0", memberId: "m1", url }];
+    const { profile } = await connectFields("wix", { site: `https://manage.wix.com/dashboard/${site}/home`, key: "k" });
+    expect(profile).toMatchObject({ externalId: site, handle: "mia.test", meta: { author: "m1" } });
+    expect(await publish("wix", { externalId: site, token: "k", text: TEXT, meta: profile.meta, settings: { description: "Short." } })).toMatchObject({ externalId: "w1", url: "https://mia.test/post/my-post" });
+    expect(net.to("/draft-posts", "POST").map((r) => r.url.split("/").at(-1))).toEqual(["draft-posts", "publish"]);
+    expect(JSON.parse(net.to("/draft-posts", "POST")[0].body)).toEqual({ draftPost: { title: "A title", memberId: "m1", richContent: { nodes: [1] }, excerpt: "Short." } });
+    expect(net.to("/draft-posts")[0].headers.get("wix-site-id")).toBe(site);
+  });
+
   it("WordPress: finds the site's API, and refuses to send a password without https", async () => {
     const page = (root: string) => ({ json: `<html><link rel='https://api.w.org/' href='${root}' /></html>` });
     net = internet({

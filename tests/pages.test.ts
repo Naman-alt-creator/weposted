@@ -110,7 +110,7 @@ it("has the real prices and limits, and tells search engines the same questions 
   const cards = html.slice(html.indexOf(">Starter<")).split(/<\/ul><\/li>/).map(plain);
   PLANS.forEach((p, i) => {
     expect(cards[i]).toContain(p.name);
-    for (const said of [`$${p.price / 100}a month`, `${p.brands} brand`, p.channels === Infinity ? "as many accounts as you like" : `up to ${p.channels} accounts`, `any of ${PLATFORMS.length} channels`, `${p.drafts} AI drafts a month`, p.ownAppOnly ? "your own X app" : `${p.paidPosts} X posts a month, ${p.paidLinks} with a link`]) expect(cards[i], p.name).toContain(said);
+    for (const said of [`$${p.price / 100}a month`, `${p.brands} brand`, `up to ${p.channels} accounts`, `any of ${PLATFORMS.length} channels`, `${p.drafts} AI drafts a month`, `${p.paidPosts} X posts a month, ${p.paidLinks} with a link`]) expect(cards[i], p.name).toContain(said);
     for (const [has, said] of [[p.learning, "Learns from your edits"], [p.team, "Unlimited teammates"], [p.team, "Approval links for clients"]] as const) expect(cards[i].includes(said), `${p.name}: ${said}`).toBe(has);
   });
   const graph = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []);
@@ -135,11 +135,11 @@ describe("the comparisons", () => {
   });
   it("say about us what the code says", () => {
     expect(OURS.Price).toBe(`From $${PLANS[0].price / 100} a month, with ${PLANS[0].channels} channels`);
-    const text = JSON.stringify(RIVALS), [starter, pro, agency] = PLANS;
+    const text = JSON.stringify(RIVALS), [starter, pro] = PLANS;
     expect(text).toContain(`${starter.drafts} a month on Starter`);
-    expect(text).toContain(`${starter.drafts}, ${pro.drafts} or ${agency.drafts} drafts a month`);
+    expect(text).toContain(`${starter.drafts} or ${pro.drafts} drafts a month`);
     expect(text).toContain(`Our Pro has ${pro.channels} channels for $${pro.price / 100}`);
-    expect(text).toContain(`Agency is $${agency.price / 100}`);
+    expect(text).toContain(`Pro is $${pro.price / 100} with no limit on seats`);
     expect(OURS["Pictures and video"]).toContain(`${starter.extras.picture} a month on Starter`);
     for (const line of ["Our Starter is $49 with 5", "Ours start at $49"]) expect(text).toContain(line);
     expect(starter.price).toBe(4900);

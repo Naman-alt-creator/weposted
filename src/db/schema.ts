@@ -393,7 +393,7 @@ export const usage = pgTable("usage", {
   id: id(),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }), // the brand's owner
   workspaceId: text("workspace_id").references(() => workspaces.id, { onDelete: "set null" }),
-  kind: text("kind").$type<"draft" | "paid_post" | "paid_link" | "question" | "article" | "reply" | "search" | "picture">().notNull(),
+  kind: text("kind").$type<"draft" | "paid_post" | "paid_link" | "question" | "article" | "reply" | "search" | "picture" | "answer" | "fix">().notNull(),
   ref: text("ref"), // the post or version it was for, counted once
   amount: integer("amount").notNull().default(1),
   createdAt: created(),
@@ -477,14 +477,19 @@ export const blogPosts = pgTable("blog_posts", {
 // ---------- SEO, GEO and Writer agents ----------
 export type SeoIssue = { id: string; level: "fix" | "improve"; title: string; why: string; how: string; /** Ready to paste. */ code?: string; pages: { url: string; found: string }[] };
 /** How often an agent works by itself. A missing one is off. `last` is when it last ran, by itself or not. */
-export type AutoAgent = "seo" | "geo" | "reddit" | "writer";
+export type AutoAgent = "seo" | "aeo" | "geo" | "reddit" | "writer" | "code";
 export type Auto = Partial<Record<AutoAgent, { every: "day" | "often" | "week" | "off"; last?: string }>>;
 /** Another site, the pages it had, and the ones that were new since. */
 export type Rival = { link: string; known: string[]; fresh: { url: string; seen: string }[]; checkedAt: string | null; problem?: string };
 export type SeoResult = { link: string; pages: { url: string; title: string; description: string }[]; more: number; /** The middle one of the times its pages took to arrive. Checks from before it was measured have none. */ ms?: number; sitemap: number | null; issues: SeoIssue[]; passed: string[]; rewrites?: { url: string; title: string; description: string }[] };
 export type GeoReader = { id: string; name: string; what: string; allowed: boolean };
-export type GeoAnswer = { question: string; answer: string; named: boolean; linked: boolean; others: string[]; /** How it describes the brand, in its own words. */ said?: { quote: string; tone: "good" | "neutral" | "bad" }; sources: { url: string; title: string }[]; failed?: string };
-export type GeoResult = { link: string; name: string; readers: GeoReader[] | null; words: number | null; assistant: string; answers: GeoAnswer[] };
+export type GeoAnswer = { question: string; /** Who answered. Checks from before there were several have none. */ assistant?: string; answer: string; named: boolean; linked: boolean; others: string[]; /** How it describes the brand, in its own words. */ said?: { quote: string; tone: "good" | "neutral" | "bad" }; sources: { url: string; title: string }[]; failed?: string };
+/** One change that gives assistants more to go on. `text` is ready to paste, and says only what their own pages say. */
+export type GeoFix = { id: string; title: string; why: string; page: string; /** Where on that page. */ place: string; text: string; question?: string; state?: "done" | "skipped"; at?: string };
+export type GeoResult = { fixes?: GeoFix[]; link: string; name: string; readers: GeoReader[] | null; words: number | null; assistant: string; answers: GeoAnswer[] };
+/** Whether one of their own pages answers a question: `direct` is short and in the right place, `buried` is there but hard to find. */
+export type OwnAnswer = { question: string; fit: "direct" | "buried" | "missing"; /** The page that answers it, or where the answer belongs. */ page: string; /** Copied from that page. */ quote: string; /** Ready to paste under a heading. Empty when their pages don't hold the facts. */ answer: string; heading: string; /** What only they can add. */ need: string; notes: Issue[] };
+export type AeoResult = { link: string; read: number; answers: OwnAnswer[] };
 export type ArticleTopic = { phrase: string; title: string; why: string; page: string | null };
 
 /** What the search agents were told about a brand: its site, the name to look for and the questions its buyers ask. */
@@ -497,6 +502,7 @@ export const searchSetups = pgTable("search_setups", {
   auto: jsonb("auto").$type<Auto>().notNull().default({}),
   rivals: jsonb("rivals").$type<Rival[]>().notNull().default([]),
   words: jsonb("words").$type<string[]>().notNull().default([]), // what the Reddit agent looks for
+  asks: jsonb("asks").$type<string[]>().notNull().default([]), // what the AEO agent checks their pages for
   updatedAt: updated(),
 });
 
@@ -524,6 +530,38 @@ export const googleLinks = pgTable("google_links", {
   updatedAt: updated(),
 });
 
+export type CodeRepo = { name: string; /** The GitHub App's installation it came with. A pasted key has none. */ installation?: number };
+/** What the Coding agent changed in one file. */
+export type CodeChange = { path: string; /** The file didn't exist before. */ added?: boolean; why: string; /** Ids of the tasks it is for. */ fixes: string[]; before: string; after: string };
+export type CodeTask = { id: string; title: string };
+/** The repository a brand's website is made from. */
+export const codeLinks = pgTable("code_links", {
+  workspaceId: text("workspace_id").primaryKey().references(() => workspaces.id, { onDelete: "cascade" }),
+  kind: text("kind").$type<"app" | "key">().notNull(),
+  accessToken: text("access_token"), // encrypted. Empty with a GitHub App, which gets a key for an hour each time
+  repos: jsonb("repos").$type<CodeRepo[]>().notNull().default([]),
+  repo: text("repo").notNull().default(""),
+  branch: text("branch").notNull().default(""),
+  public: boolean("public").notNull().default(false),
+  status: text("status").$type<"active" | "expired">().notNull().default("active"),
+  updatedAt: updated(),
+});
+/** A pull request the Coding agent opened. "left" is one it stopped following. */
+export const codeFixes = pgTable("code_fixes", {
+  id: id(),
+  workspaceId: ws(),
+  repo: text("repo").notNull(),
+  status: text("status").$type<"working" | "open" | "merged" | "closed" | "left">().notNull().default("working"),
+  number: integer("number"),
+  url: text("url").notNull().default(""),
+  title: text("title").notNull().default(""),
+  tasks: jsonb("tasks").$type<CodeTask[]>().notNull().default([]),
+  changes: jsonb("changes").$type<CodeChange[]>().notNull().default([]),
+  skipped: jsonb("skipped").$type<(CodeTask & { why: string })[]>().notNull().default([]),
+  decidedAt: ts("decided_at"), // when it was seen merged or closed
+  createdAt: created(),
+});
+
 /** A Reddit thread worth answering, and the answer drafted for it. The person posts it themselves. */
 export const threads = pgTable("threads", {
   id: id(),
@@ -541,12 +579,12 @@ export const threads = pgTable("threads", {
   createdAt: created(),
 }, (t) => [unique().on(t.workspaceId, t.url)]);
 
-/** One look at a brand's site ("seo") or at what an AI answers about it ("geo"). Kept, so the next one can be compared. */
+/** One look at a brand's site ("seo"), at the questions its pages answer ("aeo") or at what an AI answers about it ("geo"). Kept, so the next one can be compared. */
 export const searchChecks = pgTable("search_checks", {
   id: id(),
   workspaceId: ws(),
-  kind: text("kind").$type<"seo" | "geo">().notNull(),
-  result: jsonb("result").$type<SeoResult | GeoResult>().notNull(),
+  kind: text("kind").$type<"seo" | "geo" | "aeo">().notNull(),
+  result: jsonb("result").$type<SeoResult | GeoResult | AeoResult>().notNull(),
   createdAt: created(),
 });
 
@@ -565,6 +603,7 @@ export const articles = pgTable("articles", {
   sources: jsonb("sources").$type<string[]>().notNull().default([]), // the pages it was written from
   mediaId: text("media_id").references(() => media.id, { onDelete: "set null" }), // its picture
   postId: text("post_id").references(() => posts.id, { onDelete: "set null" }),
+  pull: text("pull").notNull().default(""), // the pull request that proposes it to their site
   createdAt: created(),
   updatedAt: updated(),
 });

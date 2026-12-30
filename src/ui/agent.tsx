@@ -42,7 +42,7 @@ export function AgentPage({ agent: a, timezone, children }: { agent: Agent; time
           </section>
           {a.best.length > 0 && <section className="section">
             <h2>Best in the last 90 days</h2>
-            <ul className="rows">{a.best.map((x) => <li key={x.versionId} className="row"><span className="grow two">{x.url ? <a href={x.url} target="_blank" rel="noreferrer">{x.text}</a> : x.text}</span><span className="meta num">{plural(x.engagements ?? 0, "reaction")}{x.impressions !== null && <><br />{compact(x.impressions)} views</>}</span></li>)}</ul>
+            <ul className="rows">{a.best.map((x) => <li key={x.versionId} className="row"><span className="grow two">{x.url ? <a href={x.url} target="_blank" rel="noreferrer">{x.text}</a> : x.text}</span><span className="meta num">{plural(x.engagements ?? 0, "reaction")}{x.impressions !== null && <><br />{compact(x.impressions)} impressions</>}</span></li>)}</ul>
           </section>}
         </div>
       </div>

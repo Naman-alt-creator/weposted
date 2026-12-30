@@ -66,7 +66,7 @@ describe("MCP server", () => {
   });
   it("explains mistakes, and turns away unknown keys", async () => {
     const c = await mcp(full);
-    expect(await c.callTool({ name: "posts_get", arguments: { id: "nope" } })).toMatchObject({ isError: true, content: [{ text: "Post not found." }] });
+    expect(await c.callTool({ name: "posts_get", arguments: { id: "nope" } })).toMatchObject({ isError: true, content: [{ text: "WePosted can't find that post. It may have been deleted." }] });
     await expect(mcp("wep_wrong")).rejects.toThrow();
     expect((await fetch(`${url}/api/mcp`, { method: "POST", body: "{}" })).status).toBe(401);
   });

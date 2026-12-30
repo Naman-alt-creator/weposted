@@ -7,7 +7,7 @@ import { AppError } from "@/core/errors";
 import { loadMedia, maxUploadBytes, saveMedia } from "@/core/media";
 import { takeDraft } from "@/core/plans";
 import { safeFetch } from "@/core/safe-fetch";
-import { scheduleVersion, unschedule, type When } from "@/core/schedule";
+import { scheduleVersion, STANDS, unschedule, type When } from "@/core/schedule";
 import { isLink } from "@/core/links";
 import { readSource } from "@/core/source";
 import { storage } from "@/core/storage";
@@ -186,7 +186,7 @@ export const contentOps = [
       const rows = (await (await getDb()).select().from(v).where(and(eq(v.postId, post.id), eq(v.workspaceId, ctx.workspaceId))).orderBy(v.createdAt))
         .filter((x) => (i.versionIds ? i.versionIds.includes(x.id) : x.status === "draft" || x.status === "scheduled"));
       if (i.versionIds && rows.length < new Set(i.versionIds).size) throw new AppError("not_found", "Some of those versions don't belong to this post.");
-      if (!rows.length) throw new AppError("invalid", "There are no versions to approve. Adapt the post first.");
+      if (!rows.length) throw new AppError("invalid", "There is nothing to approve yet. Write a version for a channel first.");
       const done: VersionRow[] = [];
       const failed: { versionId: string; platform: string; reason: string }[] = [];
       for (const row of rows) {
@@ -222,7 +222,7 @@ export const contentOps = [
     input: z.object({ id, title: title.optional(), text: body.optional(), parts: z.array(body).max(50).optional().describe("Thread posts, or carousel slide copy"), format: z.string().optional(), mediaIds: mediaIds.optional(), accountId: id.optional(), settings: z.record(z.string(), z.unknown()).optional().describe("Platform settings; see platforms.list") }),
     async run(ctx, i) {
       const row = await getVersion(ctx.workspaceId, i.id);
-      if (!EDITABLE.includes(row.status)) throw new AppError("conflict", `This version is ${row.status} and can't be changed.`);
+      if (!EDITABLE.includes(row.status)) throw new AppError("conflict", `This version ${STANDS[row.status]}, so it can't be changed.`);
       if (row.status === "scheduled" && !ctx.scopes.includes("publish")) throw new AppError("forbidden", "This version is approved. Changing it needs the publish permission.");
       const wrote = i.title !== undefined || i.text !== undefined || i.parts !== undefined;
       const next = {
@@ -247,8 +247,8 @@ export const contentOps = [
     input: z.object({ id, notLive: z.boolean().default(false).describe("Confirms you checked and the post is not on the platform") }),
     async run(ctx, i) {
       const row = await getVersion(ctx.workspaceId, i.id);
-      if (row.status !== "failed") throw new AppError("conflict", "Only failed versions can be retried.");
-      if (row.errorCode === "uncertain" && !i.notLive) throw new AppError("conflict", `This post may already be on ${platform(row.platform).name}. Check first, then retry with notLive set, or mark it as published.`);
+      if (row.status !== "failed") throw new AppError("conflict", "Only a version that failed can be tried again.");
+      if (row.errorCode === "uncertain" && !i.notLive) throw new AppError("conflict", `This post may already be on ${platform(row.platform).name}. Check there first. If it isn't, try again with notLive set. If it is, mark it as published.`);
       return one(ctx, await scheduleVersion({ ...row, errorCode: null }, { mode: "now" }));
     },
   }),
@@ -310,7 +310,7 @@ export const contentOps = [
     async run(ctx, { id, ...change }) {
       if (!Object.values(change).some((x) => x !== undefined)) throw new AppError("invalid", "Say what to change.");
       const [row] = await (await getDb()).update(schema.media).set(change).where(and(eq(schema.media.id, id), eq(schema.media.workspaceId, ctx.workspaceId))).returning();
-      if (!row) throw new AppError("not_found", "File not found.");
+      if (!row) throw new AppError("not_found", "WePosted can\'t find that file. It may have been deleted.");
       return showMedia(row);
     },
   }),

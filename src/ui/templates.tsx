@@ -27,14 +27,14 @@ export function Templates({ sets, templates, platforms, workspace, pillar }: { s
   const marks = (ids: string[]) => <span className="glyphs" role="img" aria-label={names(ids)}>{ids.map((id) => <Glyph key={id} id={id} name={info(id)?.name ?? id} size="s" />)}</span>;
   return (
     <>
-      <Head title="Templates"><button type="button" className="btn" onClick={() => setTemplate("new")}>New template</button><button type="button" className="btn primary" onClick={() => setSet("new")}>New Posting Set</button></Head>
+      <Head title="Templates"><button type="button" className="btn" onClick={() => setTemplate("new")}>New template</button><button type="button" className="btn primary" onClick={() => setSet("new")}>New posting set</button></Head>
       <div className={`page templates-page${open ? " open" : ""}`}>
         <div className="stack">
-          <section className="section"><div><h2>Posting Sets</h2><p className="meta">Channels, timing and extras you reuse in one click</p></div>
+          <section className="section"><div><h2>Posting sets</h2><p className="meta">Channels, timing and extras you reuse in one click</p></div>
             {sets.length ? <div className="grid">{sets.map((s) => (
               <button key={s.id} type="button" className="card pick" aria-pressed={s === open} onClick={() => setOpenId(s.id)}><span className="between"><b>{s.name}</b>{marks(s.platforms)}</span>
                 <span className="meta">{[timeText(s.timing), s.firstComment && "first comment", s.signature ? "signature" : ""].filter(Boolean).join(" · ")}</span></button>
-            ))}</div> : <div className="empty"><b>No Posting Sets yet</b><p>Save the channels and timing you use together, such as a launch or a quick take.</p><button type="button" className="btn primary" onClick={() => setSet("new")}>New Posting Set</button></div>}
+            ))}</div> : <div className="empty"><b>No posting sets yet</b><p>Save the channels and timing you use together, such as a launch or a quick take.</p><button type="button" className="btn primary" onClick={() => setSet("new")}>New posting set</button></div>}
           </section>
           <section className="section"><div className="between"><h2>Templates</h2>
             {pillars.length > 0 && <nav className="chips" aria-label="Pillar">{["", ...pillars].map((p) => <Link key={p} className={`chip${(pillar ?? "") === p ? " on" : ""}`} scroll={false} href={p ? `/templates?pillar=${encodeURIComponent(p)}` : "/templates"} aria-current={(pillar ?? "") === p || undefined}>{p || "All"}</Link>)}</nav>}</div>
@@ -49,7 +49,7 @@ export function Templates({ sets, templates, platforms, workspace, pillar }: { s
         </div>
         {open && (
           <aside className="card" aria-label={open.name}>
-            <div className="between" style={{ flexWrap: "nowrap" }}><div><span className="meta">Posting Set</span><h2>{open.name}</h2></div>
+            <div className="between" style={{ flexWrap: "nowrap" }}><div><span className="meta">Posting set</span><h2>{open.name}</h2></div>
               <Menu className="btn icon ghost small" align="end" name={`Actions for ${open.name}`} label={<Icon name="more" />}><button type="button" className="opt" onClick={() => setSet(open)}>Edit</button><button type="button" className="opt err" onClick={() => setGone({ path: `/sets/${open.id}`, name: open.name })}>Delete…</button></Menu></div>
             <div className="section" style={{ gap: 8 }}><h3>Channels</h3>{open.platforms.map((id) => <span key={id} className="actions"><Glyph id={id} name={info(id)?.name ?? id} size="s" />{info(id)?.name ?? id}</span>)}</div>
             <div className="section" style={{ gap: 4 }}><h3>Timing</h3><p>{timeText(open.timing)}</p></div>
@@ -103,7 +103,7 @@ function SetForm({ set, platforms, workspace, onClose, onSaved }: { set: Posting
     onClose();
   });
   return (
-    <Dialog title={set ? "Edit Posting Set" : "New Posting Set"} onClose={onClose}>
+    <Dialog title={set ? "Edit posting set" : "New posting set"} onClose={onClose}>
       <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); save(); }}>
         <div className="field"><label htmlFor="s-name">Name</label><input id="s-name" autoFocus maxLength={80} value={name} placeholder="Launch day" onChange={(e) => setName(e.target.value)} /></div>
         <div className="field"><span className="label">Channels</span><div className="chips">{!offered.length && <span className="muted">Connect a channel first, then choose it here.</span>}{offered.map((p) => <label className="chan" key={p.id}><input type="checkbox" checked={picked.includes(p.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, p.id] : picked.filter((x) => x !== p.id))} /><Glyph id={p.id} name={p.name} bare />{p.name}</label>)}</div></div>

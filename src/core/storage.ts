@@ -46,7 +46,7 @@ export const blob: Storage = {
   async stream(key, range) {
     const { get } = await import("@vercel/blob");
     const found = await get(check(key), { access: "private", ...(range ? { headers: { range: `bytes=${range.start}-${range.end}` } } : {}) });
-    if (!found?.stream) throw new AppError("not_found", "File not found.");
+    if (!found?.stream) throw new AppError("not_found", "WePosted can\'t find that file. It may have been deleted.");
     // If the whole file came back instead of the part we asked for, cut it ourselves.
     if (range && !found.headers.has("content-range")) return new Blob([new Uint8Array((await buffer(found.stream)).subarray(range.start, range.end + 1))]).stream();
     return found.stream;

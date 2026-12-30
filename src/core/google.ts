@@ -182,6 +182,18 @@ async function searchNumbers(key: string, site: string, brand: string): Promise<
   return { from, to, ...total(now), ctr: round((now?.ctr ?? 0) * 100), position: now ? round(now.position) : null, before: old ? total(old) : null, queries: queries.map(row), pages: pages.slice(0, 10).map(row), near, quiet };
 }
 
+/** The searches Google shows one page for, most seen first. Empty without Search Console, or when it doesn't answer: writing goes on without them. */
+export async function searchesOf(workspaceId: string, page: string): Promise<GoogleRow[]> {
+  const r = await rowOf(workspaceId);
+  if (!r?.site) return [];
+  try {
+    const { data } = await call<{ rows?: Found[] }>(`${CONSOLE}/${encodeURIComponent(r.site)}/searchAnalytics/query`, {
+      platform, token: await access(r), json: { startDate: iso(92), endDate: iso(3), dimensions: ["query"], rowLimit: 25, dimensionFilterGroups: [{ filters: [{ dimension: "page", operator: "equals", expression: page }] }] },
+    });
+    return (data.rows ?? []).sort((a, b) => b.impressions - a.impressions).slice(0, 12).map((x) => ({ name: (x.keys?.[0] ?? "").slice(0, 150), clicks: x.clicks, impressions: x.impressions, ctr: round(x.ctr * 100), position: round(x.position) }));
+  } catch (e) { if (!(e instanceof AppError)) throw e; return []; }
+}
+
 const AI: [RegExp, string][] = [[/chatgpt|openai/, "ChatGPT"], [/perplexity/, "Perplexity"], [/gemini|bard\.google/, "Gemini"], [/claude|anthropic/, "Claude"], [/copilot/, "Copilot"], [/grok/, "Grok"], [/deepseek/, "DeepSeek"], [/meta\.ai/, "Meta AI"]];
 const SOCIAL: [RegExp, string][] = [[/linkedin|lnkd\.in/, "linkedin"], [/^t\.co$|(^|\.)x\.com$|twitter/, "x"], [/instagram/, "instagram"], [/youtu/, "youtube"], [/tiktok/, "tiktok"], [/threads\./, "threads"], [/facebook|^fb$/, "facebook"], [/reddit/, "reddit"], [/pinterest/, "pinterest"]];
 type Report = { rows?: { dimensionValues?: { value?: string }[]; metricValues?: { value?: string }[] }[] };

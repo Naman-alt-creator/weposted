@@ -3,7 +3,6 @@ import { z } from "zod";
 import { addSandboxAccount, callbackUrl, chooseDestinations, listDestinations, publicAccount, settingChoices, startConnect } from "@/core/accounts";
 import { connectedPlatforms } from "@/core/adapt";
 import { AppError } from "@/core/errors";
-import { accessOf, billingOn } from "@/core/plans";
 import { getDb, schema } from "@/db";
 import { ADAPTERS, BLOGS, isConfigured, PLATFORMS } from "@/platforms";
 import { sandboxEnabled } from "@/platforms/sandbox";
@@ -11,7 +10,7 @@ import { op } from "./define";
 
 async function owned(workspaceId: string, id: string) {
   const [a] = await (await getDb()).select().from(schema.accounts).where(and(eq(schema.accounts.id, id), eq(schema.accounts.workspaceId, workspaceId), ne(schema.accounts.status, "disconnected")));
-  if (!a) throw new AppError("not_found", "Account not found.");
+  if (!a) throw new AppError("not_found", "WePosted can\'t find that account. It may have been deleted.");
   return a;
 }
 
@@ -21,7 +20,6 @@ export const accountOps = [
     input: z.object({}),
     run: async (ctx) => {
       const connected = await connectedPlatforms(ctx.workspaceId);
-      const { plan } = billingOn() ? await accessOf(ctx.workspaceId) : { plan: null };
       return {
       sandbox: sandboxEnabled(),
       platforms: [...PLATFORMS, ...BLOGS, ...ADAPTERS.filter((p) => connected.includes(p.id) && !PLATFORMS.includes(p) && !BLOGS.includes(p))].map((p) => ({
@@ -29,7 +27,7 @@ export const accountOps = [
         settings: p.settings ? z.toJSONSchema(p.settings, { io: "input" }) : null, settingsWithChoices: Object.keys(p.choices ?? {}),
         connect: { type: p.connect.type === "oauth" ? "sign_in" : "fields", fields: p.connect.type === "fields" ? p.connect.fields : (p.connect.perServer?.fields ?? []), available: isConfigured(p) || Boolean(p.charges),
           /** For a network that charges per post: connect through an app of your own. Its callback address goes in that app's settings. */
-          ownApp: p.charges ? { needed: Boolean(plan?.ownAppOnly) || !isConfigured(p), callback: callbackUrl(p.id), ...p.charges.ownApp } : null },
+          ownApp: p.charges ? { needed: !isConfigured(p), callback: callbackUrl(p.id), ...p.charges.ownApp } : null },
       })),
       };
     },

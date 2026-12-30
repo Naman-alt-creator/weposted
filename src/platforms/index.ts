@@ -10,6 +10,7 @@ import { ghost } from "./ghost";
 import { github } from "./github";
 import { googlebusiness } from "./googlebusiness";
 import { hashnode } from "./hashnode";
+import { hubspot } from "./hubspot";
 import { instagram } from "./instagram";
 import { kick } from "./kick";
 import { lemmy } from "./lemmy";
@@ -32,8 +33,10 @@ import { tiktok } from "./tiktok";
 import { tumblr } from "./tumblr";
 import { twitch } from "./twitch";
 import { vk } from "./vk";
+import { webflow } from "./webflow";
 import { webhook } from "./webhook";
 import { whop } from "./whop";
+import { wix } from "./wix";
 import { wordpress } from "./wordpress";
 import { x } from "./x";
 import { youtube } from "./youtube";
@@ -43,7 +46,7 @@ import type { OAuthApp, Platform } from "./types";
 export const PLATFORMS: Platform[] = [linkedin, x, instagram, tiktok, facebook, reddit];
 
 /** Where the Writer agent can put an article. They are offered beside the channels, and not counted as channels. */
-export const BLOGS: Platform[] = [wordpress, ghost, devto, hashnode];
+export const BLOGS: Platform[] = [wordpress, webflow, wix, hubspot, ghost, devto, hashnode];
 
 /** Finished and still tested, but not offered, so the work goes into the ones above. An account connected earlier keeps working. To offer one again, move it up to PLATFORMS. */
 const RESTING: Platform[] = [

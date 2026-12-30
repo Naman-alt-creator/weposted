@@ -15,7 +15,7 @@ type Props = { brands: BrandRow[]; workspace: string; website: string | null; ti
 const CONTEXT = [["/context/product-information", "Product information"], ["/context/positioning", "Positioning"], ["/context/content-strategy", "Content strategy"], ["/context/brand-voice", "Brand voice"], ["/context/content-pillars", "Content pillars"]] as const;
 /** Where a file is edited still counts as being in that file. */
 const EDITS: Record<string, string> = { "/strategy": "/context/content-strategy", "/settings/brand-voice": "/context/brand-voice", "/settings/pillars": "/context/content-pillars", "/settings/signatures": "/context" };
-const ORGANIC = [["seo", "SEO agent"], ["geo", "GEO agent"], ["writer", "Writer agent"]] as const;
+const ORGANIC = [["seo", "SEO agent"], ["aeo", "AEO agent"], ["geo", "GEO agent"], ["writer", "Writer agent"], ["code", "Coding agent"]] as const;
 const LIBRARY = [["/drafts", "Drafts"], ["/media", "Media"], ["/templates", "Templates"]] as const;
 
 export function Sidebar({ brands, workspace, website, timezone, user, plan, counts, agents, always, unread, notices, more, signOut }: Props) {
@@ -53,7 +53,7 @@ export function Sidebar({ brands, workspace, website, timezone, user, plan, coun
             <Link href="/channels" className="label"><span>Channels</span><span>Manage</span></Link>
             {agents.map((a) => <div key={a.platform} className="with-more"><Link className="item" href={`/agents/${a.platform}`} aria-current={here(`/agents/${a.platform}`)} title={a.accounts.map((x) => x.handle).join(", ")}><Glyph id={a.platform} name={a.platformName} size="s" /><span className="clip grow">{a.name}</span>{a.accounts.some((x) => x.status === "expired") && <span className="err meta">Reconnect</span>}</Link><button type="button" className="more" aria-label={`Instructions for the ${a.name}`} title="Give it instructions" onClick={() => setTelling(a)}><Icon name="more" size={16} /></button></div>)}
             {always.filter((x) => !agents.some((a) => a.platform === x.id)).map((x) => <Link key={x.id} className="item" href={`/agents/${x.id}`} aria-current={here(`/agents/${x.id}`)}><Glyph id={x.id} name={x.name} size="s" /><span className="clip grow">{x.name} agent</span></Link>)}
-            <Link className="item muted" href="/channels"><Icon name="plus" size={16} /><span>{agents.length ? "Add a channel" : "Connect your first channel"}</span></Link>
+            <Link className="item muted" href="/channels"><Icon name="plus" size={16} /><span>{agents.length ? "Connect another channel" : "Connect your first channel"}</span></Link>
           </nav>
           <nav aria-label="Organic">
             <span className="label">Organic</span>

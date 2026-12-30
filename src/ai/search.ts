@@ -2,15 +2,15 @@
 import { z } from "zod";
 import { slugOf } from "@/core/article";
 import { hostOf } from "@/core/links";
-import type { ArticleTopic, GeoAnswer, Issue } from "@/db/schema";
-import { ask, askWeb } from "./ask";
-import { unsupported } from "./meaning";
+import type { ArticleTopic, GeoAnswer, GeoFix, Issue } from "@/db/schema";
+import { ask, askers, askWeb } from "./ask";
+import { addedFacts, unsupported } from "./meaning";
 import { eachLimited, RULES, voice, type Brand } from "./writer";
 
-type Page = { url: string; text: string };
-const asPages = (pages: Page[]) => `<pages>\n${pages.map((p) => `<page url="${p.url || "their own words"}">\n${p.text}\n</page>`).join("\n")}\n</pages>`;
-const clean = (t: string, max: number) => t.replace(/\s+/g, " ").trim().slice(0, max);
-const flat = (t: string) => t.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+export type Page = { url: string; text: string };
+export const asPages = (pages: Page[]) => `<pages>\n${pages.map((p) => `<page url="${p.url || "their own words"}">\n${p.text}\n</page>`).join("\n")}\n</pages>`;
+export const clean = (t: string, max: number) => t.replace(/\s+/g, " ").trim().slice(0, max);
+export const flat = (t: string) => t.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 /** A name counts only as whole words, so "Acme" isn't found in "Acmeville". */
 export const says = (text: string, name: string) => { const n = flat(name); return n.length > 1 && ` ${flat(text)} `.includes(` ${n} `); };
 
@@ -36,16 +36,18 @@ const Named = z.object({ answers: z.array(z.object({ number: z.int(), names: z.a
   quote: z.string().describe("If the answer describes the company you are given: the words it uses for it, copied exactly, under 25 words. Otherwise empty."),
   tone: z.enum(["good", "neutral", "bad"]).describe("How those words speak of it. neutral when there are none.") })) });
 
-/** Ask each question as a stranger would, then see who was named. The AI is never told whose question it is. */
+/** Ask every assistant each question as a stranger would, then see who was named. The AI is never told whose question it is. */
 export async function askAround(workspaceId: string, name: string, site: string, questions: string[]): Promise<GeoAnswer[]> {
   const host = hostOf(site).replace(/^www\./, "");
   const mine = (url: string) => { const h = hostOf(url).replace(/^www\./, ""); return Boolean(host) && (h === host || h.endsWith(`.${host}`)); };
-  const asked = await eachLimited(questions, 5, (q) => askWeb({ workspaceId, prompt: q, system: "You are a helpful assistant. Search the web, then answer the question in under 200 words. Name the specific products or companies you would recommend and say in a few words what each is good for. Plain text, no tables." }));
+  const each = questions.flatMap((question) => askers().map((by) => ({ question, by })));
+  const asked = await eachLimited(each, 6, ({ question, by }) => askWeb({ workspaceId, by: by.id, prompt: question, system: "You are a helpful assistant. Search the web, then answer the question in under 200 words. Name the specific products or companies you would recommend and say in a few words what each is good for. Plain text, no tables." }));
   const answers = asked.map((r, i): GeoAnswer => {
-    if (r.status === "rejected") return { question: questions[i], answer: "", named: false, linked: false, others: [], sources: [], failed: r.reason instanceof Error ? r.reason.message : "The AI didn't answer." };
+    const who = { question: each[i].question, assistant: each[i].by.name };
+    if (r.status === "rejected") return { ...who, answer: "", named: false, linked: false, others: [], sources: [], failed: r.reason instanceof Error ? r.reason.message : "The AI didn't answer." };
     const { text, sources } = r.value;
     const once = sources.filter((s, n) => /^https?:/i.test(s.url) && sources.findIndex((x) => x.url === s.url) === n).slice(0, 12);
-    return { question: questions[i], answer: text.trim().slice(0, 6000), named: says(text, name) || (Boolean(host) && text.toLowerCase().includes(host)), linked: once.some((s) => mine(s.url)), others: [], sources: once };
+    return { ...who, answer: text.trim().slice(0, 6000), named: says(text, name) || (Boolean(host) && text.toLowerCase().includes(host)), linked: once.some((s) => mine(s.url)), others: [], sources: once };
   });
   const got = answers.map((a, i) => ({ ...a, i })).filter((a) => !a.failed);
   if (!got.length) throw asked.find((r) => r.status === "rejected")?.reason ?? new Error("No answers");
@@ -61,6 +63,41 @@ export async function askAround(workspaceId: string, name: string, site: string,
     if (a && !a.failed) a.others = [...new Map(n.names.map((x) => clean(x, 60)).filter((x) => x && says(a.answer, x) && !says(x, name) && !says(name, x) && hostOf(x) !== host).map((x) => [flat(x), x])).values()].slice(0, 12);
   }
   return answers;
+}
+
+const Fixes = z.object({ fixes: z.array(z.object({
+  title: z.string().describe("What to do, under 70 characters, starting with a verb."),
+  why: z.string().describe("One sentence: which question this helps answer, or what an assistant can't tell from the page now."),
+  page: z.string().describe("The url of the page it goes on, copied exactly."),
+  place: z.string().describe("Where on that page, under 60 characters, such as: right under the main heading."),
+  text: z.string().describe("The words to paste: a heading and 30 to 90 words under it, or one or two sentences. Plain text."),
+  question: z.int().describe("The number of the question it helps with. 0 for none."),
+})) });
+
+/** Small changes to their own pages that give an assistant something to name them for. What their pages don't say is left out, so there may be few. */
+export async function geoFixes(b: Brand, o: { name: string; pages: Page[]; missed: { question: string; others: string[] }[]; had: string[]; many: number }): Promise<Omit<GeoFix, "id">[]> {
+  const d = await ask({
+    workspaceId: b.workspaceId, task: "geo", role: "checker", effort: "medium", shape: Fixes,
+    system: `You find small changes to a company's own web pages that make it easier for AI assistants to understand and name the company.\n${RULES}\n${voice(b)}`,
+    prompt: `Suggest up to ${o.many} changes, the most useful first. Each takes someone a few minutes: they paste your text into one page.
+- Work from the questions where assistants didn't name ${o.name}. If the pages show it fits a question, write the words that say so plainly: what ${o.name} is, who it is for, what it does about exactly that, what it costs or how it works.
+- Say things in full, so one paragraph can be quoted alone. Use the name instead of "it" or "we".
+- Every fact is on these pages already, perhaps on another one or said less clearly. No new numbers, customers, awards or promises, and nothing about other companies.
+- Don't repeat what the page already says in the same words. Each change is a different one. Fewer good ones beat many.
+- No promise that an assistant will name them because of it.
+<company>${o.name}</company>
+<questions_it_was_not_named_for>\n${o.missed.map((m, i) => `${i + 1}. ${m.question}${m.others.length ? ` (named instead: ${m.others.slice(0, 5).join(", ")})` : ""}`).join("\n") || "None."}\n</questions_it_was_not_named_for>
+<already_suggested>\n${o.had.map((t) => `- ${t}`).join("\n") || "Nothing yet."}\n</already_suggested>
+${asPages(o.pages)}`,
+  });
+  const all = `${o.name}\n${b.about}\n${o.pages.map((p) => `${p.url}\n${p.text}`).join("\n\n")}`, had = new Set(o.had.map(flat));
+  return d.fixes.flatMap((f) => {
+    const page = o.pages.find((p) => p.url && p.url === f.page), text = f.text.trim().slice(0, 1200), title = clean(f.title, 120), key = flat(title);
+    const others = o.missed.flatMap((m) => m.others);
+    if (!page || !title || had.has(key) || flat(text).length < 20 || flat(page.text).includes(flat(text)) || others.some((x) => says(text, x)) || addedFacts(all, { title: "", text, parts: [] }).length) return [];
+    had.add(key);
+    return [{ title, why: clean(f.why, 300), page: page.url, place: clean(f.place, 120), text, question: o.missed[f.question - 1]?.question }];
+  }).slice(0, o.many);
 }
 
 // ---------- SEO: titles and descriptions ----------
@@ -120,7 +157,7 @@ export function onlyKnownLinks(body: string, known: string[]): string {
   return body.replace(LINKED, (all, picture, label, href) => (!picture && /^https?:/i.test(href) && ok.has(same(href)) ? all : picture ? "" : label));
 }
 
-export async function writeArticle(b: Brand, o: { phrase: string; notes: string; tone?: string; pages: Page[]; /** The page as it is now, when it is being brought up to date. */ old?: { url: string; text: string; links: string[] } }): Promise<NewArticle> {
+export async function writeArticle(b: Brand, o: { phrase: string; notes: string; tone?: string; pages: Page[]; /** The rest of their site, to link to. */ site?: { url: string; title: string; description: string }[]; /** The page as it is now, when it is being brought up to date. */ old?: { url: string; text: string; links: string[]; /** What Google already shows it for. */ searches?: { name: string; position: number }[] } }): Promise<NewArticle> {
   const d = await ask({
     workspaceId: b.workspaceId, task: "article", role: "writer", effort: "medium", shape: Written,
     system: `You write articles for one person's or company's own website, in their voice, that answer what people search for.\n${RULES}\n${voice(b)}`,
@@ -131,19 +168,26 @@ export async function writeArticle(b: Brand, o: { phrase: string; notes: string;
 - Every part can be understood on its own: name things instead of "it" or "as mentioned above".
 - Facts about them come only from <notes> and <pages>. General knowledge about the subject is fine when it is well established and undisputed; don't attach numbers, studies or dates to it.
 - Say honestly where another choice is better. No sales talk; mention what they offer once or twice, where it helps the reader.
-- Link to 1 to 3 of their pages from <pages> as [words](url), where the reader would want to go on. Use no other links${o.old ? " than those and the ones already on it" : ""}, and no pictures.
+- Link to 2 to 5 of their pages from <pages> or <other_pages> as [words](url), each once, where the reader would want to go on. The words say what is there. Link only where it fits, so fewer is fine. Use no other links${o.old ? " than those and the ones already on it" : ""}, and no pictures.
 - End with "## Questions people ask" and 2 to 4 short questions as ### headings with answers of one to three sentences, only if they add something new.
 - Use the words of the search naturally. Don't repeat them for effect.
 ${o.tone ? `- Tone: ${o.tone}.\n` : ""}${o.old ? `- This page is already online. Keep what still helps the reader and the links that fit, in its order where that works. Fix what is thin, unclear or out of date, and add what the search needs and it doesn't answer yet.
 <page_now url="${o.old.url}">\n${o.old.text}\n</page_now>
 <links_on_it_now>\n${o.old.links.join("\n")}\n</links_on_it_now>
-` : ""}<search>${o.phrase}</search>
+${o.old.searches?.length ? `- Google already shows this page for the searches below. Keep what answers them. Where its place is below 4, answer that search better if it belongs on this page.
+<searches_now>
+${o.old.searches.map((s) => `${s.name} (place ${s.position})`).join("\n")}
+</searches_now>
+` : ""}` : ""}<search>${o.phrase}</search>
 <notes>\n${o.notes || "None."}\n</notes>
-${asPages(o.pages)}`,
+${o.site?.length ? `<other_pages>
+${o.site.map((p) => `${p.url} | ${p.title}${p.description ? ` | ${p.description.slice(0, 160)}` : ""}`).join("\n")}
+</other_pages>
+` : ""}${asPages(o.pages)}`,
   });
   const given = [...(o.notes.match(/https?:\/\/[^\s)>\]]+/g) ?? []), ...(o.old?.links ?? [])];
   const title = clean(d.title, 200);
-  const body = onlyKnownLinks(d.body.replace(/^\s*#\s.*\n+/, "").trim(), [...o.pages.map((p) => p.url).filter(Boolean), ...given]);
+  const body = onlyKnownLinks(d.body.replace(/^\s*#\s.*\n+/, "").trim(), [...o.pages.map((p) => p.url).filter(Boolean), ...(o.site ?? []).map((p) => p.url), ...given]);
   const known = [b.about, b.audience, b.message, o.phrase, o.notes, o.old?.text, ...o.pages.map((p) => `${p.url}\n${p.text}`)].filter(Boolean).join("\n\n").slice(0, 60_000);
   return { title, description: clean(d.description, 300), body, gaps: d.gaps.map((g) => clean(g, 300)).filter(Boolean).slice(0, 4), slug: slugOf(title), notes: await unsupported(b.workspaceId, known, `${title}\n${body}`, "article") };
 }

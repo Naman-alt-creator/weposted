@@ -36,6 +36,7 @@ const PATHS = {
   globe: "M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM3 10h14M10 3c2.200 2 3.200 4.400 3.200 7s-1 5-3.200 7c-2.200-2-3.200-4.400-3.200-7s1-5 3.200-7z",
   chart: "M3.500 16.500h13M6 13.500V10M10 13.500V5M14 13.500V8",
   radar: "M10 3a7 7 0 1 0 7 7M10 6.500a3.500 3.500 0 1 0 3.500 3.500M10 10l5-5",
+  answer: "M3.500 4.500h13v9h-7L6 16.500v-3H3.500zM6.800 7.800h6.400M6.800 10.500h4",
   code: "M7 6l-4 4 4 4M13 6l4 4-4 4",
   pen: "M12.800 4.200l3 3-8.600 8.600-3.700.7.700-3.700zM11 6l3 3",
   shield: "M10 3l6 2v4.500c0 3.500-2.500 6-6 7.500-3.500-1.500-6-4-6-7.500V5zM7.500 10l1.800 1.800 3.200-3.400",
@@ -54,10 +55,10 @@ export const Mark = () => (
 );
 
 /** The SEO, GEO and Writer agents: tiles in a colour of their own, like the channels' agents. */
-export const AgentTile = ({ id, size }: { id: "seo" | "geo" | "writer"; size?: "s" | "l" }) => <span className={`glyph${size ? ` ${size}` : ""}`} aria-hidden><img src={`/agents/${id}.svg`} width="16" height="16" alt="" /></span>;
+export const AgentTile = ({ id, size }: { id: "seo" | "aeo" | "geo" | "writer" | "code"; size?: "s" | "l" }) => <span className={`glyph${size ? ` ${size}` : ""}`} aria-hidden><img src={`/agents/${id}.svg`} width="16" height="16" alt="" /></span>;
 
 /** Platforms with an icon in public/platforms. */
-export const PLATFORM_ICONS = new Set(["beehiiv", "bluesky", "devto", "discord", "dribbble", "facebook", "farcaster", "ghost", "github", "googlebusiness", "hashnode", "instagram", "kick", "lemmy", "linkedin", "linkedinpages", "listmonk", "mastodon", "medium", "mewe", "nostr", "pinterest", "producthunt", "reddit", "skool", "slack", "substack", "telegram", "threads", "tiktok", "tumblr", "twitch", "vk", "webhook", "whop", "wordpress", "x", "youtube"]);
+export const PLATFORM_ICONS = new Set(["beehiiv", "bluesky", "devto", "discord", "dribbble", "facebook", "farcaster", "ghost", "github", "googlebusiness", "hashnode", "hubspot", "instagram", "kick", "lemmy", "linkedin", "linkedinpages", "listmonk", "mastodon", "medium", "mewe", "nostr", "pinterest", "producthunt", "reddit", "skool", "slack", "substack", "telegram", "threads", "tiktok", "tumblr", "twitch", "vk", "webflow", "webhook", "whop", "wix", "wordpress", "x", "youtube"]);
 /** A platform's icon: a tile in its own colour. Platforms without one show their first letter. */
 export const Glyph = ({ id, name, bare, size }: { id: string; name: string; bare?: boolean; size?: "s" | "l" }) => (
   <span className={`glyph${bare ? " bare" : ""}${size ? ` ${size}` : ""}`} aria-hidden>

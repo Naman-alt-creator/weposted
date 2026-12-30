@@ -37,7 +37,7 @@ const voiceFields = {
 export async function getWorkspace(id: string) {
   const db = await getDb();
   const [w] = await db.select().from(schema.workspaces).where(eq(schema.workspaces.id, id));
-  if (!w) throw new AppError("not_found", "Workspace not found.");
+  if (!w) throw new AppError("not_found", "WePosted can\'t find that brand. It may have been deleted.");
   return w;
 }
 
@@ -198,7 +198,7 @@ export const workspaceOps = [
     async run(ctx, i) {
       const k = schema.apiKeys;
       const rows = await (await getDb()).update(k).set({ revokedAt: new Date() }).where(and(eq(k.id, i.id), eq(k.workspaceId, ctx.workspaceId), isNull(k.revokedAt))).returning();
-      if (!rows.length) throw new AppError("not_found", "Key not found.");
+      if (!rows.length) throw new AppError("not_found", "WePosted can\'t find that key. It may have been deleted.");
       return { revoked: true };
     },
   }),

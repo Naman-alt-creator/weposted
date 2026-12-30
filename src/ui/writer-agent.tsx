@@ -2,7 +2,7 @@
 // The pages of the Writer agent: what to write next, and one article.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { checkArticle, sections } from "@/core/article";
 import type { ArticleTopic } from "@/db/schema";
 import { api, messageOf } from "./api";
@@ -10,25 +10,26 @@ import { Blocks, parse } from "./blog/markdown";
 import { SAVE_TEXT, useAutosave } from "./editor/autosave";
 import { MakePicture } from "./editor/picture";
 import { ConfirmButton, CopyButton, useAction, useToast } from "./feedback";
-import { date, plural } from "./format";
+import { date, plural, when } from "./format";
 import { EveryPick } from "./every";
 import { Head } from "./head";
 import { AgentTile, Glyph, Icon } from "./icons";
 import { Result } from "./search-agents";
-import type { ArticleFull, ArticleRow, Every, Media } from "./types";
+import type { ArticleFull, ArticlePlace, ArticleRow, Every, Media } from "./types";
 
 const TONES = [["", "Your own voice"], ["authoritative", "Authoritative"], ["conversational", "Conversational"], ["direct", "Direct"]] as const;
 const Mark = () => <AgentTile id="writer" />;
 
-export function WriterPage({ articles, topics: first, start, old: page, every, timezone, on }: { articles: ArticleRow[]; topics: ArticleTopic[]; start: string; /** A page of theirs to start from. */ old: string | null; every: Every; timezone: string; /** An AI is set up on this server. */ on: boolean }) {
+export function WriterPage({ articles, topics: first, start, old: page, every, timezone, on, draws }: { articles: ArticleRow[]; topics: ArticleTopic[]; start: string; /** A page of theirs to start from. */ old: string | null; every: Every; timezone: string; /** An AI is set up on this server. */ on: boolean; /** It can make pictures. */ draws: boolean }) {
   const [phrase, setPhrase] = useState(start);
   const [notes, setNotes] = useState("");
   const [topics, setTopics] = useState(first);
   const [old, setOld] = useState(page); // the page to bring up to date
   const [tone, setTone] = useState("");
+  const [picture, setPicture] = useState(true);
   const { busy, run } = useAction();
   const router = useRouter();
-  const write = (about: string) => run(`write:${about}`, async () => { const { id } = await api<{ id: string }>("POST", old === null ? "/articles" : "/articles/refresh", { phrase: about, notes, ...(old === null ? {} : { url: old }), ...(tone ? { tone } : {}) }); router.push(`/agents/writer/${id}`); });
+  const write = (about: string) => run(`write:${about}`, async () => { const { id } = await api<{ id: string }>("POST", old === null ? "/articles" : "/articles/refresh", { phrase: about, notes, ...(old === null ? { picture } : { url: old }), ...(tone ? { tone } : {}) }); router.push(`/agents/writer/${id}`); });
   const writing = busy?.startsWith("write:");
   return (
     <>
@@ -37,10 +38,11 @@ export function WriterPage({ articles, topics: first, start, old: page, every, t
         <form className="section narrow" onSubmit={(e) => { e.preventDefault(); write(phrase.trim()); }}>
           <div className="seg" role="group" aria-label="What to write"><button type="button" aria-pressed={old === null} onClick={() => setOld(null)}>A new article</button><button type="button" aria-pressed={old !== null} onClick={() => setOld(old ?? "")}>Update a page</button></div>
           {old !== null && <div className="field"><label htmlFor="old">The page on your site</label><input id="old" required inputMode="url" autoCapitalize="off" spellCheck={false} maxLength={500} placeholder="yourcompany.com/blog/payroll" value={old} onChange={(e) => setOld(e.target.value)} /><span className="help">It keeps what still helps and fixes the rest. Your page only changes when you put the new text there.</span></div>}
-          <div className="field"><label htmlFor="phrase">Which search should it answer?</label><input id="phrase" required minLength={3} maxLength={200} placeholder="how to run payroll for a small bakery" value={phrase} onChange={(e) => setPhrase(e.target.value)} /></div>
+          <div className="field"><label htmlFor="phrase">Which search should it answer?{old !== null && <> <span className="meta">Optional</span></>}</label><input id="phrase" required={old === null} minLength={3} maxLength={200} placeholder="how to run payroll for a small bakery" value={phrase} onChange={(e) => setPhrase(e.target.value)} />{old !== null && <span className="help">Left empty, it takes the search people already find that page with. That needs Google Search Console, connected on the SEO agent&apos;s page.</span>}</div>
           <div className="field"><label htmlFor="notes">{old === null ? "What do you know about it?" : "What has changed since?"} <span className="meta">Optional</span></label><textarea id="notes" rows={4} maxLength={20_000} placeholder="Facts, examples, prices, links" value={notes} onChange={(e) => setNotes(e.target.value)} /><span className="help">It writes from your website and these notes, and points out what they don't back up. The more you add, the better it gets.</span></div>
           <div className="field"><label htmlFor="tone">Tone</label><select id="tone" value={tone} onChange={(e) => setTone(e.target.value)}>{TONES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></div>
-          <div className="actions"><button className="btn primary" disabled={!!busy || !on || phrase.trim().length < 3 || old === ""}>{writing ? "Writing… up to two minutes" : old === null ? "Write the article" : "Write the new version"}</button></div>
+          {old === null && draws && <label className="check"><input type="checkbox" checked={picture} onChange={(e) => setPicture(e.target.checked)} /><span>Make a picture for the top too</span></label>}
+          <div className="actions"><button className="btn primary" disabled={!!busy || !on || (old === null ? phrase.trim().length < 3 : !old.trim())}>{writing ? "Writing… up to three minutes" : old === null ? "Write the article" : "Write the new version"}</button></div>
           {!on && <p className="meta">Writing isn&apos;t switched on yet. It starts when an OpenAI or Claude API key is added on the server.</p>}
         </form>
         <section className="section">
@@ -64,7 +66,7 @@ export function WriterPage({ articles, topics: first, start, old: page, every, t
 
 type Change = Partial<Pick<ArticleFull, "title" | "slug" | "description" | "body" | "url" | "phrase">>;
 
-export function ArticlePage({ article: a, site }: { article: ArticleFull; site: string }) {
+export function ArticlePage({ article: a, site, timezone }: { article: ArticleFull; site: string; timezone: string }) {
   const [v, setV] = useState({ title: a.title, slug: a.slug, description: a.description, body: a.body, url: a.url, phrase: a.phrase });
   const [reading, setReading] = useState(true);
   const [picture, setPicture] = useState(a.picture);
@@ -75,9 +77,8 @@ export function ArticlePage({ article: a, site }: { article: ArticleFull; site: 
   const set = (patch: Change) => { setV({ ...v, ...patch }); save.change(patch); };
   const checks = checkArticle(v);
   const claims = a.notes.filter((n) => n.code !== "new_link");
-  const host = site.replace(/^https?:\/\//i, "").replace(/\/.*$/, "") || "yoursite.com";
+  const host = site.replace(/^https?:\/\//i, "").replace(/\/.*$/, "") || "yourcompany.com";
   const html = () => run("html", async () => { await save.flush(); const { html } = await api<ArticleFull>("GET", `/articles/${a.id}`); await navigator.clipboard.writeText(html).then(() => toast("Copied."), () => toast("Your browser didn't allow copying.", true)); });
-  const blog = (accountId: string) => run(accountId, async () => { await save.flush(); const { postId, versionId } = await api<{ postId: string; versionId: string }>("POST", `/articles/${a.id}/publish`, { accountId }); router.push(`/compose/${postId}?version=${versionId}`); });
   const share = () => run("share", async () => { await save.flush(); const { postId } = await api<{ postId: string }>("POST", `/articles/${a.id}/share`); router.push(`/compose/${postId}`); });
   return (
     <>
@@ -92,11 +93,12 @@ export function ArticlePage({ article: a, site }: { article: ArticleFull; site: 
           <div className="field"><label htmlFor="a-desc">Description for search results</label><textarea id="a-desc" rows={2} maxLength={500} value={v.description} onChange={(e) => set({ description: e.target.value })} /></div>
           <div className="between"><div className="seg" role="group" aria-label="Show"><button type="button" aria-pressed={reading} onClick={() => setReading(true)}>Read</button><button type="button" aria-pressed={!reading} onClick={() => setReading(false)}>Edit</button></div>
             <div className="actions"><CopyButton text={v.body}>Copy Markdown</CopyButton><button type="button" className="btn small" disabled={!!busy} onClick={html}>Copy HTML</button></div></div>
-          {reading ? <article className="card article">{picture && <img src={picture.url} alt={picture.alt} />}<h1>{v.title}</h1><Blocks blocks={parse(v.body)} /></article> : <textarea className="article-text" aria-label="The article, in Markdown" maxLength={100_000} value={v.body} onChange={(e) => set({ body: e.target.value })} />}
+          {reading ? <article className="card article">{picture && <img src={picture.url} alt={picture.alt} />}<h2 className="big">{v.title}</h2><Blocks blocks={parse(v.body)} /></article> : <textarea className="article-text" aria-label="The article, in Markdown" maxLength={100_000} value={v.body} onChange={(e) => set({ body: e.target.value })} />}
           {v.body.trim() && <Parts id={a.id} body={v.body} before={save.flush} onBody={(body, undo) => { setV((now) => ({ ...now, body })); if (undo) save.change({ body }); }} />}
         </div>
         <aside className="stack">
           <section className="section"><h2>In search results</h2><div className="card"><Result url={`${host}/${v.slug}`} title={v.title} description={v.description} /></div></section>
+          <Publish a={a} url={v.url} claims={claims.length} timezone={timezone} before={save.flush} />
           <Picture id={a.id} picture={picture} title={v.title} onPicture={setPicture} />
           {claims.length > 0 && <section className="section"><h2>Check before you publish</h2><ul className="right warn-list">{claims.map((n) => <li key={n.message}><i className="dot" aria-hidden />{n.message}</li>)}</ul></section>}
           {a.gaps.length > 0 && <section className="section"><h2>Only you can add</h2><ul className="right">{a.gaps.map((g) => <li key={g}><Icon name="plus" size={16} />{g}</li>)}</ul></section>}
@@ -106,11 +108,49 @@ export function ArticlePage({ article: a, site }: { article: ArticleFull; site: 
             <div className="field"><label htmlFor="a-slug">Page address</label><input id="a-slug" maxLength={100} spellCheck={false} value={v.slug} onChange={(e) => set({ slug: e.target.value })} /></div>
             <div className="field"><label htmlFor="a-url">Where you published it</label><input id="a-url" type="url" maxLength={500} placeholder="https://" value={v.url} onChange={(e) => { setV({ ...v, url: e.target.value }); if (!e.target.value || (e.target.validity.valid && /^https?:\/\/\S+\.\S/.test(e.target.value))) save.change({ url: e.target.value }); }} /><span className="help">{v.url ? "Posts about it will link here." : "Add its address so posts can link to it."}</span></div>
           </section>
-          <section className="section"><h2>Publish it</h2>{a.blogs.length > 0 ? <div className="actions">{a.blogs.map((b) => <button key={b.accountId} type="button" className="btn small" disabled={!!busy} title={b.handle} onClick={() => blog(b.accountId)}><Glyph id={b.platform} name={b.name} size="s" />{busy === b.accountId ? "Opening…" : b.name}</button>)}</div> : <p className="muted">Copy it to your own site, or <Link className="link" href="/channels">connect a blog</Link> such as WordPress or Ghost.</p>}{a.blogs.length > 0 && <p className="meta">You see it once more before it goes out.</p>}</section>
           {a.sources.length > 0 && <section className="section"><h2>Written from</h2><ul className="where">{a.sources.map((s) => <li key={s}><a className="clip" href={s} target="_blank" rel="noreferrer">{s.replace(/^https?:\/\/(www\.)?/i, "")}</a></li>)}</ul></section>}
         </aside>
       </div>
     </>
+  );
+}
+
+const STATE: Record<string, string> = { scheduled: "Goes out", publishing: "Going out now", published: "Published", needs_action: "Waiting for you", failed: "It didn't go out" };
+/** Put it on a connected blog, now or later, or propose it to the repository their site is made from. */
+function Publish({ a, url, claims, timezone, before }: { a: ArticleFull; url: string; claims: number; timezone: string; before: () => Promise<unknown> }) {
+  const open = a.blogs.filter((b) => !b.status || b.status === "draft" || b.status === "failed"), out = a.blogs.filter((b) => b.status && b.status !== "draft");
+  const [picked, setPicked] = useState(open[0]?.accountId ?? "");
+  const [later, setLater] = useState(false);
+  const [at, setAt] = useState("");
+  const { busy, run } = useAction();
+  const toast = useToast();
+  const router = useRouter();
+  const going = out.some((b) => b.status === "publishing");
+  useEffect(() => { if (!going) return; const t = setInterval(() => router.refresh(), 4000); return () => clearInterval(t); }, [going, router]);
+  const to: ArticlePlace | undefined = open.find((b) => b.accountId === picked) ?? open[0];
+  const ready = async () => { await before(); return api<{ postId: string; versionId: string }>("POST", `/articles/${a.id}/publish`, { accountId: to!.accountId }); };
+  const go = async () => {
+    const { postId, versionId } = await ready();
+    const { failed } = await api<{ failed: { reason: string }[] }>("POST", `/posts/${postId}/schedule`, { versionIds: [versionId], mode: later ? "at" : "now", ...(later ? { at } : {}) });
+    if (failed.length) throw new Error(failed[0].reason);
+    toast(later ? "It goes out at that time." : "It's on its way."); router.refresh();
+  };
+  const check = claims ? ` There ${claims === 1 ? "is one thing" : `are ${claims} things`} to check first, further down this page.` : "";
+  const online = !!url && !out.some((b) => b.status === "published"); // an update of a page, or put there by hand
+  return (
+    <section className="section"><h2>Publish it</h2>
+      {out.length > 0 && <ul className="where">{out.map((b) => <li key={b.accountId}><span className="actions"><Glyph id={b.platform} name={b.name} size="s" /><span>{STATE[b.status!] ?? b.status}{b.at && b.status !== "failed" ? `, ${when(b.at, timezone)}` : ""}</span>{b.url ? <a className="link" href={b.url} target="_blank" rel="noreferrer">Open it</a> : b.status !== "publishing" && a.postId && <Link className="link" href={`/compose/${a.postId}`}>{b.status === "scheduled" ? "Change" : "Look at it"}</Link>}</span>{b.error && <span className="meta">{b.error}</span>}</li>)}</ul>}
+      {online ? <p className="muted">This page is already online. Put the new text there{a.repo ? ", or propose it on GitHub" : ""}: publishing it to a blog would make a second page.</p> : to && <>
+        {open.length > 1 && <select aria-label="Where" value={to.accountId} onChange={(e) => setPicked(e.target.value)}>{open.map((b) => <option key={b.accountId} value={b.accountId}>{b.name}, {b.handle}</option>)}</select>}
+        {open.length === 1 && <p className="actions"><Glyph id={to.platform} name={to.name} size="s" />{to.name}<span className="meta clip">{to.handle}</span></p>}
+        <div className="seg" role="group" aria-label="When"><button type="button" aria-pressed={!later} onClick={() => setLater(false)}>Now</button><button type="button" aria-pressed={later} onClick={() => setLater(true)}>Pick a time</button></div>
+        {later && <div className="field"><input type="datetime-local" aria-label={`Date and time in ${timezone.replaceAll("_", " ")}`} value={at} onChange={(e) => setAt(e.target.value)} /><span className="help">Time in {timezone.replaceAll("_", " ")}.</span></div>}
+        <div className="actions"><ConfirmButton className="btn primary small" disabled={!!busy || (later && !at)} title={later ? `Publish to ${to.name} at that time?` : `Publish to ${to.name} now?`} body={`It goes to ${to.handle}, where everyone can read it.${check}`} confirm={later ? "Set the time" : "Publish"} action={go}>{later ? "Set the time" : "Publish"}</ConfirmButton>
+          <button type="button" className="btn ghost small" disabled={!!busy} onClick={() => run("look", async () => { const { postId, versionId } = await ready(); router.push(`/compose/${postId}?version=${versionId}`); })}>{busy === "look" ? "Opening…" : "See it there first"}</button></div>
+      </>}
+      {a.repo && (!url || online) && <div className="actions"><ConfirmButton disabled={!!busy} title="Open a pull request?" body={`It adds the text to ${a.repo.name}, written like your other Markdown articles. Your site changes when you merge it.${a.repo.public ? " That repository is public, so everyone can see the pull request." : ""}${check}`} confirm="Open pull request" action={async () => { await before(); await api("POST", `/articles/${a.id}/pull`); toast("The pull request is open."); router.refresh(); }}>Propose it on GitHub</ConfirmButton>{a.pull && <a className="link" href={a.pull} target="_blank" rel="noreferrer">See the pull request</a>}</div>}
+      {!a.blogs.length && !a.repo && !online && <p className="muted">Copy it to your own site, or <Link className="link" href="/channels">connect a blog</Link> such as WordPress, Webflow or Ghost. If your articles are Markdown files on GitHub, <Link className="link" href="/agents/code">connect the repository</Link>.</p>}
+    </section>
   );
 }
 

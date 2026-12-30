@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { AppError, PlatformError } from "@/core/errors";
 import { normalizeUrl } from "@/core/safe-fetch";
-import { ARTICLE_BRIEF, ARTICLE_MEDIA, figure, splitTags, toHtml, uploadAll } from "./blog";
+import { ARTICLE_BRIEF, ARTICLE_MEDIA, figure, PAGE_SETTINGS, splitTags, toHtml, uploadAll } from "./blog";
 import { call, fileOf, published } from "./http";
 import { countChars } from "./text";
 import type { Platform, PublishContext, PublishMedia } from "./types";
@@ -72,6 +72,8 @@ Personal and considered, closer to a letter than to documentation. If tags help,
       return { profile: { externalId: site.replace(/^https?:\/\//, ""), handle: shown, name: about.site!.title || shown, avatar: about.site!.icon ?? undefined, meta: { site } }, secret: key };
     },
   },
+  settings: PAGE_SETTINGS,
+  askEachTime: ["slug", "description"],
   async publish(c) {
     const { text, tags } = splitTags(c.content.text, 5);
     const [cover, ...rest] = await uploadAll(c, (m) => upload(c, m));
@@ -81,6 +83,7 @@ Personal and considered, closer to a letter than to documentation. If tags help,
         json: {
           posts: [{
             title: c.content.title, html: [toHtml(text), ...rest.map((url, i) => figure(url, c.media[i + 1].alt))].join("\n"), status: "published",
+            ...(c.settings.slug ? { slug: c.settings.slug } : {}), ...(c.settings.description ? { custom_excerpt: String(c.settings.description).slice(0, 300), meta_description: c.settings.description } : {}),
             ...(tags.length ? { tags } : {}), ...(cover ? { feature_image: cover, feature_image_alt: c.media[0].alt.slice(0, 190) || null } : {}),
           }],
         },

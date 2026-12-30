@@ -15,7 +15,7 @@ The most valuable first. Fixes, new formats and trials with real accounts go to 
 5. Facebook Pages
 6. Reddit
 
-Articles from the Writer agent can also go to WordPress, Ghost, Dev.to and Hashnode.
+Articles from the Writer agent can also go to WordPress, Webflow, Wix, HubSpot, Ghost, Dev.to and Hashnode. If they are Markdown files in a GitHub repository, connect it as described in [Coding agent](CODING_AGENT.md) and WePosted proposes each one in a pull request.
 
 The rest of this page covers everything there is code for. The others are finished and tested, but the app doesn't offer them. An account connected earlier keeps working. To offer one on your own server, move it from `RESTING` to `PLATFORMS`.
 
@@ -32,6 +32,9 @@ Nothing to set up on the server.
 | Hashnode | Access token | Publishing from other apps needs the blog's Pro plan | Test servers |
 | Ghost | API URL and Admin API key | Posts go on the site and are not emailed | Test servers |
 | WordPress | Site address, username, application password | The site must use https | Test servers |
+| Webflow | Site token, and the collection when its name isn't obvious | Fills in the name, address, text, summary and picture. Other required fields must be made optional first | Test servers |
+| Wix | Site ID and API key | Posts as the author of the newest post, so there must be one. Pictures aren't sent | Test servers |
+| HubSpot | Access token with the `content` scope | Asks which blog or author when there are several | Test servers |
 | Beehiiv | API key | Needs a paid plan with the posts API. Goes on the web only, unless the person chooses email for that post | Test servers |
 | Lemmy, any server | Username and password, used once and not kept | The person chooses a community for each post | Test servers |
 | Discord | Webhook URL | Can't ping anyone | Test servers |

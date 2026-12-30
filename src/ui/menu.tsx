@@ -6,7 +6,7 @@ export function Menu({ label, children, className = "btn", name, align, up, abov
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const close = () => setOpen(false);
+  const close = () => { if (ref.current?.contains(document.activeElement)) button.current?.focus(); setOpen(false); }; // the choice disappears, so the keyboard goes back to the button
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
@@ -16,7 +16,7 @@ export function Menu({ label, children, className = "btn", name, align, up, abov
     return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", key); };
   }, [open]);
   return (
-    <div className="pop-wrap" ref={ref}>
+    <div className="pop-wrap" ref={ref} onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <button ref={button} type="button" className={className} aria-expanded={open} aria-label={name} title={title} disabled={disabled} onClick={() => setOpen(!open)}>{label}</button>
       {open && <div className={`pop${align ? ` ${align}` : ""}${up ? " up" : ""}${above ? " above" : ""}`} onClick={(e) => { if (!stay && (e.target as Element).closest(".opt, a")) close(); }}>{typeof children === "function" ? children(close) : children}</div>}
     </div>

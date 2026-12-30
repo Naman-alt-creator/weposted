@@ -79,10 +79,10 @@ export function VersionPane({ v, original, platform, accounts, timezone, rewriti
         {rewriting && <p role="status">Writing a new version…</p>}
         {v.status === "publishing" && <p role="status">Publishing now…</p>}
         {v.status === "published" && <p>Published {when(v.publishedAt!, timezone)}. {v.url && <a className="link" href={v.url} target="_blank" rel="noreferrer">See it on {platform.name}</a>}</p>}
-        {needsPerson(v.status) && v.error?.code !== "uncertain" && v.status === "failed" && <div className="banner failed"><p role="alert">{v.error?.message}</p><div><button className="btn small" disabled={!!busy} onClick={() => act("retry", "retry")}>{busy === "retry" ? "Trying…" : "Publish again"}</button></div></div>}
+        {needsPerson(v.status) && v.error?.code !== "uncertain" && v.status === "failed" && <div className="banner failed"><p role="alert">{v.error?.message}</p><div><button className="btn small" disabled={!!busy} onClick={() => act("retry", "retry")}>{busy === "retry" ? "Trying…" : "Try again"}</button></div></div>}
         {v.status === "failed" && v.error?.code === "uncertain" && (
           <div className="banner failed"><p role="alert">{v.error.message}</p><p className="muted">Look at {platform.name} first, so it doesn&apos;t go out twice.</p>
-            <div className="actions"><button className="btn small" disabled={!!busy} onClick={() => act("live", "published")}>It&apos;s there</button><button className="btn small" disabled={!!busy} onClick={() => act("again", "retry", { notLive: true })}>It isn&apos;t there, publish again</button></div></div>
+            <div className="actions"><button className="btn small" disabled={!!busy} onClick={() => act("live", "published")}>It&apos;s there</button><button className="btn small" disabled={!!busy} onClick={() => act("again", "retry", { notLive: true })}>It isn&apos;t there, try again</button></div></div>
         )}
         {v.status === "needs_action" && (
           <div className="note"><p>{platform.name} doesn&apos;t let apps publish. Copy the finished post, publish it there, then come back.</p>

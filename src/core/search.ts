@@ -1,10 +1,10 @@
 // What the SEO, GEO and Writer agents keep, and the pages they work from.
 import { and, desc, eq, notInArray } from "drizzle-orm";
-import { articleTopics, askAround, buyerQuestions, onlyKnownLinks, pitch, rewriteHeads, says, writeArticle } from "@/ai/search";
-import { aiMode, aiName } from "@/ai/ask";
+import { articleTopics, askAround, buyerQuestions, geoFixes, onlyKnownLinks, pitch, rewriteHeads, says, writeArticle } from "@/ai/search";
+import { aiMode, aiName, askers } from "@/ai/ask";
 import { eachLimited } from "@/ai/writer";
 import { getDb, schema } from "@/db";
-import type { AutoAgent, GeoResult, Rival, SeoResult } from "@/db/schema";
+import type { AeoResult, AutoAgent, GeoFix, GeoResult, Rival, SeoResult } from "@/db/schema";
 import { hostOf } from "./links";
 import { everyOf, ran } from "./auto";
 import { canDraw, draw, type PictureShape } from "@/ai/ask";
@@ -20,7 +20,7 @@ import { areasOf, cleanOf, scoreOf } from "./site-score";
 import { findNew } from "./reddit";
 import { research } from "./source";
 import { getBrand } from "./versions";
-import { googleOf, refreshGoogle } from "./google";
+import { googleOf, refreshGoogle, searchesOf } from "./google";
 import { keep, setupOf } from "./search-setup";
 
 const { searchChecks: checks, articles } = schema;
@@ -32,10 +32,11 @@ export const MAX_QUESTIONS = 25, MAX_RIVALS = 3;
 export const trackedBy = async (workspaceId: string) => (await accessOf(workspaceId)).plan?.tracked ?? 5;
 
 type Row<T> = { id: string; result: T; createdAt: Date };
-async function history<T>(workspaceId: string, kind: "seo" | "geo") {
+type Kind = "seo" | "aeo" | "geo";
+export async function history<T>(workspaceId: string, kind: Kind) {
   return (await (await getDb()).select({ id: checks.id, result: checks.result, createdAt: checks.createdAt }).from(checks).where(and(eq(checks.workspaceId, workspaceId), eq(checks.kind, kind))).orderBy(desc(checks.createdAt), desc(checks.id)).limit(KEEP)) as Row<T>[];
 }
-async function add(workspaceId: string, kind: "seo" | "geo", result: SeoResult | GeoResult) {
+export async function add(workspaceId: string, kind: Kind, result: SeoResult | AeoResult | GeoResult) {
   const db = await getDb();
   await db.insert(checks).values({ workspaceId, kind, result });
   const last = await history(workspaceId, kind);
@@ -128,15 +129,33 @@ export function placesOf(site: string, answers: Answers): { url: string; title: 
   return [...n.values()].sort((a, b) => b.answers - a.answers).slice(0, 8);
 }
 
-const geoCount = (r: GeoResult) => { const ok = r.answers.filter((a) => !a.failed); return { named: ok.filter((a) => a.named).length, linked: ok.filter((a) => a.linked).length, asked: ok.length }; };
+type Tally = { named: number; linked: number; asked: number; /** Out of 100: the share of answers that name you. */ score: number };
+const tally = (list: Answers): Tally => { const ok = list.filter((a) => !a.failed), named = ok.filter((a) => a.named).length; return { named, linked: ok.filter((a) => a.linked).length, asked: ok.length, score: ok.length ? Math.round((named / ok.length) * 100) : 0 }; };
+/** The same for each assistant that answered. */
+function eachOf(r: GeoResult) {
+  const who = (a: Answers[number]) => a.assistant ?? r.assistant;
+  return [...new Set(r.answers.map(who))].map((name) => ({ name, ...tally(r.answers.filter((a) => who(a) === name)) })).filter((x) => x.asked);
+}
+const geoCount = (r: GeoResult) => ({ ...tally(r.answers), by: eachOf(r) });
+/** How many changes one check suggests at most, and how many a day it asks for. */
+const FIXES = 14, A_DAY = 2;
+const isToday = (at?: string) => at?.slice(0, 10) === new Date().toISOString().slice(0, 10);
+export function fixesOf(all: GeoFix[] = []) {
+  const open = all.filter((f) => !f.state), done = all.filter((f) => f.state === "done"), today = Math.max(0, A_DAY - done.filter((f) => isToday(f.at)).length);
+  return { today: open.slice(0, today), more: open.slice(today), done: done.length };
+}
 export async function geoOf(workspaceId: string) {
   const [{ link, name, questions, auto }, rows, tracked] = await Promise.all([setupOf(workspaceId), history<GeoResult>(workspaceId, "geo"), trackedBy(workspaceId)]);
-  const [last] = rows;
+  const [last, ...before] = rows;
+  const now = last && geoCount(last.result), old = before.map((r) => ({ ...geoCount(r.result), checkedAt: r.createdAt })).filter((r) => r.asked);
+  // Only the same assistants can be compared.
+  const same = old.find((o) => now && o.by.map((b) => b.name).sort().join() === now.by.map((b) => b.name).sort().join());
   const answers = last?.result.answers.filter((a) => !a.failed) ?? [];
   return {
     every: everyOf(auto, "geo"), tracked, share: shareOf(name, answers), places: placesOf(last?.result.link ?? link, answers),
     link, name, questions, assistant: aiName(), // empty when this server has no AI to ask
-    check: last ? { ...last.result, ...geoCount(last.result), checkedAt: last.createdAt } : null,
+    asks: askers().map((x) => x.name), fixes: fixesOf(last?.result.fixes),
+    check: last ? { ...last.result, ...now!, checkedAt: last.createdAt, before: same ? { score: same.score, checkedAt: same.checkedAt } : null, by: now!.by.map((b) => ({ ...b, before: old.flatMap((o) => o.by.filter((x) => x.name === b.name).map((x) => x.score))[0] ?? null })) } : null,
     history: rows.map((r) => ({ ...geoCount(r.result), checkedAt: r.createdAt })).filter((r) => r.asked),
   };
 }
@@ -178,11 +197,34 @@ export async function runGeo(workspaceId: string, i: { link?: string; name?: str
       link ? readable(link).catch((e) => { if (!asking) throw e; return null; }) : null,
       asking ? askAround(workspaceId, name, link, questions) : [],
     ]);
-    const good = answers.filter((a) => !a.failed).length;
-    if (giveBack && good < answers.length) { await giveBack(); if (good) await takeExtra(workspaceId, "question", good).catch(() => {}); } // questions that failed cost nothing
-    await add(workspaceId, "geo", { link: site?.link ?? link, name, readers: site?.readers ?? null, words: site?.words ?? null, assistant: aiName(), answers });
+    const good = new Set(answers.filter((a) => !a.failed).map((a) => a.question)).size;
+    if (giveBack && good < questions.length) { await giveBack(); if (good) await takeExtra(workspaceId, "question", good).catch(() => {}); } // questions that failed cost nothing
+    await add(workspaceId, "geo", { link: site?.link ?? link, name, readers: site?.readers ?? null, words: site?.words ?? null, assistant: aiName(), answers, fixes: await findFixes(workspaceId, link, site?.readers ?? null, answers) });
     await ran(workspaceId, "geo");
   } catch (e) { await giveBack?.(); throw e; }
+  return geoOf(workspaceId);
+}
+
+/** What to change on their own pages after a check. Without it the answers can still be read, so a failure only leaves it empty. */
+async function findFixes(workspaceId: string, link: string, readers: GeoResult["readers"], answers: Answers): Promise<GeoFix[]> {
+  const shut = readers?.filter((r) => !r.allowed && r.id !== "Googlebot") ?? [];
+  const list: Omit<GeoFix, "id">[] = shut.length ? [{ title: `Let ${shut.length === 1 ? shut[0].name : `${shut.length} AI crawlers`} read your site`, why: "Your robots.txt keeps them out, so their assistants can't quote your pages.", page: new URL("/robots.txt", siteOf(link)).toString(), place: "Above the rules for everyone", text: shut.map((r) => `User-agent: ${r.id}\nAllow: /`).join("\n\n") }] : [];
+  const ok = answers.filter((a) => !a.failed);
+  if (ok.length && link) try {
+    const [m, [last]] = await Promise.all([material(workspaceId), history<GeoResult>(workspaceId, "geo")]);
+    // A question everyone named them for needs nothing.
+    const missed = [...new Set(ok.filter((a) => !a.named).map((a) => a.question))].map((question) => ({ question, others: [...new Set(ok.filter((a) => a.question === question).flatMap((a) => a.others))] }));
+    const had = last?.result.fixes?.filter((f) => f.state).map((f) => f.title) ?? [];
+    if (m.pages.some((p) => p.url)) list.push(...(await geoFixes(m.brand, { name: m.name, pages: m.pages, missed, had, many: FIXES - list.length })));
+  } catch (e) { if (!(e instanceof AppError)) console.error("[geo] fixes", e); }
+  return list.map((f) => ({ id: crypto.randomUUID().slice(0, 8), ...f }));
+}
+/** Say that a change is made, isn't wanted, or is open again. */
+export async function markFix(workspaceId: string, id: string, state: "done" | "skipped" | "open") {
+  const [last] = await history<GeoResult>(workspaceId, "geo");
+  if (!last?.result.fixes?.some((f) => f.id === id)) throw new AppError("not_found", "That change isn't among the last check's any more.");
+  const fixes = last.result.fixes.map(({ state: was, at, ...f }): GeoFix => (f.id !== id ? { ...f, ...(was ? { state: was, at } : {}) } : state === "open" ? f : { ...f, state, at: new Date().toISOString() }));
+  await (await getDb()).update(checks).set({ result: { ...last.result, fixes } }).where(eq(checks.id, last.id));
   return geoOf(workspaceId);
 }
 
@@ -212,6 +254,22 @@ export async function llmsFor(workspaceId: string): Promise<string> {
 }
 
 // ---------- Writer ----------
+/** Every page of theirs the last SEO check read that people can find, so articles can link to it. */
+async function sitePages(workspaceId: string, link: string, but: string[] = []) {
+  const [last] = await history<SeoResult>(workspaceId, "seo");
+  if (!last || hostOf(last.result.link) !== hostOf(link)) return [];
+  const no = new Set([...but, ...last.result.issues.filter((i) => ["noindex", "broken"].includes(i.id)).flatMap((i) => i.pages.map((p) => p.url))]);
+  return last.result.pages.filter((p) => p.title && !no.has(p.url)).slice(0, 50);
+}
+/** The picture at the top, made with the article. Without one the article is still good, so a failure is only written down. */
+async function withPicture(row: typeof articles.$inferSelect) {
+  if (!canDraw()) return row;
+  try {
+    const file = await drawFor(row.workspaceId, { about: "", text: `${row.title}\n\n${row.body}`, shape: "wide" });
+    const [saved] = await (await getDb()).update(articles).set({ mediaId: file.id }).where(eq(articles.id, row.id)).returning();
+    return saved ?? row;
+  } catch (e) { if (!(e instanceof AppError)) console.error("[article picture]", e); return row; }
+}
 export async function suggestTopics(workspaceId: string) {
   const m = await material(workspaceId);
   if (!m.pages.length) throw new AppError("invalid", NOTHING);
@@ -222,22 +280,23 @@ export async function suggestTopics(workspaceId: string) {
   return topics;
 }
 
-export async function newArticle(workspaceId: string, i: { phrase: string; notes: string; tone?: string }) {
+export async function newArticle(workspaceId: string, i: { phrase: string; notes: string; tone?: string; picture?: boolean }) {
   const m = await material(workspaceId);
   if (!m.pages.length && !i.notes.trim()) throw new AppError("invalid", `${NOTHING} Or add notes for this article.`);
-  if (aiMode() === "demo") throw new AppError("unavailable", "Writing help isn't switched on yet.");
+  if (aiMode() === "demo") throw new AppError("unavailable", "Writing isn't switched on yet. It needs an AI key on the server.");
   const giveBack = await takeExtra(workspaceId, "article");
+  let row: typeof articles.$inferSelect;
   try {
-    const a = await writeArticle(m.brand, { ...i, pages: m.pages });
-    const [row] = await (await getDb()).insert(articles).values({ workspaceId, phrase: i.phrase, ...a, sources: m.pages.map((p) => p.url).filter(Boolean) }).returning();
+    const a = await writeArticle(m.brand, { ...i, pages: m.pages, site: await sitePages(workspaceId, m.link, m.pages.map((p) => p.url)) });
+    [row] = await (await getDb()).insert(articles).values({ workspaceId, phrase: i.phrase, ...a, sources: m.pages.map((p) => p.url).filter(Boolean) }).returning();
     if (m.topics.some((t) => t.phrase === i.phrase)) await keep(workspaceId, { topics: m.topics.filter((t) => t.phrase !== i.phrase) });
-    return row;
   } catch (e) { await giveBack(); throw e; }
+  return i.picture === false ? row : withPicture(row);
 }
 
 /** Bring a page that is already online up to date. The new text is an article of its own: the page changes only when they put it there. */
-export async function refreshArticle(workspaceId: string, i: { url: string; phrase: string; notes: string; tone?: string }) {
-  if (aiMode() === "demo") throw new AppError("unavailable", "Writing help isn't switched on yet.");
+export async function refreshArticle(workspaceId: string, i: { url: string; phrase?: string; notes: string; tone?: string }) {
+  if (aiMode() === "demo") throw new AppError("unavailable", "Writing isn't switched on yet. It needs an AI key on the server.");
   const m = await material(workspaceId);
   const url = siteOf(i.url).toString();
   if (!m.link) throw new AppError("invalid", "Add the address of your website first.");
@@ -247,12 +306,16 @@ export async function refreshArticle(workspaceId: string, i: { url: string; phra
   const html = page.body.toString("utf8");
   const text = htmlToText(html).slice(0, 24_000);
   if (text.length < 200) throw new AppError("invalid", "There isn't enough text on that page to work from.");
-  const links = [...new Set(look(html, page.url).links)].slice(0, 60);
+  const now = look(html, page.url), links = [...new Set(now.links)].slice(0, 60);
+  const searches = await searchesOf(workspaceId, page.url);
+  // Without a search to answer, it is the one people already find the page with.
+  const phrase = i.phrase?.trim() || searches[0]?.name || now.title;
+  if (!phrase) throw new AppError("invalid", "Say which search this page should answer.");
   const giveBack = await takeExtra(workspaceId, "article");
   try {
-    const a = await writeArticle(m.brand, { phrase: i.phrase, notes: i.notes, tone: i.tone, pages: m.pages.filter((p) => p.url !== page.url), old: { url: page.url, text, links } });
+    const a = await writeArticle(m.brand, { phrase, notes: i.notes, tone: i.tone, pages: m.pages.filter((p) => p.url !== page.url), site: await sitePages(workspaceId, m.link, [page.url, ...m.pages.map((p) => p.url)]), old: { url: page.url, text, links, searches } });
     const slug = new URL(page.url).pathname.split("/").filter(Boolean).at(-1) ?? a.slug; // its address stays
-    const [row] = await (await getDb()).insert(articles).values({ workspaceId, phrase: i.phrase, ...a, slug, url: page.url, sources: [page.url, ...m.pages.map((p) => p.url).filter((u) => u && u !== page.url)] }).returning();
+    const [row] = await (await getDb()).insert(articles).values({ workspaceId, phrase, ...a, slug, url: page.url, sources: [page.url, ...m.pages.map((p) => p.url).filter((u) => u && u !== page.url)] }).returning();
     return row;
   } catch (e) { await giveBack(); throw e; }
 }
@@ -270,8 +333,12 @@ export async function turn(workspaceId: string, agent: AutoAgent): Promise<{ tit
   }
   if (agent === "geo") {
     const { check } = await runGeo(workspaceId, {});
-    return check && check.asked ? { title: `You were named in ${check.named} of ${check.asked} AI answers`, body: "" } : null;
+    if (!check?.asked) return null;
+    const by = check.before ? check.score - check.before.score : 0;
+    return { title: `AI visibility ${check.score} out of 100${by ? `, ${by > 0 ? "up" : "down"} ${Math.abs(by)}` : ""}`, body: `Named in ${check.named} of ${check.asked} answers.${check.fixes?.length ? " There are changes ready to paste." : ""}` };
   }
+  if (agent === "aeo") return (await import("./aeo")).turnAeo(workspaceId);
+  if (agent === "code") return (await import("./code")).turnCode(workspaceId);
   if (agent === "reddit") {
     const found = await findNew(workspaceId);
     return found ? { title: `${found === 1 ? "A Reddit thread" : `${found} Reddit threads`} you could answer`, body: "" } : null;

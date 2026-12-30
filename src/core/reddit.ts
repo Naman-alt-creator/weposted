@@ -47,7 +47,7 @@ export async function findNew(workspaceId: string): Promise<number> {
 
 async function one(workspaceId: string, id: string) {
   const [row] = await (await getDb()).select().from(t).where(and(eq(t.id, id), eq(t.workspaceId, workspaceId)));
-  if (!row) throw new AppError("not_found", "Thread not found.");
+  if (!row) throw new AppError("not_found", "WePosted can\'t find that thread. It may have been deleted.");
   return row;
 }
 
@@ -62,7 +62,7 @@ export async function addThread(workspaceId: string, url: string, title: string)
 }
 
 export async function draftReply(workspaceId: string, id: string, pasted?: string) {
-  if (aiMode() === "demo") throw new AppError("unavailable", "Writing help isn't switched on yet.");
+  if (aiMode() === "demo") throw new AppError("unavailable", "Writing isn't switched on yet. It needs an AI key on the server.");
   const row = await one(workspaceId, id);
   const { brand, name } = await setupOf(workspaceId);
   const giveBack = await takeExtra(workspaceId, "reply");

@@ -129,7 +129,7 @@ describe("planning a week", () => {
     try {
       const week = await plan(web);
       expect(week).toMatchObject({ state: "failed", posts: [] });
-      expect(week.note).toMatch(/answered 500/);
+      expect(week.note).toMatch(/answered with an error \(500\)/);
       expect((await notices(web))[0]).toMatchObject({ type: "week_failed", body: week.note });
     } finally { down = false; }
     expect((await plan(web)).state).toBe("ready"); // trying again works

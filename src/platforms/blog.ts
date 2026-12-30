@@ -1,5 +1,6 @@
 // For places that take articles: Markdown to HTML, and the small things articles need besides their text.
 import { Marked } from "marked";
+import { z } from "zod";
 import { links } from "./text";
 import type { PublishContext } from "./types";
 
@@ -27,6 +28,9 @@ export function splitTags(text: string, max: number): { text: string; tags: stri
 }
 /** The first web address in a text, without the punctuation of the sentence around it. */
 export const firstLink = (text: string) => links(text)[0]?.replace(/[.,;:!?]+$/, "");
+
+/** What a page of its own has besides its text. Never carried over to the next article. */
+export const PAGE_SETTINGS = z.object({ slug: z.string().max(100).optional().meta({ title: "Page address" }), description: z.string().max(500).optional().meta({ title: "Description for search results" }) });
 
 /** Articles stay online for years, so links to their pictures must too. */
 export const YEARS = 10 * 365 * 24;

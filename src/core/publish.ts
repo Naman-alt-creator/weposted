@@ -49,6 +49,8 @@ export async function runPublish(job: Job) {
     const result = account.sandbox ? await sandboxPublish(p.id, ctx) : await p.publish!(ctx);
     await setStatus({ status: "published", publishedAt: new Date(), externalId: result.externalId, externalUrl: result.url ?? null, errorCode: null, errorMessage: null });
     await attempt(v, "published");
+    // An article now has an address, so posts about it can link there.
+    if (result.url && p.group === "blog" && !account.sandbox) await db.update(schema.articles).set({ url: result.url }).where(and(eq(schema.articles.workspaceId, v.workspaceId), eq(schema.articles.postId, v.postId), eq(schema.articles.url, ""))).catch((e) => console.error("[article address]", e));
   } catch (e) {
     if (e instanceof StillProcessing) throw e;
     const kind = e instanceof PlatformError ? e.kind : e instanceof AppError ? (e.code === "plan" ? "plan" : "invalid") : "temporary";

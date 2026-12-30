@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { POST as webhook } from "@/app/api/billing/webhook/route";
 import { sweepSubscriptions } from "@/core/billing";
-import { EXTRA_CENTS, EXTRAS, LIGHT_DRAFT, takeExtra, aiCents, aiModel, assertCanPublish, charged, LATE, monthAt, PLANS, SEARCH_CENTS, takeDraft, takeDrafts } from "@/core/plans";
+import { EXTRA_CENTS, EXTRAS, LIGHT_DRAFT, takeExtra, aiCents, aiModel, assertCanPublish, charged, LATE, monthAt, PLANS, SEARCH_CENTS, searchCents, takeDraft, takeDrafts } from "@/core/plans";
 import { getDb, schema } from "@/db";
 import { platform } from "@/platforms";
 import { runPublish } from "@/core/publish";
@@ -124,7 +124,7 @@ describe("paying", () => {
   });
   it("only believes messages signed by Dodo, once each", async () => {
     const c = await customer("Quinn", "starter");
-    c.sub.product_id = "pdt_agency";
+    c.sub.product_id = "pdt_pro";
     expect((await tell("subscription.plan_changed", c.id, { key: Buffer.from("wrong").toString("base64") })).status).toBe(401);
     expect((await tell("subscription.plan_changed", c.id, { age: 3600 })).status).toBe(401);
     expect((await billing(c.web)).plan.id).toBe("starter");
@@ -132,19 +132,19 @@ describe("paying", () => {
     expect((await tell("subscription.plan_changed", c.id, { event: "evt_again" })).status).toBe(500);
     down = false;
     expect((await tell("subscription.plan_changed", c.id, { event: "evt_again" })).status).toBe(200);
-    expect((await billing(c.web)).plan.id).toBe("agency");
+    expect((await billing(c.web)).plan.id).toBe("pro");
     net.sent.length = 0;
     expect((await tell("subscription.plan_changed", c.id, { event: "evt_again" })).status).toBe(200);
     expect(net.sent).toHaveLength(0);
   });
   it("moves up now, down at the next payment, and can change its mind", async () => {
-    const c = await customer("Remy", "pro");
-    expect(ok(await c.web("POST", "/billing/plan", { plan: "agency" })).plan.id).toBe("agency");
+    const c = await customer("Remy", "starter");
+    expect(ok(await c.web("POST", "/billing/plan", { plan: "pro" })).plan.id).toBe("pro");
     expect(JSON.parse(net.sent.find((r) => r.url.endsWith("/change-plan"))!.body)).toMatchObject({ proration_billing_mode: "prorated_immediately", on_payment_failure: "prevent_change" });
-    expect(ok(await c.web("POST", "/billing/plan", { plan: "starter" }))).toMatchObject({ plan: { id: "agency" }, subscription: { nextPlan: "starter" } });
-    expect(ok(await c.web("POST", "/billing/plan", { plan: "agency" })).subscription.nextPlan).toBeNull();
-    expect(ok(await c.web("POST", "/billing/cancel"))).toMatchObject({ plan: { id: "agency" }, subscription: { state: "ending" } });
-    expect(await c.web("POST", "/billing/plan", { plan: "pro" })).toMatchObject({ status: 409 });
+    expect(ok(await c.web("POST", "/billing/plan", { plan: "starter" }))).toMatchObject({ plan: { id: "pro" }, subscription: { nextPlan: "starter" } });
+    expect(ok(await c.web("POST", "/billing/plan", { plan: "pro" })).subscription.nextPlan).toBeNull();
+    expect(ok(await c.web("POST", "/billing/cancel"))).toMatchObject({ plan: { id: "pro" }, subscription: { state: "ending" } });
+    expect(await c.web("POST", "/billing/plan", { plan: "starter" })).toMatchObject({ status: 409 });
     expect(ok(await c.web("POST", "/billing/resume")).subscription.state).toBe("active");
   });
   it("ends with the paid month, after a few days' grace, and says so when a payment fails", async () => {
@@ -223,7 +223,7 @@ describe("limits", () => {
     expect((await billing(c.web)).used.drafts).toBe(0);
   });
   it("counts a post for many channels as more than one draft", async () => {
-    const c = await customer("Xena", "agency");
+    const c = await customer("Xena", "pro");
     await takeDraft(c.workspaceId, { id: "wide", channels: 3 });
     await takeDraft(c.workspaceId, { id: "wide", channels: 21 });
     expect((await billing(c.web)).used.drafts).toBe(3);
@@ -232,7 +232,7 @@ describe("limits", () => {
     const c = await customer("Yan", "starter");
     const spend = async (cents: number) => (await getDb()).insert(schema.aiCalls).values({ workspaceId: c.workspaceId, task: "adapt:x", model: "gpt-6.1-terra", inputTokens: cents * 10_000, outputTokens: 0 });
     expect(await aiModel(c.workspaceId, "adapt:linkedin")).toBe("best");
-    await spend(30);
+    await spend(10);
     expect(await aiModel(c.workspaceId, "adapt:linkedin")).toBe("light");
     expect(await aiModel(c.workspaceId, "generate")).toBe("best");
     await spend(60);
@@ -270,10 +270,8 @@ describe("limits", () => {
     await db.update(schema.accounts).set({ app: "own" }).where(eq(schema.accounts.workspaceId, c.workspaceId));
     ok(await schedule(d));
   });
-  it("asks Agency customers for their own X app", async () => {
-    const c = await customer("Abe", "agency");
-    const r = await c.web("POST", "/accounts/connect", { platform: "x" });
-    expect(r).toMatchObject({ status: 402, data: { error: { message: expect.stringContaining("your own X app") } } });
+  it("lets customers use their own X app", async () => {
+    const c = await customer("Abe", "pro");
     const own = ok(await c.web("POST", "/accounts/connect", { platform: "x", ownApp: { clientId: "my-app", clientSecret: "my-secret" } }));
     expect(new URL(own.url).searchParams.get("client_id")).toBe("my-app");
     const x = ok(await c.web("GET", "/platforms")).platforms.find((p: { id: string }) => p.id === "x");
@@ -322,9 +320,16 @@ describe("articles, replies, questions and pictures", () => {
     const luna = (input: number, output: number) => aiCents("gpt-6-luna", input, output);
     // A medium picture is up to 439 tokens and its request up to 300. Working out what to show is extra.
     const PICTURE = aiCents("gpt-image-2.5-flare", 300, 439) + luna(2_200, 150);
-    const cost = { question: SEARCH_CENTS + luna(22_000, 2_500), article: luna(45_000, 9_000), reply: 2 * SEARCH_CENTS + luna(35_000, 4_500), search: SEARCH_CENTS + luna(25_000, 4_000), picture: PICTURE };
+    // Each question goes to a second assistant too, and one list of changes is written for every five.
+    const second = searchCents("perplexity/hydra-1-flash") + aiCents("perplexity/hydra-1-flash", 10_000, 1_500);
+    const cost = { question: SEARCH_CENTS + luna(22_000, 2_500) + second + luna(14_000, 5_000) / 5, article: luna(45_000, 9_000), reply: 2 * SEARCH_CENTS + luna(35_000, 4_500), search: SEARCH_CENTS + luna(25_000, 4_000), picture: PICTURE, answer: luna(16_000, 6_000), fix: luna(13_000, 2_000) + 2 * luna(30_000, 4_500) };
     for (const x of EXTRAS) expect(cost[x], x).toBeLessThanOrEqual(EXTRA_CENTS[x]);
     for (const p of PLANS) expect(p.drafts * LIGHT_DRAFT + EXTRAS.reduce((n, x) => n + p.extras[x] * EXTRA_CENTS[x], 0), p.name).toBeLessThan(p.costs.ai * 0.95);
+  });
+  it("never suggest a bigger plan than the biggest", async () => {
+    const [a, b] = [await customer("Small", "starter"), await customer("Big", "pro")];
+    await expect(takeExtra(a.workspaceId, "article", 99)).rejects.toThrow(/bigger plan in Settings/);
+    await expect(takeExtra(b.workspaceId, "article", 99)).rejects.toThrow(/start again on \d+ \w+\.$/);
   });
   it("cover every week's questions", () => { for (const p of PLANS) expect(p.extras.question, p.name).toBeGreaterThanOrEqual(p.tracked * 5); });
 });

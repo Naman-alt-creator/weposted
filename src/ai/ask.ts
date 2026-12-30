@@ -5,6 +5,7 @@ import { AppError } from "@/core/errors";
 import { aiModel } from "@/core/plans";
 import { claude } from "./claude";
 import { openai } from "./openai";
+import { perplexity } from "./perplexity";
 
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 export interface Question { model: string; effort: Effort; system: string; prompt: string; schema: Record<string, unknown> }
@@ -15,7 +16,9 @@ export interface WebQuestion { model: string; system: string; prompt: string; ma
 export interface PictureAnswer { data: Buffer; model: string; inputTokens: number; outputTokens: number }
 export type PictureShape = "square" | "wide" | "tall"
 export interface WebAnswer extends Answer { searches: number; sources: { url: string; title: string }[] }
-export interface Service { name: string; hasKey: () => boolean; writer: string; checker: string; ask: (q: Question) => Promise<Answer>; search: (q: WebQuestion) => Promise<WebAnswer>; /** Not every service draws. */ picture?: (prompt: string, shape: PictureShape) => Promise<PictureAnswer> }
+/** Someone to put a buyer's question to. `answers` is the model that does. */
+export interface Asker { name: string; hasKey: () => boolean; answers: string; search: (q: WebQuestion) => Promise<WebAnswer> }
+export interface Service extends Omit<Asker, "answers"> { writer: string; checker: string; ask: (q: Question) => Promise<Answer>; /** Not every service draws. */ picture?: (prompt: string, shape: PictureShape) => Promise<PictureAnswer> }
 
 const SERVICES = { claude, openai } satisfies Record<string, Service>;
 type ServiceId = keyof typeof SERVICES;
@@ -47,7 +50,7 @@ export async function ask<T extends z.ZodType>(o: {
   workspaceId: string; task: string; role: "writer" | "checker"; system: string; prompt: string; shape: T; effort?: Effort;
 }): Promise<z.infer<T>> {
   const mode = aiMode();
-  if (mode === "demo") throw new AppError("unavailable", "Writing help isn't switched on yet.");
+  if (mode === "demo") throw new AppError("unavailable", "Writing isn't switched on yet. It needs an AI key on the server.");
   const service = SERVICES[mode];
   const best = (await aiModel(o.workspaceId, o.task)) === "best" && o.role === "writer";
   const a = await service.ask({
@@ -57,26 +60,40 @@ export async function ask<T extends z.ZodType>(o: {
   });
   const db = await getDb();
   await db.insert(schema.aiCalls).values({ workspaceId: o.workspaceId, task: o.task, model: a.model, inputTokens: a.inputTokens, outputTokens: a.outputTokens });
-  if (a.ended === "declined") throw new AppError("invalid", "The AI declined to write this.");
+  if (a.ended === "declined") throw new AppError("invalid", "The AI declined to write this. Change what you asked for and try again.");
   if (a.ended !== "complete") throw new AppError("unavailable", "The AI's answer was incomplete. Try again.");
   try {
     return o.shape.parse(JSON.parse(a.text));
   } catch {
-    throw new AppError("unavailable", "The AI's answer could not be read. Try again.");
+    throw new AppError("unavailable", "The AI's answer couldn't be read. Try again.");
   }
+}
+
+const ASKERS: Record<ServiceId | "perplexity", Asker> = { openai: { ...openai, answers: openai.checker }, claude: { ...claude, answers: claude.checker }, perplexity };
+export type AskerId = keyof typeof ASKERS;
+/**
+ * The assistants the GEO agent asks: the one that writes, and Perplexity when it has a key. WEPOSTED_GEO_ASK names others, such as "openai, claude, perplexity".
+ * A plan's money covers these two. On a server that charges, a third needs a higher EXTRA_CENTS.question in src/core/plans.ts.
+ */
+export function askers(): { id: AskerId; name: string }[] {
+  const mode = aiMode();
+  if (mode === "demo") return [];
+  const named = (process.env.WEPOSTED_GEO_ASK ?? "").toLowerCase().split(/[\s,;]+/).filter((x): x is AskerId => x in ASKERS);
+  const ids = [...new Set<AskerId>(named.length ? named : [mode, "perplexity"])].filter((id) => id === mode || ASKERS[id].hasKey());
+  return (ids.length ? ids : [mode]).map((id) => ({ id, name: ASKERS[id].name }));
 }
 
 /** Which AI answers, for the person to read. */
 export const aiName = () => { const mode = aiMode(); return mode === "demo" ? "" : SERVICES[mode].name; };
 
 /** Put a question to the AI with live web search on. Uses the light model, and one search unless told otherwise: each one is charged. */
-export async function askWeb(o: { workspaceId: string; system: string; prompt: string; task?: "geo" | "reddit"; domains?: string[]; maxSearches?: number }): Promise<WebAnswer> {
+export async function askWeb(o: { workspaceId: string; system: string; prompt: string; task?: "geo" | "reddit"; /** Who to ask. The AI that writes, when left out. */ by?: AskerId; domains?: string[]; maxSearches?: number }): Promise<WebAnswer> {
   const mode = aiMode();
   if (mode === "demo") throw new AppError("unavailable", "Asking an AI isn't switched on yet.");
   const task = o.task ?? "geo";
   await aiModel(o.workspaceId, task); // refuses when this month's share is used
-  const service = SERVICES[mode];
-  const a = await service.search({ model: process.env.WEPOSTED_MODEL_CHECKER || service.checker, system: o.system, prompt: o.prompt, maxSearches: o.maxSearches ?? 1, domains: o.domains });
+  const service = ASKERS[o.by ?? mode];
+  const a = await service.search({ model: ((o.by ?? mode) === mode && process.env.WEPOSTED_MODEL_CHECKER) || service.answers, system: o.system, prompt: o.prompt, maxSearches: o.maxSearches ?? 1, domains: o.domains });
   await (await getDb()).insert(schema.aiCalls).values({ workspaceId: o.workspaceId, task, model: a.model, inputTokens: a.inputTokens, outputTokens: a.outputTokens, searches: a.searches });
   if (a.ended !== "complete" || !a.text.trim()) throw new AppError("unavailable", "The AI didn't answer this one. Try again.");
   return a;

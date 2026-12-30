@@ -1,7 +1,7 @@
 // Reads what someone links to: a changelog, a GitHub repository, a public profile, a feed or any public page.
 import { AppError } from "./errors";
 import { walled, websiteOf } from "./links";
-import { htmlParts, htmlToText, normalizeUrl, safeFetch } from "./safe-fetch";
+import { htmlParts, htmlToText, normalizeUrl, PageError, safeFetch } from "./safe-fetch";
 
 const entities = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
 
@@ -88,12 +88,7 @@ export async function research(link: string): Promise<{ url: string; pages: Page
   } else if (/^https?:\/\/(www\.)?medium\.com\/@/i.test(url)) {
     pages = await read([{ url, from: () => feed(url.replace(/medium\.com\//i, "medium.com/feed/").replace(/[?#].*$/, "")) }]); // the page itself refuses apps, its feed doesn't
   } else {
-    const home = await safeFetch(url, { ...quick, timeoutMs: 20_000 }).catch((e) => {
-      const status = e instanceof AppError && e.message.match(/^(\S+) answered (\d+)/);
-      if (status && ["401", "403", "429"].includes(status[2])) throw new AppError("invalid", `${status[1]} doesn't let other apps read its pages.`);
-      if (status && ["404", "410"].includes(status[2])) throw new AppError("invalid", `There's no page at that address on ${status[1]}.`);
-      throw e;
-    });
+    const home = await safeFetch(url, { ...quick, timeoutMs: 20_000 });
     const html = home.body.toString("utf8");
     const profile = isProfile(new URL(home.url));
     const from = feedOf(html, home.url);
@@ -130,7 +125,7 @@ export async function readSource(link: string): Promise<{ url: string; text: str
   const github = githubPlaces(link);
   for (const place of github ?? [{ url: link } as Place]) {
     const page = await safeFetch(place.url, { maxBytes: 1_500_000, truncate: true }).catch((e) => {
-      if (github && e instanceof AppError && /answered 404/.test(e.message)) throw new AppError("invalid", "GitHub has nothing public at that address. If the repository is private, paste the notes instead.");
+      if (github && e instanceof PageError && e.status === 404) throw new AppError("invalid", "GitHub has nothing public at that address. If the repository is private, paste the notes instead.");
       throw e;
     });
     const raw = page.body.toString("utf8");

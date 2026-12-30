@@ -22,10 +22,11 @@ export default async function AppLayout({ children, modal }: { children: React.R
   return (
     <>
       <div className={`app${team ? "" : " solo"}`} data-brand={workspace.id}>
+        <a className="skip" href="#page-content">Skip to content</a>
         <Sidebar brands={brands} workspace={workspace.name} website={brand.website} timezone={workspace.timezone} user={user.name ?? user.email} plan={billingOn() ? access.plan?.name ?? "No plan" : user.name ? user.email : ""} counts={counts} unread={unread} notices={notifications} agents={agents} always={PLATFORMS.filter((p) => p.threads).map(({ id, name }) => ({ id, name }))}
           more={isFounder(user.email) ? <a className="opt" href="/blog-editor">Write the blog</a> : null} // drawn here, so nobody else is sent even its name
           signOut={async () => { "use server"; await signOut({ redirectTo: "/signin" }); }} />
-        <main className="main">
+        <main className="main" id="page-content" tabIndex={-1}>
           {!brands.find((b) => b.open)?.covered && <p className="strip" role="note"><b style={{ fontWeight: 500 }}>This brand isn&apos;t on a paid plan right now.</b> You can draft its strategy. Writing posts, connecting channels and publishing need one. <Link className="link" href="/settings/plan">See plans</Link></p>}
           {children}
         </main>

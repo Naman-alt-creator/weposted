@@ -12,7 +12,7 @@ import type { Version } from "./types";
 
 const title = (v: Version) => nameOf({ title: v.postTitle, body: v.content.title || v.content.text || v.content.parts[0] });
 const detail = (list: Version[]) => [
-  list.length > 1 ? `${list.length} adapted versions` : "",
+  list.length > 1 ? `${list.length} versions` : "",
   ...list.filter((v) => v.content.parts.length > 1 && v.format === "thread").map((v) => `${plural(v.content.parts.length, "post")} on ${v.platformName}`),
   list.some((v) => v.firstComment) ? `first comment on ${list.filter((v) => v.firstComment).map((v) => v.platformName).join(" and ")}` : "",
 ].filter(Boolean).join(" · ");
@@ -75,7 +75,7 @@ export function Attention({ v, timezone }: { v: Version; timezone: string }) {
         {waits && <><CopyButton text={text}>Copy post</CopyButton>{v.composeUrl && <a className="btn small" href={v.composeUrl} target="_blank" rel="noreferrer">Open {v.platformName}</a>}</>}
         {(waits || unsure) && <button type="button" className="btn small" disabled={!!busy} onClick={() => act("live", "published")}>{waits ? "I published it" : "It's there"}</button>}
         <Link className="btn small" href={`/compose/${v.postId}?version=${v.id}`}>{waits ? "Open" : "Edit"}</Link>
-        {!waits && <button type="button" className="btn primary small" disabled={!!busy} onClick={() => act("retry", "retry", unsure ? { notLive: true } : {})}>{busy === "retry" ? "Trying…" : unsure ? "It isn't there, retry" : "Retry"}</button>}
+        {!waits && <button type="button" className="btn primary small" disabled={!!busy} onClick={() => act("retry", "retry", unsure ? { notLive: true } : {})}>{busy === "retry" ? "Trying…" : unsure ? "It isn't there, try again" : "Try again"}</button>}
       </div>
     </div>
   );

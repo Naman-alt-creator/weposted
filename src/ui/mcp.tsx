@@ -1,7 +1,8 @@
 "use client";
 // The parts of the MCP page that people can try: the address to copy, an example chat, and the steps for each agent.
 import Link from "next/link";
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
+import { arrows } from "./tabs";
 import { AGENT_GROUPS, agentPath, AGENTS, MCP_ADDRESS, type Agent, type Step } from "@/core/ai-agents";
 import { AgentLogo } from "./agent-logo";
 import { Icon, Mark } from "./icons";
@@ -19,13 +20,6 @@ export const Address = ({ children }: { children?: ReactNode }) => (
   <div className={m.address}><Icon name="link" size={18} /><code>{MCP_ADDRESS}</code><Copy text={MCP_ADDRESS} label="Copy the address" />{children}</div>
 );
 
-/** Left and right (or up and down) move between tabs, as people using a keyboard expect. */
-const arrows = (e: KeyboardEvent<HTMLElement>) => {
-  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-  if (!step) return;
-  const tabs = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')], next = tabs[(tabs.indexOf(document.activeElement as HTMLElement) + step + tabs.length) % tabs.length];
-  e.preventDefault(); next.focus(); next.click();
-};
 
 // ---------- an example chat ----------
 type Card = { on: string; name: string; text: string; foot: string; warn?: boolean };
@@ -33,13 +27,13 @@ const SCENES: { ask: string; did: string; cards: Card[]; say: string }[] = [
   { ask: "Plan our launch posts for this week.", did: "Read your strategy, wrote a version for each channel and picked times", cards: [
     { on: "linkedin", name: "LinkedIn", text: "We made WePosted open source, so you can read the code before you trust it with your accounts.", foot: "Tue, 9:00 AM" },
     { on: "x", name: "X", text: "WePosted is open source. Write one post, get a version for each platform, and approve them before they go out.", foot: "Wed, 12:30 PM" },
-    { on: "threads", name: "Threads", text: "Something we learned building a marketing tool: LinkedIn won’t tell us how your post did.", foot: "Thu, 5:00 PM" }],
+    { on: "facebook", name: "Facebook", text: "Something we learned building a marketing tool: LinkedIn won’t tell us how your post did.", foot: "Thu, 5:00 PM" }],
     say: "All three are drafts in WePosted. Nothing goes out until you approve it." },
   { ask: "Is everything in the LinkedIn one true?", did: "Compared it with what you wrote", cards: [
     { on: "linkedin", name: "LinkedIn", text: "“The only open source tool of its kind”", foot: "This isn’t in your original", warn: true }],
     say: "One line claims something you didn’t say. Take it out, or tell me what backs it up." },
-  { ask: "Make it fit Threads and Facebook too.", did: "Wrote two versions inside their limits", cards: [
-    { on: "threads", name: "Threads", text: "We made WePosted open source. You write a post once, and it drafts a version for each place you post.", foot: "Fits in 500 characters" },
+  { ask: "Make it fit Instagram and Facebook too.", did: "Wrote two versions inside their limits", cards: [
+    { on: "instagram", name: "Instagram", text: "We made WePosted open source. You write a post once, and it drafts a version for each place you post.", foot: "Needs a picture before it can go out" },
     { on: "facebook", name: "Facebook", text: "WePosted is open source now, and you can run it on your own server.", foot: "Short enough to read without “See more”" }],
     say: "Both are saved with the same post, so you approve them together." },
   { ask: "What’s still waiting for me?", did: "Looked at your drafts", cards: [

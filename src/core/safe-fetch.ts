@@ -24,9 +24,9 @@ export function normalizeUrl(input: string): URL {
   try {
     url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^[^/]+:\d+/.test(raw) ? raw : `https://${raw}`);
   } catch {
-    throw new AppError("invalid", "That is not a valid web address.");
+    throw new AppError("invalid", "That doesn't look like a web address. Try one like yourcompany.com.");
   }
-  if (url.protocol !== "https:" && url.protocol !== "http:") throw new AppError("invalid", "Only http and https addresses can be used.");
+  if (url.protocol !== "https:" && url.protocol !== "http:") throw new AppError("invalid", "Use an address that starts with https:// or http://.");
   return url;
 }
 
@@ -89,22 +89,29 @@ export function publicRequest(url: URL, o: { method?: string; headers?: Record<s
   });
 }
 
+/** A site that did answer, but not with a page. `status` is the number it gave, so nobody has to read it out of the message. */
+export class PageError extends AppError {
+  constructor(readonly status: number, host: string) {
+    super("invalid", status === 404 || status === 410 ? `There's no page at that address on ${host}.` : [401, 403, 429].includes(status) ? `${host} doesn't let other apps read its pages.` : `${host} answered with an error (${status}). Try again in a minute.`);
+  }
+}
+
 /** Download a public URL. Refuses private and local addresses, including after redirects. */
 export async function safeFetch(input: string, opts: { maxBytes: number; truncate?: boolean; timeoutMs?: number }) {
   let url = normalizeUrl(input);
   for (let hop = 0; hop < 5; hop++) {
     const res = await publicRequest(url, opts).catch((e: Error) => {
-      if (/ENOTFOUND|EAI_AGAIN/.test(e.message)) throw new AppError("invalid", `There's no site at ${url.hostname}.`);
-      throw new AppError("invalid", `Could not read ${url.hostname}: ${e.message}.`);
+      if (/ENOTFOUND|EAI_AGAIN/.test(e.message)) throw new AppError("invalid", `There's no site at ${url.hostname}. Check the spelling.`);
+      throw new AppError("invalid", `WePosted couldn't open ${url.hostname} (${e.message}). Check the address, or try again in a minute.`);
     });
     if (res.status >= 300 && res.status < 400 && res.headers.location) {
       url = normalizeUrl(new URL(res.headers.location, url).toString());
       continue;
     }
-    if (res.status !== 200) throw new AppError("invalid", `${url.hostname} answered ${res.status}.`);
+    if (res.status !== 200) throw new PageError(res.status, url.hostname);
     return { url: url.toString(), type: res.headers["content-type"] ?? "", headers: res.headers, body: res.body };
   }
-  throw new AppError("invalid", "Too many redirects.");
+  throw new AppError("invalid", "That address keeps sending visitors on to another one. Use the address you end up at in your browser.");
 }
 
 /** Plain text of an HTML page: drops scripts, styles and tags, keeps title and meta description. */

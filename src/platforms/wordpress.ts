@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { AppError, PlatformError } from "@/core/errors";
 import { normalizeUrl, safeFetch } from "@/core/safe-fetch";
-import { ARTICLE_BRIEF, ARTICLE_MEDIA, figure, splitTags, toHtml, uploadAll } from "./blog";
+import { ARTICLE_BRIEF, ARTICLE_MEDIA, figure, PAGE_SETTINGS, splitTags, toHtml, uploadAll } from "./blog";
 import { call, fileOf, published } from "./http";
 import { countChars } from "./text";
 import type { Platform, PublishContext, PublishMedia, Session } from "./types";
@@ -87,10 +87,11 @@ The opening should answer the reader's question within two sentences. If tags he
       return { profile: { externalId: `${me.id}@${host}`, handle: host, name: me.name || user, meta: { root } }, secret: token };
     },
   },
-  settings: z.object({ category: z.string().optional().meta({ title: "Category" }) }),
+  settings: PAGE_SETTINGS.extend({ category: z.string().optional().meta({ title: "Category" }) }),
   choices: {
     category: async (s) => (await api<{ id: number; name: string }[]>(s, "categories", { params: { per_page: "100", orderby: "name" } })).map((c) => ({ id: String(c.id), name: c.name })),
   },
+  askEachTime: ["slug", "description"],
   async publish(c) {
     const { text, tags } = splitTags(c.content.text, 5);
     const [cover, ...rest] = await uploadAll(c, (m) => upload(c, m));
@@ -100,6 +101,7 @@ The opening should answer the reader's question within two sentences. If tags he
         commit: true,
         json: {
           title: c.content.title, content: [toHtml(text), ...rest.map((f, i) => figure(f.url, c.media[i + 1].alt))].join("\n"), status: "publish",
+          ...(c.settings.slug ? { slug: c.settings.slug } : {}), ...(c.settings.description ? { excerpt: c.settings.description } : {}),
           ...(cover ? { featured_media: cover.id } : {}), ...(ids.length ? { tags: ids } : {}), ...(c.settings.category ? { categories: [Number(c.settings.category)] } : {}),
         },
       });

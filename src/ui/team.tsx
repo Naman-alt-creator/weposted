@@ -7,7 +7,7 @@ import { ConfirmButton, CopyButton, Dialog, useAction } from "./feedback";
 import { date, plural } from "./format";
 import type { ApprovalLink, Team, Version } from "./types";
 
-const Upgrade = ({ what }: { what: string }) => <p className="note"><b>{what} are part of Agency</b><span>See <Link className="link" href="/settings/plan">your plan</Link> to move up.</span></p>;
+const Upgrade = ({ what }: { what: string }) => <p className="note"><b>{what} are part of Pro</b><span>See <Link className="link" href="/settings/plan">your plan</Link> to move up.</span></p>;
 
 export function TeamList({ team, brand, timezone }: { team: Team; brand: string; timezone: string }) {
   const [name, setName] = useState("");

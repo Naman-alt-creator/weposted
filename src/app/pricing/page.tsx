@@ -7,19 +7,20 @@ import s from "@/ui/site.module.css";
 export const metadata = pageMetadata("/pricing");
 
 const yes = (b: boolean) => (b ? "Yes" : "No");
-const own = (p: Plan, n: number) => (p.ownAppOnly ? "No limit, through your own X app" : String(n));
 const ROWS: [name: string, self: string, paid: (p: Plan) => string][] = [
   ["Brands", "No limit", (p) => String(p.brands)],
-  ["Connected channels", "No limit", (p) => (p.channels === Infinity ? "No limit" : `Up to ${p.channels}`)],
+  ["Connected channels", "No limit", (p) => `Up to ${p.channels}`],
   ["AI drafts a month", "No limit, with your own AI key", (p) => String(p.drafts)],
   ["AI pictures a month", "No limit, with your own OpenAI key", (p) => String(p.extras.picture)],
   ["Articles for your site a month", "No limit, with your own AI key", (p) => String(p.extras.article)],
   ["Reddit replies a month", "No limit, with your own AI key", (p) => String(p.extras.reply)],
   ["Searches for Reddit threads a month", "No limit, with your own AI key", (p) => String(p.extras.search)],
   ["Questions tracked in AI answers", "25", (p) => `${p.tracked} every week`],
+  ["AEO checks a month", "No limit, with your own AI key", (p) => String(p.extras.answer)],
+  ["Pull requests with site fixes a month", "No limit, with your own AI key", (p) => String(p.extras.fix)],
   ["SEO checks", "Every day, up to 50 pages", () => "Every day, up to 50 pages"],
-  ["X posts a month", "No limit, through your own X app", (p) => own(p, p.paidPosts)],
-  ["X posts with a link", "No limit, through your own X app", (p) => own(p, p.paidLinks)],
+  ["X posts a month", "No limit, through your own X app", (p) => String(p.paidPosts)],
+  ["X posts with a link", "No limit, through your own X app", (p) => String(p.paidLinks)],
   ["Learns from your edits", "Yes", (p) => yes(p.learning)],
   ["Teammates", "No limit", (p) => (p.team ? "No limit" : "Just you")],
   ["Approval links for clients", "Yes", (p) => yes(p.team)],
@@ -29,7 +30,7 @@ const ROWS: [name: string, self: string, paid: (p: Plan) => string][] = [
 
 /** Shown on the page and told to search engines, word for word the same. */
 const QUESTIONS: [string, string][] = [
-  ["What counts as one AI draft?", `One post, with its versions for up to ${CHANNELS_PER_DRAFT} channels. Rewriting it doesn’t use another one. Pictures, articles, Reddit replies and tracked questions have their own amounts, so they don’t use up your drafts, and SEO checks don’t count at all. In a very heavy month, extra rewrites and chat can pause until the next month, but the drafts in your plan always get written.`],
+  ["What counts as one AI draft?", `One post, with its versions for up to ${CHANNELS_PER_DRAFT} channels. Rewriting it doesn’t use another one. Pictures, articles, Reddit replies, tracked questions, AEO checks and pull requests have their own amounts, so they don’t use up your drafts, and SEO checks don’t count at all. In a very heavy month, extra rewrites and chat can pause until the next month, but the drafts in your plan always get written.`],
   ["What do the AI pictures look like?", "An illustration, a photo or simple shapes, made from your post or from what you describe. They have no words or logos in them and show no real people. Every one you make counts, including when you ask for a change, and they all stay in your files. WePosted doesn’t make video."],
   ["What happens when I’ve used all my drafts?", "You can still write posts yourself and publish them. Your drafts start again a month after your plan began, or right away if you move to a bigger plan."],
   ["Why is there a limit on X posts?", "X charges for every post an app sends, and much more for one with a link. Connect your own X app and our limit goes away: X then bills you directly."],

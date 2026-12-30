@@ -78,16 +78,16 @@ describe("teammates", () => {
     expect(ok(await b.web("GET", "/workspace")).id).toBe(b.workspaceId);
     expect((await a.web("DELETE", `/team/members/${a.userId}`)).status).toBe(400);
   });
-  it("need the Agency plan on the hosted version, for as long as it lasts", async () => {
+  it("need the Pro plan on the hosted version, for as long as it lasts", async () => {
     const [a, b] = [await person("Iris"), await person("Jon")];
-    await subscribe(a.userId, "pro");
+    await subscribe(a.userId, "starter");
     expect((await a.web("POST", "/team/invites", { name: "Jon" })).status).toBe(402);
-    await subscribe(a.userId, "agency");
+    await subscribe(a.userId, "pro");
     const link = ok(await a.web("POST", "/team/invites", { name: "Jon" }));
     ok(await b.web("POST", "/team/join", { token: tokenOf(link.url) }));
     // Covered by the owner's plan, not by one of their own.
     ok(await b.web("POST", "/ai/generate", { prompt: "Launch" }));
-    await subscribe(a.userId, "pro");
+    await subscribe(a.userId, "starter");
     expect(ok(await b.web("GET", "/workspace")).id).toBe(b.workspaceId);
     expect((await b.web("POST", `/brands/${a.workspaceId}/open`)).status).toBe(402);
     expect(await readInvite(tokenOf(link.url))).toBeNull();
@@ -126,9 +126,9 @@ describe("client approval", () => {
     ok(await a.web("DELETE", `/approvals/${link.id}`));
     expect(await readForClient(token)).toBeNull();
   });
-  it("is part of Agency on the hosted version", async () => {
+  it("is part of Pro on the hosted version", async () => {
     const a = await person("Mia");
-    await subscribe(a.userId, "pro");
+    await subscribe(a.userId, "starter");
     expect(await a.web("POST", "/approvals", { name: "May", postIds: ["x"] })).toMatchObject({ status: 402 });
   });
 });

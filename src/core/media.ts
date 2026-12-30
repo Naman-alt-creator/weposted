@@ -51,7 +51,7 @@ async function identify(data: Buffer): Promise<MediaInfo> {
 }
 
 function assertSize(bytes: number) {
-  if (!bytes) throw new AppError("invalid", "The file is empty.");
+  if (!bytes) throw new AppError("invalid", "That file is empty. Choose another one.");
   if (bytes > maxUploadBytes()) throw new AppError("invalid", `Files must be under ${Math.round(maxUploadBytes() / 1e6)} MB.`);
 }
 
@@ -105,7 +105,7 @@ export async function loadMedia(workspaceId: string, ids: string[]): Promise<Med
   const rows = await db.select().from(schema.media).where(and(eq(schema.media.workspaceId, workspaceId), inArray(schema.media.id, ids)));
   return ids.map((id) => {
     const row = rows.find((r) => r.id === id);
-    if (!row) throw new AppError("not_found", `Media ${id} was not found.`);
+    if (!row) throw new AppError("not_found", `That file isn't here any more (${id}). Add it again.`);
     return row;
   });
 }
@@ -118,7 +118,7 @@ export async function readMedia(row: MediaRow, opts: { jpeg?: boolean; maxBytes?
     const out = await sharp(data).rotate().resize({ width, withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality }).toBuffer();
     if (!opts.maxBytes || out.length <= opts.maxBytes) return { data: out, mime: "image/jpeg" };
   }
-  throw new AppError("invalid", "This image could not be made small enough.");
+  throw new AppError("invalid", "This picture is too big to shrink enough for this channel. Add a smaller one.");
 }
 
 /** The address people open. On Vercel it defaults to the project's production address. */

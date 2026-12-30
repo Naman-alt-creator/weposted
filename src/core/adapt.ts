@@ -15,7 +15,7 @@ const v = schema.versions;
 export async function pickAccount(workspaceId: string, platformId: string, accountId?: string | null) {
   if (!accountId) return (await defaultAccount(workspaceId, platformId))?.id ?? null;
   const [a] = await (await getDb()).select().from(schema.accounts).where(and(eq(schema.accounts.id, accountId), eq(schema.accounts.workspaceId, workspaceId), ne(schema.accounts.status, "disconnected")));
-  if (!a) throw new AppError("not_found", "Account not found.");
+  if (!a) throw new AppError("not_found", "WePosted can\'t find that account. It may have been deleted.");
   if (a.platform !== platformId) throw new AppError("invalid", `That account is on ${platform(a.platform).name}, not ${platform(platformId).name}.`);
   return a.id;
 }
@@ -51,7 +51,7 @@ export async function adaptPost(workspaceId: string, i: { id: string; platforms?
   let targets = [...new Set(i.platforms ?? [])];
   if (!targets.length) {
     targets = await connectedPlatforms(workspaceId);
-    if (!targets.length) throw new AppError("invalid", "Choose platforms, or connect an account first.");
+    if (!targets.length) throw new AppError("invalid", "Choose a channel, or connect one first.");
   }
   targets.forEach(platform);
   const existing = await db.select().from(v).where(and(eq(v.postId, post.id), eq(v.workspaceId, workspaceId))).orderBy(v.createdAt);

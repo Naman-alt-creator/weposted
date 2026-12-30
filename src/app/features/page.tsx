@@ -21,7 +21,7 @@ export default function Page() {
         ["Strategy", "It drafts who to reach, what to be known for, your topics and your first ideas. You correct it and approve it."],
         ["Content", "Posts and threads for each channel, and articles for your own site."],
         ["Distribution", <>It adapts each post, publishes what you approve and tries again after a short outage. On Reddit you paste the post yourself. <a className={s.u} href="/platforms">See all the channels</a></>],
-        ["Learning", "It reads the numbers each channel shares and leans toward what did better for you. On Pro and Agency it also learns from how you edit."],
+        ["Learning", "It reads the numbers each channel shares and leans toward what did better for you. On Pro it also learns from how you edit."],
       ]} />
       <Part id="for" title="Who it’s for" items={[
         ["SaaS founders", "You need search, articles, Reddit and social, and nobody has the job. Start with your website and approve what it drafts."],
@@ -42,9 +42,11 @@ export default function Page() {
         <Shot step={0} alt="The post window in WePosted: the original post on the left, and its LinkedIn version on the right" caption="The real app, with our own launch post and test accounts" />
       </Part>
       <Part id="search" title="Getting found without ads" items={[
-        ["An SEO agent for your site", <>It reads up to 50 of your pages every day and puts the two most important fixes first, many with a line to paste. It also shows the pages competitors add. It changes nothing on your site. <a className={s.u} href="/agent/seo">More about the SEO agent</a></>],
-        ["A GEO agent for AI answers", <>GEO is about being named when someone asks an AI. Every week it asks what your buyers would ask, and shows whether you were named, who was, and which pages the answer came from. <a className={s.u} href="/agent/geo">More about the GEO agent</a></>],
-        ["A Writer agent for articles", <>It writes an article that answers one search, from your own pages and notes, or brings an old page up to date. It points out claims that aren’t in them. <a className={s.u} href="/agent/writer">More about the Writer agent</a></>],
+        ["An SEO agent for your site", <>It reads up to 50 of your pages every day and puts the two most important fixes first, many with a line to paste. It also shows the pages competitors add. <a className={s.u} href="/agent/seo">More about the SEO agent</a></>],
+        ["An AEO agent for questions", <>It checks whether your own pages answer what people ask, quotes the sentence it found, and writes the short answers that are missing. <a className={s.u} href="/agent/aeo">More about the AEO agent</a></>],
+        ["A GEO agent for AI answers", <>GEO is about being named when someone asks an AI. Every week it asks what your buyers would ask, scores how often you’re named, and writes two changes a day for your pages. <a className={s.u} href="/agent/geo">More about the GEO agent</a></>],
+        ["A Writer agent for articles", <>It writes articles that each answer one search, as often as every day, with links to your pages and a picture. It points out claims your pages don’t back up. <a className={s.u} href="/agent/writer">More about the Writer agent</a></>],
+        ["A Coding agent for the fixes", <>If your site’s code is on GitHub, it fixes what the others found and opens one pull request. Nothing changes until you merge it. <a className={s.u} href="/agent/code">More about the Coding agent</a></>],
         ["An article becomes posts", "One button starts a post about it, and each channel’s agent writes its own version, for you to approve."],
         ["A Reddit agent that finds threads", <>It finds people asking for what you do and drafts an honest reply. You post it from your own account. <a className={s.u} href="/agent/reddit">More about the Reddit agent</a></>],
         ["Your numbers from Google", "Connect Search Console and Analytics, read only. You see your clicks, average positions and visits, and the searches you nearly rank for. It can’t tell you how many people search for something."],

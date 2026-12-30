@@ -13,10 +13,10 @@ const HOUR = 3600_000;
 /** A little under the real time, so a run never slips to the next day. */
 const EVERY = { day: 23 * HOUR, often: 55 * HOUR, week: 166 * HOUR, off: Infinity };
 export type Every = keyof typeof EVERY;
-export const CHOICES: Record<AutoAgent, Every[]> = { seo: ["day", "week", "off"], geo: ["week", "off"], reddit: ["often", "week", "off"], writer: ["week", "off"] };
-/** How often each one works once it has been used by hand. The Writer waits to be asked. */
-const FIRST: Record<AutoAgent, Every> = { seo: "day", geo: "week", reddit: "week", writer: "off" };
-const NAMES: Record<AutoAgent, string> = { seo: "SEO agent", geo: "GEO agent", reddit: "Reddit agent", writer: "Writer agent" };
+export const CHOICES: Record<AutoAgent, Every[]> = { seo: ["day", "week", "off"], aeo: ["week", "off"], geo: ["week", "off"], reddit: ["often", "week", "off"], writer: ["day", "often", "week", "off"], code: ["day", "week", "off"] };
+/** How often each one works once it has been used by hand. The Writer and the Coding agent wait to be asked. */
+const FIRST: Record<AutoAgent, Every> = { seo: "day", aeo: "week", geo: "week", reddit: "week", writer: "off", code: "off" };
+const NAMES: Record<AutoAgent, string> = { seo: "SEO agent", aeo: "AEO agent", geo: "GEO agent", reddit: "Reddit agent", writer: "Writer agent", code: "Coding agent" };
 
 const put = async (workspaceId: string, agent: AutoAgent, change: { every?: Every; last?: string }) => {
   const first = { every: FIRST[agent] };
@@ -29,7 +29,8 @@ export const ran = (workspaceId: string, agent: AutoAgent) => put(workspaceId, a
 export async function setEvery(workspaceId: string, agent: AutoAgent, every: Every) {
   if (!CHOICES[agent].includes(every)) throw new AppError("invalid", `The ${NAMES[agent]} can work: ${CHOICES[agent].join(", ")}.`);
   const { plan } = await accessOf(workspaceId);
-  if (every === "often" && plan && plan.extras.search < 13) throw new AppError("plan", `${plan.name} includes ${plan.extras.search} Reddit searches a month, enough for one a week. You can move to a bigger plan in Settings under Plan.`);
+  const need = { day: 30, often: 13, week: 0, off: 0 }[every], has = agent === "reddit" ? plan?.extras.search : agent === "writer" ? plan?.extras.article : undefined;
+  if (has !== undefined && has < need) throw new AppError("plan", `${plan!.name} includes ${has} ${agent === "writer" ? "articles" : "Reddit searches"} a month, enough for ${has >= 13 ? "three" : "one"} a week. You can move to a bigger plan in Settings under Plan.`);
   await put(workspaceId, agent, { every });
 }
 export const everyOf = (auto: Auto, agent: AutoAgent): Every => auto[agent]?.every ?? "off";

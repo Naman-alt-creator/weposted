@@ -22,10 +22,13 @@ async function nextSlot(tx: DB, workspaceId: string, platformId: string): Promis
   throw new AppError("invalid", "Every queue time for the next six months is taken.");
 }
 
+/** Where a version stands, as the middle of a sentence about it. */
+export const STANDS: Record<string, string> = { draft: "is still a draft", scheduled: "is approved", publishing: "is being published right now", published: "is already published", needs_action: "is waiting for you to publish it by hand", failed: "didn't go out" };
+
 /** Schedule, queue or immediately publish one version. Calling it again on a scheduled version moves it. */
 export async function scheduleVersion(v: VersionRow, when: When): Promise<VersionRow> {
-  if (!["draft", "scheduled", "failed"].includes(v.status)) throw new AppError("conflict", `This version is already ${v.status.replace("_", " ")}.`);
-  if (v.errorCode === "uncertain") throw new AppError("conflict", "This post may already be live. Check the platform, then mark it as published or retry it.");
+  if (!["draft", "scheduled", "failed"].includes(v.status)) throw new AppError("conflict", `This version ${STANDS[v.status]}, so its time can't change.`);
+  if (v.errorCode === "uncertain") throw new AppError("conflict", "This post may already be live. Check the platform, then mark it as published or try again.");
   if (when.mode === "at" && +when.at < Date.now() - 60_000) throw new AppError("invalid", "Choose a time in the future.");
   await assertReady(v.workspaceId, v);
   await assertCanPublish(v, when.mode === "at" ? when.at : new Date());

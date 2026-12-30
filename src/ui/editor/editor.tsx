@@ -9,6 +9,7 @@ import { Glyph, Icon } from "../icons";
 import { takeIdea } from "../idea";
 import { Menu } from "../menu";
 import { PostMenu } from "../post-menu";
+import { arrows } from "../tabs";
 import { useBeforeClose, useWindow, WindowHead } from "../window";
 import type { Account, Media, PlatformInfo, Post, PostingSet, Version, Workspace } from "../types";
 import { Assist } from "./assist";
@@ -166,8 +167,8 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
         </section>
 
         <aside aria-label="How it will look">
-          {tabs.length > 0 && <div className="tabs" role="tablist" aria-label="Channels">
-            {tabs.map((t) => <button key={t.key} type="button" role="tab" aria-selected={t === current} onClick={() => setTab(t.key)}><Glyph id={t.platform} name={info(t.platform)?.name ?? t.platform} bare />{info(t.platform)?.name}{t.v && tabs.filter((x) => x.platform === t.platform).length > 1 ? ` ${t.v.account?.handle ?? ""}` : ""}{t.v && t.v.status !== "published" && t.v.status !== "publishing" && (needsPerson(t.v.status) || !t.v.ready) && <span className="err" title="Needs a fix">●<span className="sr">needs a fix</span></span>}</button>)}
+          {tabs.length > 0 && <div className="tabs" role="tablist" aria-label="Channels" onKeyDown={arrows}>
+            {tabs.map((t) => <button key={t.key} type="button" role="tab" aria-selected={t === current} tabIndex={t === current ? 0 : -1} onClick={() => setTab(t.key)}><Glyph id={t.platform} name={info(t.platform)?.name ?? t.platform} bare />{info(t.platform)?.name}{t.v && tabs.filter((x) => x.platform === t.platform).length > 1 ? ` ${t.v.account?.handle ?? ""}` : ""}{t.v && t.v.status !== "published" && t.v.status !== "publishing" && (needsPerson(t.v.status) || !t.v.ready) && <span className="err" title="Needs a fix">●<span className="sr">needs a fix</span></span>}</button>)}
           </div>}
           {!tabs.length && <div className="empty"><b>Nowhere to post yet</b><p>Connect a channel and you&apos;ll see your post here, the way it looks there.</p></div>}
           {version && info(version.platform) ? (

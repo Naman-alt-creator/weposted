@@ -100,7 +100,7 @@ export function SearchNumbers({ google: g, timezone }: { google: Google; timezon
                 <a className="mono clip" href={n.page} target="_blank" rel="noreferrer" title={n.page}>{short(n.page)}</a>
                 <div className="actions"><Link className="btn small" href={`/agents/writer?${new URLSearchParams({ for: n.name, page: n.page })}`}>Improve this page</Link><Link className="btn small ghost" href={`/agents/writer?${new URLSearchParams({ for: n.name })}`}>Write a new one</Link></div>
               </article>))}</div></div>}
-          {s.quiet.length > 0 && <div className="section"><div><h3>Shown often, hardly opened</h3><p className="meta">Fewer than 1 in 100 people who see these open them. A clearer title and description can help. The writer below starts with these.</p></div>
+          {s.quiet.length > 0 && <div className="section"><div><h3>Shown often, hardly opened</h3><p className="meta">Fewer than 1 in 100 people who see these open them. A clearer title and description can help. “Titles and descriptions” below starts with these.</p></div>
             <div className="cards">{s.quiet.map((p) => <article key={p.name} className="card"><a className="mono clip" href={p.name} target="_blank" rel="noreferrer" title={p.name}>{short(p.name)}</a><p className="meta">Shown {compact(p.impressions)} times, {plural(p.clicks, "click")}, position {p.position}</p></article>)}</div></div>}
           <div className="table" tabIndex={0} role="region" aria-label="Top searches"><table style={{ minWidth: 520 }}>
             <thead><tr><th>Top searches</th><th className="n">Clicks</th><th className="n">Shown</th><th className="n">Position</th></tr></thead>

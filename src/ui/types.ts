@@ -13,9 +13,12 @@ import type { listLessons } from "@/core/learn";
 import type { weekSummary } from "@/core/summary";
 import type { ContextFile as ContextFileOf } from "@/core/files";
 import type { approveWeek, showWeek } from "@/core/week";
+import type { aeoOf } from "@/core/aeo";
+import type { codeOf } from "@/core/code";
 import type { googleOf } from "@/core/google";
+import type { geoOf } from "@/core/search";
 import type { fits, mediaSummary, usedIn } from "@/core/library";
-import type { GeoResult, Issue, SeoResult, Timing } from "@/db/schema";
+import type { Issue, SeoResult, Timing } from "@/db/schema";
 import type { showMedia } from "@/ops/content";
 import type { showStrategy } from "@/ops/strategy";
 import type { Field, Format } from "@/platforms/types";
@@ -76,12 +79,16 @@ export type SeoCheck = SeoResult & Count & { /** Out of 100. */ score: number; /
 export type RivalRow = { link: string; pages: number; fresh: { url: string; seen: string }[]; checkedAt: string | null; problem?: string };
 export type Seo = { link: string; every: Every; rivals: RivalRow[]; check: SeoCheck | null };
 export type Google = Out<typeof googleOf>;
+export type Aeo = Out<typeof aeoOf>;
+export type Code = Out<typeof codeOf>;
+/** What the address says after coming back from GitHub. */
+export type GithubResult = { github?: string; message?: string };
 /** What the address says after coming back from Google. */
 export type GoogleResult = { google?: string; message?: string };
-type Heard = { named: number; linked: number; asked: number; checkedAt: string };
-export type Geo = { link: string; name: string; questions: string[]; every: Every; /** How many the plan asks each week. */ tracked: number; share: { name: string; answers: number; you: boolean }[]; places: { url: string; title: string; question: string; answers: number }[]; assistant: string; check: (GeoResult & Heard) | null; history: Heard[] };
+export type Geo = Out<typeof geoOf>;
 export type ArticleRow = { id: string; phrase: string; title: string; url: string; words: number; postId: string | null; createdAt: string; updatedAt: string };
-export type ArticleFull = Omit<ArticleRow, "words"> & { slug: string; description: string; body: string; notes: Issue[]; gaps: string[]; sources: string[]; html: string; picture: Media | null; blogs: { accountId: string; platform: string; name: string; handle: string }[] };
+export type ArticleFull = Omit<ArticleRow, "words"> & { slug: string; description: string; body: string; notes: Issue[]; gaps: string[]; sources: string[]; html: string; picture: Media | null; pull: string; repo: { name: string; public: boolean } | null; blogs: ArticlePlace[] };
+export type ArticlePlace = { accountId: string; platform: string; name: string; handle: string; status: string | null; at: string | null; url: string | null; error: string | null };
 export type Thread = { id: string; url: string; community: string; title: string; asks: string; why: string; fit: "strong" | "some"; status: "new" | "replied" | "hidden"; reply: string; rules: string[]; notes: Issue[]; createdAt: string };
 export type Reddit = { words: string[]; every: Every; assistant: string; threads: Thread[] };
 export type { Every };

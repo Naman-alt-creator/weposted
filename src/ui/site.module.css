@@ -40,7 +40,7 @@ ol.grid { counter-reset: n; } ol.grid > li { counter-increment: n; } ol.grid > l
 .site thead th { border: 0; padding-bottom: 10px; font-size: var(--t-small); color: var(--text-secondary); }
 .site tbody th { font-weight: 500; } .site td { color: var(--text-secondary); } .site td small { display: block; margin-top: 2px; font-size: var(--t-small); color: var(--text-secondary); }
 .chan { display: flex; gap: 10px; align-items: center; } .chan img { width: 24px; height: 24px; }
-.site img:is([src$="/devto.svg"], [src$="/ghost.svg"], [src$="/github.svg"], [src$="/kick.svg"], [src$="/medium.svg"], [src$="/mewe.svg"], [src$="/threads.svg"], [src$="/tiktok.svg"], [src$="/tumblr.svg"], [src$="/x.svg"]) { filter: contrast(.6) brightness(1.25); }
+.site img:is([src$="/devto.svg"], [src$="/ghost.svg"], [src$="/github.svg"], [src$="/kick.svg"], [src$="/medium.svg"], [src$="/mewe.svg"], [src$="/threads.svg"], [src$="/tiktok.svg"], [src$="/tumblr.svg"], [src$="/wix.svg"], [src$="/x.svg"]) { filter: contrast(.6) brightness(1.25); }
 .know li { display: grid; grid-template-rows: auto 1fr auto; justify-items: start; } .know a { margin-top: 16px; font-size: var(--t-small); }
 /* Commands */
 .term { color-scheme: dark; --bg-surface: #161615; --bg-card: #292826; --text-primary: #E9E6DF; --text-secondary: #A5A199; --success: #6BBF8E; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-surface); color: var(--text-primary); overflow: hidden; box-shadow: 0 12px 32px var(--shadow); } .term + .term { margin-top: 16px; }
@@ -88,7 +88,7 @@ ol.grid { counter-reset: n; } ol.grid > li { counter-increment: n; } ol.grid > l
 .faq summary svg { flex: none; color: var(--text-secondary); transition: transform 200ms var(--ease-out); } .faq [open] summary svg { transform: rotate(180deg); } .faq p { padding: 0 24px 20px; max-width: calc(var(--line) + 48px); color: var(--text-secondary); text-wrap: pretty; }
 /* The price list: the plans side by side in one panel, and running it yourself below them */
 .prices { margin-top: 40px; border: 1px solid var(--border); border-radius: 24px; background: var(--bg-surface); overflow: hidden; }
-.prices > ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; padding: 0; } .prices > ul > li { padding: 32px 28px 36px; display: grid; grid-template-rows: subgrid; grid-row: span 6; row-gap: 0; } .prices > ul > li[data-mid] { background: var(--bg-card); }
+.prices > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); list-style: none; padding: 0; } .prices > ul > li { padding: 32px 28px 36px; display: grid; grid-template-rows: subgrid; grid-row: span 6; row-gap: 0; } .prices > ul > li[data-mid] { background: var(--bg-card); }
 .plan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: var(--t-lead); line-height: 1.35; font-weight: 500; } .pill { padding: 3px 10px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: var(--t-small); font-weight: 500; line-height: 1.4; }
 .cost { margin-top: 14px; color: var(--text-secondary); } .cost b { margin-right: 6px; font-size: var(--t-h2); line-height: 1.2; font-weight: 500; letter-spacing: -.018em; color: var(--text-primary); }
 .whom { margin-top: 8px; color: var(--text-secondary); } .prices .b { width: 100%; min-height: 44px; margin-top: 24px; } .calm { margin-top: 10px; padding-bottom: 24px; text-align: center; font-size: var(--t-small); color: var(--text-secondary); }

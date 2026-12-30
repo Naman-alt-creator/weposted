@@ -56,7 +56,7 @@ describe("the landing page tells the truth", () => {
   it("names an agent for each channel at the top, links to it, and counts the channels right", () => {
     const top = landing.match(/<div class="all" id="channels">[\s\S]*?<\/a><\/p><\/div>/)![0];
     const pills = [...top.matchAll(/<li><a href="([^"]+)">([\s\S]*?)<\/a><\/li>/g)].map(([, to, inside]) => ({ to, icon: inside.match(/platforms\/(\w+)\.svg/)?.[1], name: inside.replace(/<[^>]+>/g, "").trim() }));
-    expect(pills).toHaveLength(PLATFORMS.length + 3);
+    expect(pills).toHaveLength(PLATFORMS.length + 5);
     for (const p of pills) {
       expect(p.name).toMatch(/ agent$/);
       const own = OUR_AGENTS.find((a) => ourPath(a) === p.to);
@@ -169,5 +169,31 @@ describe("the dark theme", () => {
   it("lifts every nearly black icon tile on a dark page", () => {
     const black = readdirSync("public/platforms").filter((f) => { const hex = read(`public/platforms/${f}`).match(/rx="5\.5" fill="#(\w+)"/)?.[1]; return hex && light(hex.length === 3 ? hex.replace(/./g, "$&$&") : hex) < 0.02; }).map((f) => `[src$="/${f}"]`).sort();
     for (const sheet of [css, style]) expect(sheet.match(/\[src\$="\/\w+\.svg"\]/g)!.sort()).toEqual(black);
+  });
+});
+
+describe("without a mouse or a screen", () => {
+  const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => { const at = path.join(dir, f); return statSync(at).isDirectory() ? files(at) : /\.tsx$/.test(f) ? [at] : []; });
+  const pages = files("src").map((file) => ({ file, text: read(file) }));
+
+  it("lets people jump over the menu, in the app, on the public pages and on the front page", () => {
+    for (const file of ["src/app/(app)/layout.tsx", "src/ui/site.tsx", "public/landing.html"]) {
+      const text = read(file);
+      expect(text.indexOf('href="#page-content"'), file).toBeGreaterThan(0);
+      expect(text.indexOf('href="#page-content"'), file).toBeLessThan(text.search(/<main [^>]*id="page-content"/));
+    }
+    // A field with the same name would send people, and its label, to the wrong place.
+    expect(pages.filter((p) => (p.text.match(/id="page-content"/g) ?? []).length && !/layout\.tsx$|site\.tsx$/.test(p.file)).map((p) => p.file)).toEqual([]);
+  });
+  it("moves between tabs with the arrow keys", () => {
+    for (const { file, text } of pages) for (const [tag] of text.matchAll(/<[^<>]*role="tablist"[^\n]*?>/g)) expect(tag, file).toContain("onKeyDown={arrows}");
+  });
+  it("shows messages inside an open pop-up, where they can be read and heard", () => {
+    const text = read("src/ui/feedback.tsx");
+    expect(text).toMatch(/<Toasts \/>\s*<\/dialog>/);
+    expect(text).toContain("<Toasts quiet={popups > 0} />");
+  });
+  it("describes every picture", () => {
+    for (const { file, text } of pages) for (const [tag] of text.matchAll(/<img\b[\s\S]*?\/>/g)) expect(tag, file).toMatch(/\balt=/);
   });
 });

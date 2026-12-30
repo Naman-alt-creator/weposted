@@ -7,7 +7,7 @@ import { PLATFORMS } from "@/platforms";
 import { Icon, type IconName } from "./icons";
 import s from "./site.module.css";
 
-const WHOM: Record<string, string> = { starter: "For one person and one brand", pro: "For a few brands and more channels", agency: "For teams and their clients" };
+const WHOM: Record<string, string> = { starter: "For one person and one brand", pro: "For a few brands, teams and their clients" };
 const icon = (id: string, size: number) => { const p = PLATFORMS.find((x) => x.id === id)!; return <img key={id} src={`/platforms/${id}.svg`} width={size} height={size} loading="lazy" alt={p.name} title={p.name} />; };
 
 const Point = ({ name, ink, children }: { name: IconName; ink: string; children: ReactNode }) => <li><span data-ink={ink} style={{ display: "contents" }}><Icon name={name} size={20} /></span><span>{children}</span></li>;
@@ -19,7 +19,7 @@ const X = ({ children }: { children: ReactNode }) => <li><img src="/platforms/x.
 
 const Gets = ({ p }: { p: Plan }) => (
   <ul className={s.gets}>
-    <Channels>{p.channels === Infinity ? "Connect as many accounts as you like" : `Connect up to ${p.channels} accounts`}, on any of {PLATFORMS.length} channels</Channels>
+    <Channels>Connect up to {p.channels} accounts, on any of {PLATFORMS.length} channels</Channels>
     <Point name="box" ink="blue">{p.brands === 1 ? "1 brand, with its own strategy" : `${p.brands} brands, each with its own strategy`}</Point>
     <Point name="write" ink="violet">{p.drafts} AI drafts a month</Point>
     <Point name="image" ink="green">{p.extras.picture} AI pictures a month</Point>
@@ -27,7 +27,9 @@ const Gets = ({ p }: { p: Plan }) => (
     <li><img src="/platforms/reddit.svg" width={20} height={20} alt="" /><span>{p.extras.reply} Reddit replies a month, drafted for you to post</span></li>
     <Point name="radar" ink="teal">{p.tracked} questions tracked in AI answers every week</Point>
     <Point name="globe" ink="orange">SEO checks every day, up to 50 pages</Point>
-    <X>{p.ownAppOnly ? "X posts through your own X app, no limit" : `${p.paidPosts} X posts a month, ${p.paidLinks} with a link`}</X>
+    <Point name="answer" ink="violet">{p.extras.answer} AEO checks a month, to see what your pages answer</Point>
+    <Point name="code" ink="blue">{p.extras.fix} pull requests a month that fix your site</Point>
+    <X>{p.paidPosts} X posts a month, {p.paidLinks} with a link</X>
     <Point name="calendar" ink="blue">No limit on posts anywhere else</Point>
     <Point name="shield" ink="green">Nothing goes out without your yes</Point>
     <Point name="chart" ink="pink">Post results, website visits and search numbers</Point>

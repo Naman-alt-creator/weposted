@@ -91,13 +91,13 @@ export function PlanPage({ billing, paid, support }: { billing: On; paid?: strin
 }
 
 function Usage({ b, plan }: { b: On; plan: PaidPlan }) {
-  const rows: [string, number, number | null][] = [["AI drafts", b.used.drafts, plan.drafts], ["AI pictures", b.used.pictures, plan.pictures], ["Articles", b.used.articles, plan.articles], ["Reddit replies", b.used.replies, plan.replies], ["Questions asked by the GEO agent", b.used.questions, plan.questions], ["Connected channels", b.used.channels, plan.channels], ["Brands", b.used.brands, plan.brands], ...(plan.ownAppOnly ? [] : [["X posts", b.used.paidPosts, plan.paidPosts], ["X posts with a link", b.used.paidLinks, plan.paidLinks]] as [string, number, number | null][])];
+  const rows: [string, number, number | null][] = [["AI drafts", b.used.drafts, plan.drafts], ["AI pictures", b.used.pictures, plan.pictures], ["Articles", b.used.articles, plan.articles], ["Reddit replies", b.used.replies, plan.replies], ["Questions asked by the GEO agent", b.used.questions, plan.questions], ["AEO checks", b.used.answers, plan.answers], ["Pull requests with site fixes", b.used.fixes, plan.fixes], ["Connected channels", b.used.channels, plan.channels], ["Brands", b.used.brands, plan.brands], ["X posts", b.used.paidPosts, plan.paidPosts], ["X posts with a link", b.used.paidLinks, plan.paidLinks]];
   return (
     <div className="section">
       <dl className="usage">{rows.map(([label, used, max]) => (
         <div key={label}><dt>{label}</dt><dd className="num">{max === null ? `${used}, no limit` : `${used} of ${max}`}</dd>{max !== null && <span className="bar" aria-hidden><span style={{ width: `${Math.min(100, (used / Math.max(max, 1)) * 100)}%` }} /></span>}</div>
       ))}</dl>
-      <p className="meta">Drafts, pictures, articles, replies, questions{plan.ownAppOnly ? "" : " and X posts"} start again on {day(b.month.to)}. One draft is one post with its versions for up to {plural(10, "channel")}, and rewriting it is free.</p>
+      <p className="meta">Drafts, pictures, articles, replies, questions, checks, pull requests and X posts start again on {day(b.month.to)}. One draft is one post with its versions for up to {plural(10, "channel")}, and rewriting it is free.</p>
     </div>
   );
 }

@@ -120,7 +120,7 @@ function Crop({ m, onClose, onDone }: { m: MediaDetails; onClose: () => void; on
       <div className="seg" role="group" aria-label="Shape" style={{ justifySelf: "start" }}>{SHAPES.map(([label, value]) => <button key={label} type="button" aria-pressed={value === shape} onClick={() => setShape(value)}>{label}</button>)}</div>
       <div className="crop" ref={box} style={{ justifySelf: "center", width: `min(100%, ${Math.round(real * 420)}px)` }}>
         <img src={m.url} alt="" draggable={false} style={{ width: "100%" }} onLoad={(e) => setReal(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} />
-        <i role="slider" tabIndex={0} aria-label="Part to keep" aria-valuenow={Math.round((width < 1 ? spot.x : spot.y) * 100)} style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${width * 100}%`, height: `${height * 100}%` }}
+        <i role="slider" tabIndex={0} aria-label="Part to keep" aria-orientation={width < 1 ? "horizontal" : "vertical"} aria-valuenow={Math.round((width < 1 ? spot.x : spot.y) * 100)} aria-valuetext={`${Math.round((width < 1 ? spot.x : spot.y) * 100)}% from the ${width < 1 ? "left" : "top"}`} style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${width * 100}%`, height: `${height * 100}%` }}
           onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); from.current = { x: e.clientX, y: e.clientY, spot }; }} onPointerMove={move} onPointerUp={() => { from.current = null; }} onPointerCancel={() => { from.current = null; }}
           onKeyDown={(e) => { const d = { ArrowLeft: [-.05, 0], ArrowRight: [.05, 0], ArrowUp: [0, -.05], ArrowDown: [0, .05] }[e.key]; if (d) { e.preventDefault(); to(spot.x + d[0], spot.y + d[1]); } }} />
       </div>
