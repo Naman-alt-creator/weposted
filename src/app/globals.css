@@ -15,6 +15,7 @@
   --sans: var(--font-inter), ui-sans-serif, system-ui, "Helvetica Neue", sans-serif;
   /* The only text sizes. tests/design.test.ts keeps it that way. */
   --t-meta: 12px; --t-small: 13px; --t-body: 14px; --t-lead: 16px; --t-title: 18px; --t-display: 28px;
+  --tap: 16px; /* fields on a phone: iPhones zoom in on anything smaller */
   --at-meta: var(--t-meta); --at-small: var(--t-small); --at-body: var(--t-body); --at-lead: var(--t-lead); --at-title: var(--t-title); --at-display: var(--t-display); /* the same, for what must not shrink with the app */
   --ease-out: cubic-bezier(.23, 1, .32, 1); --ease-in-out: cubic-bezier(.77, 0, .175, 1);
 }
@@ -450,8 +451,11 @@ th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .door main { width: 100%; max-width: 560px; margin: 0 auto; padding: 64px 24px 96px; display: grid; gap: 32px; align-content: start; }
 .door main.wide { max-width: 920px; }
 /* Pages of the website that stand by themselves: signing in, and an address that leads nowhere. Same text sizes as the other public pages. */
-.door.out { --t-meta: 13px; --t-small: 13px; --t-body: 15px; --t-lead: 18px; font-size: var(--t-body); line-height: 1.55; }
+/* Signed out: the website's sizes and its two weights (src/ui/site.module.css) */
+.door.out { --t-meta: 12px; --t-small: 12px; --t-body: 14px; --t-lead: 16px; --t-title: 20px; --t-display: 40px; font-size: var(--t-body); line-height: 1.55; } .door.out :is(h1, h2, h3, b, .brand) { font-weight: 500; } .door.out .link { font-weight: 400; }
 .door h1 { font-size: var(--t-display); line-height: 1.25; letter-spacing: -.02em; text-wrap: balance; }
+.door.out h1 { line-height: 1.12; letter-spacing: -.025em; } .door.out h1 + p { max-width: 34em; line-height: 1.5; }
+@media (max-width: 700px) { .door.out { --t-lead: 15px; --t-title: 18px; --t-display: 30px; } }
 .door h1 + p { margin-top: 8px; font-size: var(--t-lead); color: var(--text-secondary); max-width: 60ch; }
 .door .foot.stay { position: sticky; bottom: 0; padding: 14px 0; background: var(--bg-base); border-top: 1px solid var(--divider); } /* below a long list, but always in reach */
 .door .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
@@ -536,7 +540,7 @@ th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; }
   .btn, .btn.small, .chip, .chan, .seg a, .seg button, .pop .opt, .side .item, .tabs a, .tabs button, .settings .subnav a { min-height: 44px; }
   .btn.icon, .btn.icon.small { min-width: 44px; } .channels .link { min-height: 44px; }
   .settings .subnav a { display: inline-flex; align-items: center; }
-  input:not([type=checkbox], [type=radio], [type=file]), select, textarea { font-size: var(--t-lead); min-height: 44px; }
+  input:not([type=checkbox], [type=radio], [type=file]), select, textarea { font-size: var(--tap); min-height: 44px; }
   .toasts { left: 16px; right: 16px; width: auto; bottom: 84px; } .toast { max-width: none; justify-content: space-between; }
 }
 /* Less motion: keep fades, drop movement. */

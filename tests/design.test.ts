@@ -119,6 +119,9 @@ it("uses one font for text and one for code on the whole website", () => {
   expect(stack(landing)).toBe(stack(read("src/app/globals.css")));
   const sizes = (s: string) => ["small", "body", "lead", "title", "h2", "h1"].map((k) => s.match(new RegExp(`--t-${k}:\\s*(\\d+px)`))![1]);
   expect(sizes(read("src/ui/site.module.css"))).toEqual(sizes(landing));
+  // Two weights: 400 and 500. Only the post previews keep the weights of the apps they copy.
+  const own = landing.replace(/\/\* composers \*\/[\s\S]*?\/\* \/composers \*\//, "");
+  for (const css of [own, ...["site.module.css", "main-menu.css", "mcp.module.css", "blog/blog.module.css"].map((f) => read(`src/ui/${f}`))]) expect(css).not.toMatch(/font-weight:\s*[6-9]00|font:\s*[6-9]00|wght@[^"]*600/);
   // Every public page gets its top, footer and sizes from the same place.
   for (const f of ["terms", "privacy", "refunds"]) expect(read(`src/app/${f}/page.tsx`)).toContain("<Legal ");
   expect(read("src/ui/legal.tsx")).toContain("<Frame ");
