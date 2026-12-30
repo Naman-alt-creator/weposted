@@ -42,7 +42,7 @@ export function Article({ title, description, body, topic, cover, publishedAt, u
         </div>
       </article>
       {related.length > 0 && <section className={s.more}><h2>Read next</h2><Cards posts={related} /></section>}
-      <End title="Get a strategy from one link" text="Paste your website and read what WePosted would post for you, before you connect anything." />
+      <End title="Get a strategy from your website" text="Paste your website and read what WePosted would post for you, before you connect anything." />
     </>
   );
 }

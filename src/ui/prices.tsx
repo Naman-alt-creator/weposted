@@ -3,30 +3,33 @@ import type { ReactNode } from "react";
 import { AGENTS } from "@/core/ai-agents";
 import { PLANS, type Plan } from "@/core/plans";
 import { REPO } from "@/core/site";
-import { MAIN_IDS, PLATFORMS } from "@/platforms";
+import { PLATFORMS } from "@/platforms";
 import { Icon, type IconName } from "./icons";
 import s from "./site.module.css";
 
 const WHOM: Record<string, string> = { starter: "For one person and one brand", pro: "For a few brands and more channels", agency: "For teams and their clients" };
-const FIRST = MAIN_IDS.slice(0, 8);
 const icon = (id: string, size: number) => { const p = PLATFORMS.find((x) => x.id === id)!; return <img key={id} src={`/platforms/${id}.svg`} width={size} height={size} loading="lazy" alt={p.name} title={p.name} />; };
 
 const Point = ({ name, ink, children }: { name: IconName; ink: string; children: ReactNode }) => <li><span data-ink={ink} style={{ display: "contents" }}><Icon name={name} size={20} /></span><span>{children}</span></li>;
-/** The channels a plan reaches: a first row of them, or every one when the plan has them all. */
-const Channels = ({ all, children }: { all: boolean; children: ReactNode }) => (
-  <><Point name="send" ink="orange">{children}</Point><li><span className={s.lots}>{(all ? PLATFORMS.map((p) => p.id) : FIRST).map((id) => icon(id, 22))}{!all && <small>+{PLATFORMS.length - FIRST.length} more</small>}</span></li></>
+/** How many accounts a plan connects, and the channels they can be on. */
+const Channels = ({ children }: { children: ReactNode }) => (
+  <><Point name="send" ink="orange">{children}</Point><li><span className={s.lots}>{PLATFORMS.map((p) => icon(p.id, 22))}</span></li></>
 );
 const X = ({ children }: { children: ReactNode }) => <li><img src="/platforms/x.svg" width={20} height={20} alt="" /><span>{children}</span></li>;
 
 const Gets = ({ p }: { p: Plan }) => (
   <ul className={s.gets}>
-    <Channels all={p.channels === Infinity}>{p.channels === Infinity ? `All ${PLATFORMS.length} channels` : `Any ${p.channels} of ${PLATFORMS.length} channels`}</Channels>
+    <Channels>{p.channels === Infinity ? "Connect as many accounts as you like" : `Connect up to ${p.channels} accounts`}, on any of {PLATFORMS.length} channels</Channels>
     <Point name="box" ink="blue">{p.brands === 1 ? "1 brand, with its own strategy" : `${p.brands} brands, each with its own strategy`}</Point>
     <Point name="write" ink="violet">{p.drafts} AI drafts a month</Point>
+    <Point name="pen" ink="pink">{p.extras.article} articles a month for your site</Point>
+    <li><img src="/platforms/reddit.svg" width={20} height={20} alt="" /><span>{p.extras.reply} Reddit replies a month, drafted for you to post</span></li>
+    <Point name="chat" ink="teal">{p.tracked} questions tracked in AI answers every week</Point>
+    <Point name="globe" ink="orange">SEO checks every day, up to 50 pages</Point>
     <X>{p.ownAppOnly ? "X posts through your own X app, no limit" : `${p.paidPosts} X posts a month, ${p.paidLinks} with a link`}</X>
     <Point name="calendar" ink="blue">No limit on posts anywhere else</Point>
     <Point name="shield" ink="green">Nothing goes out without your yes</Point>
-    <Point name="chart" ink="pink">Results next to your own average</Point>
+    <Point name="chart" ink="pink">Post results, website visits and search numbers</Point>
     {p.learning && <Point name="pen" ink="violet">Learns from your edits</Point>}
     {p.team && <><Point name="people" ink="orange">Unlimited teammates</Point><Point name="link" ink="green">Approval links for clients</Point></>}
     <Point name="plug" ink="teal">Works inside {AGENTS.length} AI agents, over MCP</Point>

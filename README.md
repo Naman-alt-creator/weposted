@@ -1,16 +1,18 @@
 # WePosted
 
-**Your autonomous AI social media manager.**
+**WePosted, that does social and organic marketing for you.**
 
-From strategy to publishing, WePosted manages your social media for you. It's an open-source alternative to tools like Buffer and Hootsuite that also decides what to post and writes it.
+Its agents write your posts and articles, and help people find your site in Google and AI answers. It's open source, and it does the work itself: deciding what to say and writing it.
 
 ![WePosted](public/share.png)
 
 [Run it yourself](docs/SELF_HOSTING.md) · [Use the hosted version](https://weposted.app) · [What works](#what-works) · [Channels](docs/CHANNELS.md) · [Contribute](CONTRIBUTING.md)
 
-Give it a link that says who you are and it drafts a strategy. Once you approve that, it plans your week: it picks the ideas and times and writes each post for every channel in your voice. It schedules and publishes what you approve. Nothing goes out without your approval, and the code is open source.
+Add your website and it drafts a strategy. Once you approve that, it plans your week: it picks the ideas and times and writes each post for every channel in your voice. It publishes what you approve. Nothing goes out without your approval, and the code is open source.
 
-> **Status: early.** The app, API, command line and MCP server all work with test accounts. There are 38 channels. Most have only been tested against pretend servers so far, and 14 need your own developer app with that network.
+**Who it's for:** founders and small teams without a marketing team. SaaS founders, people building alone, small businesses, one- or two-person marketing teams, and agencies with several clients.
+
+> **Status: early.** The app, API, command line and MCP server all work with test accounts. It focuses on 10 channels. Most have only been tested against pretend servers so far, and all but Reddit need your own developer app with that network.
 
 ## What works
 
@@ -18,38 +20,34 @@ Give it a link that says who you are and it drafts a strategy. Once you approve 
 |---|---|
 | **Smart crossposting** | One original becomes a native version per platform, with its own format, length, hook and call to action. Numbers, links, mentions or claims that aren't in your original are flagged |
 | **An agent per channel** | The LinkedIn agent, the X agent and so on. Each knows its platform's formats, limits and what the platform itself says about its feed, with a link to where it says so. It follows the rules you give it and writes every version for its channel |
-| **Chat** | Ask about your plan or results, or ask one agent for a post. It suggests drafts and rules. You decide which to keep, and nothing gets scheduled from the chat |
+| **Reddit agent** | Finds threads where you could help with web search, reads the community's rules, and drafts a reply that says who you are. You post it from your own account |
+| **SEO agent** | Reads up to 50 pages of your website every day, puts the two most important fixes first with lines to paste, and writes titles and descriptions if you ask. Shows the pages up to three competitors add. [Connect Google Search Console and Analytics](docs/GOOGLE.md) to see your clicks, positions and visits. It changes nothing on your site |
+| **GEO agent** | Asks an AI with live web search up to 25 questions your buyers might ask, every week, without saying who wants to know. Shows whether you were named, who was, how it described you and which pages it read. Makes an llms.txt. Checks which AI crawlers your robots.txt lets in |
+| **Writer agent** | Writes an article for your site that answers one search, from your own pages and notes. Claims that aren't in them are flagged. Updates old pages, rewrites one part, draws a picture and publishes to WordPress, Ghost, Dev.to or Hashnode after you've read it, and your channels' agents can write posts about it |
+| **Chat** | Ask about your plan or results, or ask one agent for a post. It suggests drafts and rules. You decide which to keep, and nothing goes out from the chat |
 | **AI writing** | Generate, rewrite, improve, shorten, expand, hooks, captions, hashtags, in your brand voice |
 | **Ideas from your work** | Paste release notes, or link a changelog or public GitHub repository, and get up to 5 post ideas. Each shows the lines it came from; ideas whose lines aren't in the source are dropped |
-| **Strategy from any link** | Takes up to 3 links (a website, a public profile, a GitHub page, a blog), a few words, or both. Reads up to 5 public pages of a website, or a profile's bio and latest posts, and drafts who you're for, what to be known for, topics and post ideas. You change and approve it before it guides any writing |
+| **Strategy from your website** | Takes the address of your own website, reads up to 5 of its public pages, and drafts who you're for, what to be known for, topics and post ideas. You change and approve it before it guides any writing |
 | **A planned week** | Picks ideas from the approved strategy, writes each one for every connected channel and gives it a time from your queue. You read the week and approve it in one go. After that it writes the next week each Friday, until you switch it off or leave a week unapproved |
 | **Learns from your edits** | Once you've changed and approved three posts, it looks for what your changes have in common and follows that from then on. A preference needs at least two edits behind it. You can reword or remove any of them |
 | **Learns from results** | Compares each post with your own average on that channel. With enough measured posts it leans toward the topics and times that did better. Until then it says there isn't enough to go on |
 | **Weekly summary** | On Monday: what went out, its numbers next to the week before, the post with the most engagement and what didn't go out. In the app, not by email |
 | **Several brands** | Each has its own strategy, voice, channels, posts and teammates. Invite people with a link |
 | **Client approval** | Send a client a link. They read each post as it will look, and approve it or ask for changes, without an account. If the text changes, the approval no longer counts |
-| **Scheduling** | A set time, a weekly queue, or now. One calendar for everything |
+| **Timing** | A set time, a weekly queue, or now. One calendar for everything |
 | **Reliable publishing** | Interrupted posts continue where they stopped. If WePosted can't tell whether a post went out, it asks you instead of posting twice |
 | **Analytics** | Views, likes, comments, shares, followers, platform comparison, top posts, and best times once you have at least 20 measured posts |
 | **App** | What needs you today, a window for writing posts, calendar, queue, analytics and an agent for each channel, on desktop and mobile |
 | **Access** | REST API, MCP server and CLI, all built from one list of operations |
 
-| Platform | Publishing | Analytics |
+| Channel | Publishing | Analytics |
 |---|---|---|
 | LinkedIn | Posts, images, video, document carousels | Needs a separate LinkedIn approval |
 | X | Posts, threads, images, GIFs, video | Yes. X charges for posting and reading |
-| Threads | Posts, threads, images, video | Yes |
-| Bluesky | Posts, threads, images, video up to 50 MB | Likes, replies, reposts, saves. Bluesky doesn't count views |
-| Mastodon, any server | Posts, threads, images, GIFs, video | Likes, replies, boosts. Mastodon doesn't count views |
-| [Webhook](docs/WEBHOOK.md) | Sends the finished post to Zapier, Make, n8n or your own code | No |
+| Instagram, YouTube Shorts, TikTok, Facebook Pages, Threads, Google Business Profile, Pinterest | Yes, once the network has approved your app. Tested only against pretend servers so far | Whatever the network shares |
+| Reddit | WePosted writes it, you paste it | No |
 
-Newer, and tested only against pretend servers:
-
-- **With a key or an address:** Telegram, Discord, GitHub Discussions, Dev.to, Hashnode, Ghost, WordPress, Beehiiv, Lemmy, Slack, Nostr
-- **With an app of your own:** Instagram, YouTube Shorts, TikTok, Facebook Pages, Google Business Profile, Pinterest, LinkedIn Pages, Tumblr, Dribbble
-- **WePosted writes it, you paste it:** Reddit, Substack, Medium, Product Hunt
-
-Bluesky, Mastodon and the webhook work on a new server straight away. LinkedIn, X and Threads need an app of your own with each platform. [Channels](docs/CHANNELS.md) says what each one asks for and what it has been tried with.
+Articles can go to WordPress, Ghost, Dev.to or Hashnode. All the networks except Reddit need an app of your own with that network. [Channels](docs/CHANNELS.md) says what each one asks for and what it has been tried with.
 
 ## Quick start
 
@@ -78,7 +76,7 @@ Follow the short setup, add a test account and write your first post. Test accou
 node cli/weposted.mjs login
 node cli/weposted.mjs posts create --title "Shorter onboarding" --body-file post.md
 node cli/weposted.mjs posts adapt <id> --platforms linkedin,x
-node cli/weposted.mjs posts schedule <id> --mode queue
+node cli/weposted.mjs posts approve <id> --mode queue
 node cli/weposted.mjs                   # every command
 ```
 
@@ -124,7 +122,7 @@ To host it on Vercel instead, see [Hosting on Vercel](docs/VERCEL.md). To charge
 ```
 src/
   platforms/   one adapter per platform, and the rules shared by all of them
-  core/        accounts, scheduling, publishing, jobs, media, analytics
+  core/        accounts, publishing, jobs, media, analytics
   ai/          writing, adapting and fact checks
   ops/         every operation: the source of the API, MCP tools and CLI commands
   server/      REST, MCP and permissions

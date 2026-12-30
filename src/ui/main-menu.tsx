@@ -3,11 +3,11 @@
 import type { ReactNode } from "react";
 import { agentPath, AGENTS } from "@/core/ai-agents";
 import { pathOf, RIVALS } from "@/core/rivals";
+import { OUR_AGENTS, ourPath } from "@/core/our-agents";
 import { REPO } from "@/core/site";
-import { MAIN_IDS, PLATFORMS } from "@/platforms";
+import { PLATFORMS } from "@/platforms";
 import { Icon, type IconName } from "./icons";
 
-const FIRST = MAIN_IDS.slice(0, 12);
 const NEXT_TO = ["postiz", "buffer", "metricool", "feedhive", "hootsuite", "later", "typefully", "taplio", "chatgpt", "canva", "freelancer", "agency"];
 const LINE: Record<string, IconName> = { freelancer: "person", agency: "people" };
 
@@ -17,16 +17,18 @@ const Ink = ({ name, ink }: { name: IconName; ink: string }) => <span className=
 const Arrow = () => <svg className="mm-arrow" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 10h12M11 5l5 5-5 5" /></svg>;
 
 const DOES: Item[] = [
-  { href: "/features#start", name: "Set up from one link", text: "It reads your site and drafts a strategy", tile: <Ink name="link" ink="teal" /> },
+  { href: "/features#start", name: "Set up from your website", text: "It reads your site and drafts a strategy", tile: <Ink name="link" ink="teal" /> },
   { href: "/features#writing", name: "Writing", text: "A version for every channel", tile: <Ink name="pen" ink="violet" /> },
   { href: "/features#approving", name: "Approving", text: "Nothing goes out without your yes", tile: <Ink name="shield" ink="green" /> },
   { href: "/features#publishing", name: "Publishing", text: "At the times you agreed to", tile: <Ink name="calendar" ink="blue" /> },
   { href: "/features#results", name: "Results", text: "Next to your own average", tile: <Ink name="chart" ink="pink" /> },
-  { href: "/features#not", name: "What it won’t do", text: "The parts that stay with you", tile: <Ink name="person" ink="orange" /> },
+  { href: "/agent/seo", name: "SEO agent", text: "What to fix on your site first", tile: <Ink name="globe" ink="orange" /> },
+  { href: "/agent/geo", name: "GEO agent", text: "Whether AI names you", tile: <Ink name="chat" ink="teal" /> },
+  { href: "/agent/writer", name: "Writer agent", text: "Articles people search for", tile: <Ink name="write" ink="violet" /> },
 ];
-const CHANNELS: Item[] = FIRST.map((id) => {
-  const p = PLATFORMS.find((x) => x.id === id)!;
-  return { href: `/platforms#${id}`, name: `${p.name} agent`, text: p.formats.slice(0, 3).map((f, i) => (i ? f.name.toLowerCase() : f.name)).join(", "), tile: <Pic src={`/platforms/${id}.svg`} /> };
+const CHANNELS: Item[] = PLATFORMS.map((p) => {
+  const { id } = p, own = OUR_AGENTS.find((a) => a.channel === id);
+  return { href: own ? ourPath(own) : `/platforms#${id}`, name: `${p.name} agent`, text: p.formats.slice(0, 3).map((f, i) => (i ? f.name.toLowerCase() : f.name)).join(", "), tile: <Pic src={`/platforms/${id}.svg`} /> };
 });
 const COMPARE: Item[] = NEXT_TO.map((id) => {
   const r = RIVALS.find((x) => x.id === id)!;
@@ -54,7 +56,7 @@ const Card = ({ href, name, text, go, children }: { href: string; name: string; 
 
 /** Each heading, the pages it stands for, and what opens under it. */
 export const MENU: { name: string; id?: string; href?: string; pages: RegExp; panel?: (at: string) => ReactNode }[] = [
-  { name: "Product", id: "product", pages: /^\/(features|mcp)/, panel: (at) => (
+  { name: "Product", id: "product", pages: /^\/(features|mcp|agent)/, panel: (at) => (
     <div className="mm-two" data-split="product">
       <div><p>What it does</p><List items={DOES} at={at} wide={2} /><Bar href="/features" name="Features" text="Everything it does, on one page" icon="bullets" /></div>
       <div><p>For agents</p><List items={FOR_AGENTS} at={at} wide={3} /></div>

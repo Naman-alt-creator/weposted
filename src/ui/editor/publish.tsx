@@ -35,13 +35,13 @@ export function Publish({ versions, timezone, on, timing, before, onDone, onClos
     await before();
     const r = await api<{ scheduled: Version[]; failed: { platform: string; reason: string }[] }>("POST", `/posts/${open[0].postId}/schedule`, { versionIds: chosen.map((v) => v.id), mode, ...(mode === "at" ? { at } : {}) });
     r.failed.forEach((f) => toast(f.reason, true));
-    if (r.scheduled.length) toast(mode === "now" ? "Publishing now." : `Scheduled ${plural(r.scheduled.length, "post")}.`);
+    if (r.scheduled.length) toast(mode === "now" ? "Publishing now." : `${plural(r.scheduled.length, "post")} approved.`);
     await onDone(mode !== "now" && !r.failed.length && chosen.length === open.length); // everything has a time
     onClose();
   });
-  const label = mode === "now" ? `Publish ${plural(chosen.length, "post")} now` : `Schedule ${plural(chosen.length, "post")}`;
+  const label = mode === "now" ? `Publish ${plural(chosen.length, "post")} now` : `Approve ${plural(chosen.length, "post")}`;
   return (
-    <Dialog title={sure ? `Publish ${plural(chosen.length, "post")} now?` : "Schedule"} onClose={onClose}>
+    <Dialog title={sure ? `Publish ${plural(chosen.length, "post")} now?` : "When should it go out?"} onClose={onClose}>
       <ul className="rows">
         {(sure ? chosen : open).map((v) => (
           <li key={v.id}><label className="row" style={{ cursor: v.ready && !sure ? "pointer" : "default" }}>

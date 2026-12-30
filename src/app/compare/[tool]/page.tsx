@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return r ? pageMetadata(pathOf(r)) : {};
 }
 
-const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(CHECKED));
+const DAY = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(CHECKED));
 
 export default async function Page({ params }: Props) {
   const r = rival((await params).tool);
@@ -26,7 +26,7 @@ export function Comparison({ r }: { r: Rival }) {
   const none = r.id === "not-posting", name = r.group === "people" ? r.name.toLowerCase() : r.name;
   const near = RIVALS.filter((x) => x.group === r.group && x !== r), others = [...near, ...RIVALS.filter((x) => x.group !== r.group && !near.includes(x))].slice(0, 6);
   return (
-    <Site at={pathOf(r)} title={versus(r)} intro={r.intro} above={<div className={s.pair}><Ours size={56} /><Logo r={r} size={56} /></div>} end={{ title: "Try it with your own link", text: "You see the strategy WePosted drafts before you connect anything." }}>
+    <Site at={pathOf(r)} title={versus(r)} intro={r.intro} above={<div className={s.pair}><Ours size={56} /><Logo r={r} size={56} /></div>} end={{ title: "Try it with your own website", text: "You see the strategy WePosted drafts before you connect anything." }}>
       <div className={`${s.part} ${s.near}`}>
         <dl className={`${s.grid} ${s.pick}`}>
           <div><dt><Ours size={24} />{none ? "Start posting if" : "Choose WePosted if"}</dt><dd>{r.pickUs}</dd></div>
@@ -44,7 +44,7 @@ export function Comparison({ r }: { r: Rival }) {
       <Part id="weposted" title={none ? "Why it can be worth it" : "Where WePosted is better"} items={r.us} />
       <Part id="them" title={none ? "When not posting is right" : `Where ${name} is better`} items={r.them} />
       {!none && <div className={s.part} data-plain>
-        <p className={s.fine} style={{ marginTop: 0 }}>{r.note ?? <>Checked on {DAY}, from {r.from.map(([title, href], i) => <span key={href}>{i ? (i === r.from.length - 1 ? " and " : ", ") : ""}<a className={s.u} href={href} rel="nofollow">{title}</a></span>)}. Prices in US dollars unless shown otherwise, and they can change.</>} {r.group !== "people" && <>WePosted isn’t connected with {r.name}, whose name and logo belong to its owner.</>} Something wrong here? <a className={s.u} href={`${REPO}/issues`}>Tell us</a> and we’ll fix it.</p>
+        <p className={s.fine} style={{ marginTop: 0 }}>{r.note ?? <>Checked at the end of {DAY}, from {r.from.map(([title, href], i) => <span key={href}>{i ? (i === r.from.length - 1 ? " and " : ", ") : ""}<a className={s.u} href={href} rel="nofollow">{title}</a></span>)}. Prices in US dollars unless shown otherwise, and they can change.</>} {r.group !== "people" && <>WePosted isn’t connected with {r.name}, whose name and logo belong to its owner.</>} Something wrong here? <a className={s.u} href={`${REPO}/issues`}>Tell us</a> and we’ll fix it.</p>
       </div>}
       <section className={s.part} id="more"><h2 className={s.sub}>More comparisons</h2><Rivals list={others} /><p className={s.fine}><a className={s.u} href="/compare">See all {RIVALS.length}</a></p></section>
     </Site>

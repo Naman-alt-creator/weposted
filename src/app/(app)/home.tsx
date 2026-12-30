@@ -36,7 +36,7 @@ export async function HomeView() {
                 </li>
               ); })}
             </ul>
-          ) : <div className="card"><p>Nothing needs you right now. {next ? <span className="muted">The next post goes out {when(next.scheduledAt!, timezone)} on {next.platformName}.</span> : <span className="muted">Nothing is scheduled either.</span>}</p></div>}
+          ) : <div className="card"><p>Nothing needs you right now. {next ? <span className="muted">The next post goes out {when(next.scheduledAt!, timezone)} on {next.platformName}.</span> : <span className="muted">Nothing is coming up either.</span>}</p></div>}
         </section>
         <div className="split">
           <section className="section">

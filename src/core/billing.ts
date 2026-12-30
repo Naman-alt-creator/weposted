@@ -203,7 +203,7 @@ export async function handleWebhook(id: string, event: { type?: string; data?: {
 const limit = (n: number) => (n === Infinity ? null : n);
 /** What a plan includes. null means there is no limit. */
 export const publicPlan = (p: Plan) => ({
-  id: p.id, name: p.name, price: p.price / 100, brands: limit(p.brands), channels: limit(p.channels), drafts: limit(p.drafts), paidPosts: limit(p.paidPosts), paidLinks: limit(p.paidLinks),
+  id: p.id, name: p.name, price: p.price / 100, brands: limit(p.brands), channels: limit(p.channels), drafts: limit(p.drafts), tracked: p.tracked, questions: limit(p.extras.question), articles: limit(p.extras.article), replies: limit(p.extras.reply), paidPosts: limit(p.paidPosts), paidLinks: limit(p.paidLinks),
   ownAppOnly: p.ownAppOnly, learning: p.learning, team: p.team,
 });
 

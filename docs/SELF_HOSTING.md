@@ -34,9 +34,11 @@ This starts three things: the app, the worker that publishes posts when they're 
 
 Put `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` in `.env` and run `docker compose up -d` again. Until then, writing uses simple templates.
 
+To see Search Console and Analytics numbers in the app, follow [Google Search Console and Google Analytics](GOOGLE.md).
+
 ## 5. Connect your channels
 
-Bluesky, Mastodon, Discord, Telegram, WordPress and others work straight away. LinkedIn, X, Instagram and some more need an app of your own with that network. [Channels](CHANNELS.md) lists what each one asks for.
+Reddit works straight away, and so do the blogs articles can go to: WordPress, Ghost, Dev.to and Hashnode. LinkedIn, X, Instagram and the others need an app of your own with that network. [Channels](CHANNELS.md) lists what each one asks for.
 
 ## Put it on the internet
 
@@ -75,7 +77,7 @@ docker compose cp app:/data ./weposted-files
 | The page doesn't open | `docker compose ps` shows what's running, and `docker compose logs app` says why it stopped |
 | Google says the redirect address doesn't match | It has to be exactly `{WEPOSTED_URL}/api/auth/callback/google` |
 | You can't sign in | Your email has to be in `WEPOSTED_ALLOWED_EMAILS` |
-| Posts stay scheduled | `docker compose logs worker` |
+| Approved posts don't go out | `docker compose logs worker` |
 | Port 3000 is taken | Set `WEPOSTED_PORT=8080` and `WEPOSTED_URL=http://localhost:8080`, and change the address in your Google client |
 
 Still stuck? [Open an issue](https://github.com/Naman-alt-creator/weposted/issues) with the last lines of the logs. Take out any keys and email addresses first.

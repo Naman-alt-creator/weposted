@@ -13,7 +13,7 @@ import { Words } from "./words";
 const go = (step: string) => `/onboarding?step=${step}`;
 
 const ASKS = {
-  goals: { field: "goals", options: GOALS, label: "What do you want from posting?", own: "sell out my next workshop", next: "content" },
+  goals: { field: "goals", options: GOALS, label: "What do you want from your marketing?", own: "sell out my next workshop", next: "content" },
   content: { field: "contentTypes", options: CONTENT_TYPES, label: "What do you want to post?", own: "book reviews", next: "link" },
 } as const;
 
@@ -72,7 +72,7 @@ export function CheckStep({ strategy, next }: { strategy: Strategy; next: string
       {area("tone", "How you sound", "Plain and warm. Short sentences. No hype.", 1000)}
       <Words id="topics" label="What to post about" placeholder="Add a topic and press Enter" value={topics} onChange={setTopics} />
       {strategy.ideas.length > 0 && <div className="section" style={{ gap: 8 }}><h2>First posts it would write</h2><ul className="rows">{strategy.ideas.slice(0, 5).map((i) => <li className="row" key={i.title}>{i.title}</li>)}</ul><p className="meta">Change or remove these any time on the Strategy page.</p></div>}
-      <div className="foot"><Link className="btn ghost" href={go("link")}>Use another link</Link><button className="btn primary" disabled={!!busy}>{busy ? "Saving…" : "Looks right, continue"}</button></div>
+      <div className="foot"><Link className="btn ghost" href={go("link")}>Use another website</Link><button className="btn primary" disabled={!!busy}>{busy ? "Saving…" : "Looks right, continue"}</button></div>
     </form>
   );
 }

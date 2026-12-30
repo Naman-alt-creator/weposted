@@ -53,7 +53,7 @@ export async function getAgent(workspaceId: string, platformId: string) {
     topPosts(workspaceId, { days: 90, platform: p.id, limit: 3, sort: "engagements" }),
   ]);
   return {
-    platform: p.id, platformName: p.name, name: agentName(p.id), ...rules, advice: p.advice ?? [], maxText: p.maxText, formats: p.formats.map((f) => f.name), publishing: p.publishing,
+    platform: p.id, platformName: p.name, name: agentName(p.id), ...rules, advice: p.advice ?? [], maxText: p.maxText, formats: p.formats.map((f) => f.name), publishing: p.publishing, threads: Boolean(p.threads),
     accounts: accounts.filter((x) => x.platform === p.id).map(shown), upcoming: await present(workspaceId, next), best: best.filter((x) => x.engagements),
   };
 }

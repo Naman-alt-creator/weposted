@@ -2,7 +2,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { splitSource, walled } from "@/core/links";
+import { walled, websiteOf } from "@/core/links";
 import { htmlToText } from "@/core/safe-fetch";
 import { feedOf, worthReading } from "@/core/source";
 import { getBrand } from "@/core/versions";
@@ -37,14 +37,11 @@ describe("choosing pages", () => {
   });
 });
 
-describe("what someone pastes", () => {
-  it("tells links from words", () => {
-    expect(splitSource(" acme.test ")).toEqual({ links: ["acme.test"], words: "" });
-    expect(splitSource("https://acme.test/about\ngithub.com/acme, (bsky.app/profile/ana.test)")).toEqual({ links: ["https://acme.test/about", "github.com/acme", "bsky.app/profile/ana.test"], words: "" });
-    const said = "I run acme.test, payroll for small bakeries built with Node.js.It pays on time. ana@acme.test";
-    expect(splitSource(said)).toEqual({ links: ["acme.test"], words: said });
-    expect(splitSource("my site: acme.test").words).toBe("");
-    expect(splitSource("@ana")).toEqual({ links: [], words: "" });
+describe("the address someone gives", () => {
+  it("takes one website and nothing else", () => {
+    expect(websiteOf(" acme.test ")).toEqual({ link: "acme.test", why: "" });
+    expect(websiteOf("https://www.acme.test/en?x=1").link).toBe("https://www.acme.test/en?x=1");
+    for (const [said, why] of [["", /Add the address/], ["hello", /isn't a website address/], ["I run a bakery at acme.test", /isn't a website address/], ["acme.test other.test", /one website address/], ["ana@acme.test", /isn't a website/], ["@ana", /isn't a website/], ["linkedin.com/in/ana", /a page on LinkedIn/], ["https://github.com/acme/app", /a page on GitHub/], ["m.youtube.com/@ana", /a page on YouTube/], ["notx.com", /^$/]] as const) expect(websiteOf(said).why, said).toMatch(why);
   });
   it("knows the networks that can't be read", () => {
     expect(["linkedin.com/in/ana", "https://www.x.com/ana", "m.facebook.com/ana", "notx.com", "acme.test", "not a link"].map(walled)).toEqual(["LinkedIn", "X", "Facebook", undefined, undefined, undefined]);
@@ -57,35 +54,14 @@ describe("what someone pastes", () => {
 });
 
 describe("strategy", () => {
-  it("starts from a profile, and leaves the rest of the network alone", async () => {
-    const { web } = await person("profiled");
-    seen.length = 0;
-    const s = ok(await web("POST", "/strategy", { link: `${address}/@ana` })).strategy;
-    expect(s.pages).toEqual([`${address}/@ana`]);
-    expect(seen).toEqual(["/@ana", "/@ana.rss"]);
-    expect(s.about).toBe("Baker & maker of Acme");
-    expect(s.ideas[0].lines[0]).toMatch(/third year running/);
-  });
-  it("starts from a few words, and keeps the website there was", async () => {
-    const { web } = await person("wordy");
-    ok(await web("PATCH", "/brand", { website: "https://old.test" }));
-    const said = "I run a two-person bakery and write about paying people on time.";
-    const s = ok(await web("POST", "/strategy", { link: said })).strategy;
-    expect(s).toMatchObject({ source: said, link: "", pages: [], skipped: [], about: said });
-    ok(await web("POST", "/strategy/approve"));
-    expect(ok(await web("GET", "/brand"))).toMatchObject({ website: "https://old.test", about: said });
-  });
-  it("works from what it can read, and says what it couldn't", async () => {
-    const { web } = await person("mixed");
-    const s = ok(await web("POST", "/strategy", { link: `linkedin.com/in/ana ${address}/locked ${address}/about ${address}/four` })).strategy;
-    expect(s.pages[0]).toBe(`${address}/about`);
-    expect(s.skipped.map((x: any) => x.why)).toEqual(["LinkedIn doesn't let other apps read profiles.", "127.0.0.1 doesn't let other apps read its pages.", "Only the first 3 links are read."]);
-    expect(ok(await web("GET", "/strategy")).strategy.skipped).toHaveLength(3);
-    for (const [link, why] of [["linkedin.com/in/ana", /LinkedIn doesn't let.*Add another link, or say in a line/], [`${address}/locked`, /doesn't let other apps read its pages/], ["@ana", /full address of that profile/], ["hello", /Paste a link, or say/]] as const) {
+  it("starts from their website only", async () => {
+    const { web } = await person("only-a-website");
+    for (const [link, why] of [["linkedin.com/in/ana", /a page on LinkedIn/], ["github.com/acme/app", /a page on GitHub/], [`${address} ${address}/about`, /one website address/], ["I run a bakery", /isn't a website address/], [`${address}/locked`, /doesn't let other apps read its pages/]] as const) {
       const r = await web("POST", "/strategy", { link });
-      expect(r.status).toBe(400);
+      expect(r.status, link).toBe(400);
       expect(r.data.error.message).toMatch(why);
     }
+    expect(ok(await web("GET", "/strategy")).strategy).toBeNull();
   });
   it("is drafted, changed and approved without touching the brand voice early", async () => {
     const { web, workspaceId } = await person("planner");
@@ -116,7 +92,7 @@ describe("strategy", () => {
   it("says why a link can't be used, and keeps the strategy there was", async () => {
     const { web } = await person("replanner");
     const first = ok(await web("POST", "/strategy", { link: address })).strategy;
-    expect((await web("POST", "/strategy", { link: "linkedin.com/in/ana" })).data.error.message).toMatch(/LinkedIn doesn't let other apps/);
+    expect((await web("POST", "/strategy", { link: "linkedin.com/in/ana" })).data.error.message).toMatch(/a page on LinkedIn/);
     expect((await web("POST", "/strategy", { link: `${address}/thin` })).data.error.message).toMatch(/isn't enough text/);
     expect(ok(await web("GET", "/strategy")).strategy.createdAt).toBe(first.createdAt);
   });

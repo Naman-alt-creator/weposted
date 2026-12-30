@@ -9,7 +9,6 @@ import "./main-menu.css";
 import { Menu } from "./main-menu";
 import { withIcons } from "./named";
 import s from "./site.module.css";
-import { ThemeRow } from "./theme";
 
 const json = (data: object) => ({ __html: JSON.stringify(data).replace(/</g, "\\u003c") });
 const To = ({ href, children }: { href: string; children: ReactNode }) => (href === "/" || !(href in EVERY) ? <a href={href}>{children}</a> : <Link href={href}>{children}</Link>);
@@ -35,7 +34,7 @@ export function Frame({ at, data, children }: { at: Path; data: object[]; childr
       <main>{children}</main>
       <footer className={s.foot}><div>
         <div className={s.cols}>{COLUMNS.map(([name, links]) => <div key={name}><span>{name}</span>{links.map(([href, label]) => <To key={label} href={href}>{withIcons(label)}</To>)}</div>)}</div>
-        <div className={s.end}><span>© 2026 WePosted</span><span>Open source under AGPL-3.0</span><ThemeRow className={s.theme} /></div>
+        <div className={s.end}><span>© 2026 WePosted</span><span>Open source under AGPL-3.0</span></div>
       </div></footer>
     </div>
   );
@@ -66,8 +65,7 @@ export const Part = ({ id, title, items, children }: { id: string; title: string
 /** A picture of the real app, in the colours of the page around it. */
 export const Shot = ({ step, alt, caption }: { step: number; alt: string; caption: string }) => (
   <figure className={s.shot}>
-    <img className={s.day} src={`/demo/step-${step}.webp`} width={1360} height={850} loading="lazy" alt={alt} />
-    <img className={s.night} src={`/demo/step-${step}-dark.webp`} width={1360} height={850} loading="lazy" alt={alt} />
+    <img src={`/demo/step-${step}.webp`} width={1360} height={850} loading="lazy" alt={alt} />
     <figcaption>{caption}</figcaption>
   </figure>
 );

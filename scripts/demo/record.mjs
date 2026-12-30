@@ -1,5 +1,5 @@
 /**
- * Photographs the real app, step by step, scheduling WePosted's own launch post. The landing page plays the steps in order.
+ * Photographs the real app, step by step, approving WePosted's own launch post. The landing page plays the steps in order.
  * Start a throwaway server first:  WEPOSTED_PGLITE_DIR=memory:// AUTH_DEV_NAME=WePosted npm run dev
  * Then:                            node scripts/demo/record.mjs
  * It needs Chrome (set CHROME to its path if it isn't found) and writes to public/demo/.
@@ -21,13 +21,7 @@ const API = `const api = async (method, path, body) => {
   const r = await fetch("/api/v1" + path, { method, headers: form ? {} : { "content-type": "application/json" }, body: form ? body : body && JSON.stringify(body) });
   const out = await r.json(); if (!r.ok) throw new Error(path + " " + JSON.stringify(out)); return out; };`;
 const save = async (name, png) => writeFileSync(new URL(name, OUT), await sharp(png).webp({ quality: 88 }).toBuffer());
-/** Every picture is taken twice: light, then dark. */
-const shoot = async (name) => {
-  await save(`${name}.webp`, await c.shot());
-  await c.run(`wepostedTheme.set("dark");`); await sleep(300);
-  await save(`${name}-dark.webp`, await c.shot());
-  await c.run(`wepostedTheme.set("light");`); await sleep(300);
-};
+const shoot = async (name) => save(`${name}.webp`, await c.shot());
 
 // The writing-help notice belongs to a server without a key, not to the product being shown.
 const TIDY = `if (!document.getElementById("tidy")) { const s = document.createElement("style"); s.id = "tidy"; s.textContent = "p.strip{display:none!important} *{caret-color:transparent!important}"; document.head.append(s); }`;
@@ -64,7 +58,7 @@ try {
   // Phones get the same steps photographed at phone size, while the post is still a draft.
   await c.size(390, 640, 2);
   await sleep(500);
-  const names = ["LinkedIn", "X", "Threads", "Bluesky", "Mastodon"];
+  const names = ["LinkedIn", "X", "Threads", "Facebook", "Reddit"];
   await c.run(`document.querySelector(".window").scrollTo(0, 0);`);
   await shoot("phone-0");
   for (const [i, name] of names.entries()) {
@@ -83,9 +77,9 @@ try {
   const step = async (label, at) => { await sleep(700); await shoot(`step-${steps.length}`); steps.push({ label, ...(at && { at }) }); };
   await step("One post, and the LinkedIn version beside it");
   for (const name of names.slice(1)) await step(name === "X" ? "The X version, as a thread" : `The ${name} version`, await click(tab(name)));
-  await step("Check what goes out", await click(press(`(t, b) => t === "Schedule" && !b.closest("dialog")`)));
+  await step("Check what goes out", await click(press(`(t, b) => t === "Approve" && !b.closest("dialog")`)));
   await step("Pick a time", await click(press(`(t) => t === "Pick a time"`)));
-  await step("All five scheduled", await click(press(`(t, b) => /^Schedule 5/.test(t) && b.closest("dialog")`)));
+  await step("All five approved", await click(press(`(t, b) => /^Approve 5/.test(t) && b.closest("dialog")`)));
   await c.run(`document.querySelector(".toast button")?.click();`);
   // A click beside the post window only closes it, so it has to be gone before the menu can be used.
   await c.run(`document.querySelector(".window-head button[aria-label=Close], .window-head [aria-label=Close]")?.click();`);

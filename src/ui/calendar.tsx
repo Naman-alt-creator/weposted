@@ -111,9 +111,9 @@ export function Calendar({ view, date, today, days, items, timezone, platform, p
         {/* On a phone seven columns don't fit, so the same posts are listed day by day. */}
         <div className="agenda">
           {agendaDays.map((d) => <section className="section" key={d}><h2>{dayName(d)}</h2><ul>{entries.filter((e) => e.day === d).map((e) => <li key={e.key}>{card({ ...e })}</li>)}</ul></section>)}
-          {!agendaDays.length && <div className="empty"><b>Nothing scheduled in these days</b><p>Schedule a post and it shows up here.</p><Link className="btn primary" href="/compose">Write a post</Link></div>}
+          {!agendaDays.length && <div className="empty"><b>Nothing goes out in these days</b><p>Approve a post and it shows up here.</p><Link className="btn primary" href="/compose">Write a post</Link></div>}
         </div>
-        <p className="meta">Times are in {timezone.replaceAll("_", " ")}. Drag a scheduled post to another day, or open it to pick an exact time.</p>
+        <p className="meta">Times are in {timezone.replaceAll("_", " ")}. Drag an approved post to another day, or open it to pick an exact time.</p>
       </div>
       {shown && <EntryDialog key={shown.key} e={shown} timezone={timezone} busy={busy} onClose={() => setOpen(null)} onMove={(at) => reschedule(shown, at)}
         onUnschedule={() => run("off", async () => { for (const v of shown.versions.filter((x) => x.status === "scheduled")) await api("POST", `/versions/${v.id}/unschedule`); toast("Back in your drafts."); setOpen(null); router.refresh(); })} />}
@@ -135,7 +135,7 @@ function EntryDialog({ e, timezone, busy, onClose, onMove, onUnschedule }: { e: 
           <div className="inline"><input id="move" type="datetime-local" required value={at} onChange={(ev) => setAt(ev.target.value)} /><button className="btn" disabled={!!busy || at === localInput(e.at, timezone)}>{busy === "move" ? "Moving…" : "Move"}</button></div>
         </form>
       )}
-      <div className="foot">{movable(e) && <button className="btn" disabled={!!busy} onClick={onUnschedule}>Take off the schedule</button>}<Link className="btn primary" href={`/compose/${e.postId}`}>Open post</Link></div>
+      <div className="foot">{movable(e) && <button className="btn" disabled={!!busy} onClick={onUnschedule}>Move back to drafts</button>}<Link className="btn primary" href={`/compose/${e.postId}`}>Open post</Link></div>
     </Dialog>
   );
 }

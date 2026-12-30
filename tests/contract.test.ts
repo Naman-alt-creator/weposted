@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync } from "node:fs";
 import { z } from "zod";
-import { PLATFORMS } from "@/platforms";
+import { ADAPTERS } from "@/platforms";
 import { checkVersion } from "@/platforms/check";
 import { demoAdapt } from "@/ai/demo";
 import { PLATFORM_ICONS } from "@/ui/icons";
@@ -11,10 +11,10 @@ import { registerFixtures } from "./fixtures";
 registerFixtures();
 const LONG = Array.from({ length: 60 }, (_, i) => `Sentence number ${i} explains one part of the idea in plain words.`).join(" ");
 
-describe.each(PLATFORMS.map((p) => [p.id, p] as const))("%s", (id, p) => {
+describe.each(ADAPTERS.map((p) => [p.id, p] as const))("%s", (id, p) => {
   it("has a safe id and unique formats", () => {
     expect(id).toMatch(/^[a-z][a-z0-9_]*$/);
-    expect(PLATFORMS.filter((x) => x.id === id)).toHaveLength(1);
+    expect(ADAPTERS.filter((x) => x.id === id)).toHaveLength(1);
     expect(p.formats.length).toBeGreaterThan(0);
     expect(new Set(p.formats.map((f) => f.id)).size).toBe(p.formats.length);
     for (const f of p.formats) expect(f.media.min).toBeLessThanOrEqual(f.media.max);

@@ -30,5 +30,5 @@ export const percent = (n: number | null) => (n === null ? "–" : `${n}%`);
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const nameOf = (p: { title: string; body?: string }) => p.title.trim() || (p.body ?? "").trim().split("\n")[0].slice(0, 90) || "Untitled";
 
-export const STATUS: Record<string, string> = { draft: "draft", scheduled: "scheduled", publishing: "publishing", published: "published", needs_action: "needs you", failed: "failed" };
+export const STATUS: Record<string, string> = { draft: "draft", scheduled: "coming up", publishing: "publishing", published: "published", needs_action: "needs you", failed: "failed" };
 export const needsPerson = (s: string) => s === "failed" || s === "needs_action";

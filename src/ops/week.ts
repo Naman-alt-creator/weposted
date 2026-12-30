@@ -21,12 +21,12 @@ export const weekOps = [
     run: (ctx, i) => weekSummary(ctx.workspaceId, i.week),
   }),
   op({
-    name: "week.plan", summary: "Plan this week or next week from the approved strategy: pick ideas and times, then write every post for each connected channel. Runs in the background, so look at week.get until state is ready. Call it again to retry posts that failed. Schedules nothing.", scope: "write", method: "POST", path: "/week/plan",
+    name: "week.plan", summary: "Plan this week or next week from the approved strategy: pick ideas and times, then write every post for each connected channel. Runs in the background, so look at week.get until state is ready. Call it again to retry posts that failed. Publishes nothing.", scope: "write", method: "POST", path: "/week/plan",
     input: z.object({ week: week.optional() }),
     run: async (ctx, i) => showWeek(ctx.workspaceId, await planWeek(ctx.workspaceId, i.week)),
   }),
   op({
-    name: "week.approve", summary: "Approve a planned week: schedules every post in it at its planned time. Publishes for real, so only use it when the person has read the posts. Posts whose time has passed move to the next free one. Reports any version that couldn't be scheduled.", scope: "publish", method: "POST", path: "/week/approve",
+    name: "week.approve", summary: "Approve a planned week: every post in it goes out at its planned time. Publishes for real, so only use it when the person has read the posts. Posts whose time has passed move to the next free one. Reports any version that couldn't be approved.", scope: "publish", method: "POST", path: "/week/approve",
     input: z.object({ week }),
     async run(ctx, i) {
       const done = await approveWeek(ctx.workspaceId, i.week);

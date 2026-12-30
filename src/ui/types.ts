@@ -12,8 +12,9 @@ import type { listLessons } from "@/core/learn";
 import type { weekSummary } from "@/core/summary";
 import type { ContextFile as ContextFileOf } from "@/core/files";
 import type { approveWeek, showWeek } from "@/core/week";
+import type { googleOf } from "@/core/google";
 import type { fits, mediaSummary, usedIn } from "@/core/library";
-import type { Timing } from "@/db/schema";
+import type { GeoResult, Issue, SeoResult, Timing } from "@/db/schema";
 import type { showMedia } from "@/ops/content";
 import type { showStrategy } from "@/ops/strategy";
 import type { Field, Format } from "@/platforms/types";
@@ -66,3 +67,20 @@ export type MediaDetails = Media & { fits: Json<ReturnType<typeof fits>>; usedIn
 export type MediaSummary = Out<typeof mediaSummary>;
 export type Notice = { id: string; type: string; title: string; body: string; postId: string | null; readAt: string | null; createdAt: string };
 export type ApiKey = { id: string; name: string; prefix: string; scopes: string[]; lastUsedAt: string | null; createdAt: string; /** Where an AI agent that signed in sends people back to. Null for a key made by hand. */ sentTo: string | null };
+
+// ---------- SEO, GEO and Writer agents ----------
+type Count = { fix: number; improve: number };
+type Every = "day" | "often" | "week" | "off";
+export type SeoCheck = SeoResult & Count & { checkedAt: string; before: (Count & { checkedAt: string }) | null };
+export type RivalRow = { link: string; pages: number; fresh: { url: string; seen: string }[]; checkedAt: string | null; problem?: string };
+export type Seo = { link: string; every: Every; rivals: RivalRow[]; check: SeoCheck | null };
+export type Google = Out<typeof googleOf>;
+/** What the address says after coming back from Google. */
+export type GoogleResult = { google?: string; message?: string };
+type Heard = { named: number; linked: number; asked: number; checkedAt: string };
+export type Geo = { link: string; name: string; questions: string[]; every: Every; /** How many the plan asks each week. */ tracked: number; share: { name: string; answers: number; you: boolean }[]; places: { url: string; title: string; question: string; answers: number }[]; assistant: string; check: (GeoResult & Heard) | null; history: Heard[] };
+export type ArticleRow = { id: string; phrase: string; title: string; url: string; words: number; postId: string | null; createdAt: string; updatedAt: string };
+export type ArticleFull = Omit<ArticleRow, "words"> & { slug: string; description: string; body: string; notes: Issue[]; gaps: string[]; sources: string[]; html: string; picture: Media | null; blogs: { accountId: string; platform: string; name: string; handle: string }[] };
+export type Thread = { id: string; url: string; community: string; title: string; asks: string; why: string; fit: "strong" | "some"; status: "new" | "replied" | "hidden"; reply: string; rules: string[]; notes: Issue[]; createdAt: string };
+export type Reddit = { words: string[]; every: Every; assistant: string; threads: Thread[] };
+export type { Every };

@@ -39,9 +39,9 @@ describe("getting started", () => {
     expect((await web("GET", "/nothing")).status).toBe(404);
     expect((await asUser(null)("GET", "/home")).status).toBe(401);
   });
-  it("says when a network keeps profiles behind its sign-in, instead of reading the sign-in page", async () => {
+  it("asks for their own website when given a page on a network", async () => {
     for (const [website, name] of [["linkedin.com/in/ana", "LinkedIn"], ["https://www.instagram.com/ana", "Instagram"], ["threads.net/@ana", "Threads"], ["x.com/ana", "X"]]) {
-      expect(await web("POST", "/brand/learn", { website })).toMatchObject({ status: 400, data: { error: { message: `${name} doesn't let other apps read profiles.` } } });
+      expect(await web("POST", "/brand/learn", { website })).toMatchObject({ status: 400, data: { error: { message: expect.stringContaining(`a page on ${name}, not a website of your own`) } } });
     }
   });
 });

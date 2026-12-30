@@ -1,5 +1,5 @@
 import type { RuleNote } from "@/core/rules";
-import { pgTable, text, integer, jsonb, timestamp, primaryKey, boolean, date, bigint } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, jsonb, timestamp, primaryKey, boolean, date, bigint, unique } from "drizzle-orm/pg-core";
 
 // Keep this file in step with migrations/*.sql (the migrations are the source of truth for the database).
 // Platform is a plain string on purpose: adding a platform never needs a migration.
@@ -277,6 +277,7 @@ export const aiCalls = pgTable("ai_calls", {
   model: text("model").notNull(),
   inputTokens: integer("input_tokens").notNull().default(0),
   outputTokens: integer("output_tokens").notNull().default(0),
+  searches: integer("searches").notNull().default(0), // live web searches, which are charged each
   createdAt: created(),
 });
 
@@ -392,7 +393,7 @@ export const usage = pgTable("usage", {
   id: id(),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }), // the brand's owner
   workspaceId: text("workspace_id").references(() => workspaces.id, { onDelete: "set null" }),
-  kind: text("kind").$type<"draft" | "paid_post" | "paid_link">().notNull(),
+  kind: text("kind").$type<"draft" | "paid_post" | "paid_link" | "question" | "article" | "reply" | "search">().notNull(),
   ref: text("ref"), // the post or version it was for, counted once
   amount: integer("amount").notNull().default(1),
   createdAt: created(),
@@ -469,6 +470,101 @@ export const blogPosts = pgTable("blog_posts", {
   status: text("status").$type<"draft" | "published">().notNull().default("draft"),
   publishedAt: ts("published_at"),
   oldSlugs: text("old_slugs").array().notNull().default([]),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+// ---------- SEO, GEO and Writer agents ----------
+export type SeoIssue = { id: string; level: "fix" | "improve"; title: string; why: string; how: string; /** Ready to paste. */ code?: string; pages: { url: string; found: string }[] };
+/** How often an agent works by itself. A missing one is off. `last` is when it last ran, by itself or not. */
+export type AutoAgent = "seo" | "geo" | "reddit" | "writer";
+export type Auto = Partial<Record<AutoAgent, { every: "day" | "often" | "week" | "off"; last?: string }>>;
+/** Another site, the pages it had, and the ones that were new since. */
+export type Rival = { link: string; known: string[]; fresh: { url: string; seen: string }[]; checkedAt: string | null; problem?: string };
+export type SeoResult = { link: string; pages: { url: string; title: string; description: string }[]; more: number; sitemap: number | null; issues: SeoIssue[]; passed: string[]; rewrites?: { url: string; title: string; description: string }[] };
+export type GeoReader = { id: string; name: string; what: string; allowed: boolean };
+export type GeoAnswer = { question: string; answer: string; named: boolean; linked: boolean; others: string[]; /** How it describes the brand, in its own words. */ said?: { quote: string; tone: "good" | "neutral" | "bad" }; sources: { url: string; title: string }[]; failed?: string };
+export type GeoResult = { link: string; name: string; readers: GeoReader[] | null; words: number | null; assistant: string; answers: GeoAnswer[] };
+export type ArticleTopic = { phrase: string; title: string; why: string; page: string | null };
+
+/** What the search agents were told about a brand: its site, the name to look for and the questions its buyers ask. */
+export const searchSetups = pgTable("search_setups", {
+  workspaceId: text("workspace_id").primaryKey().references(() => workspaces.id, { onDelete: "cascade" }),
+  link: text("link").notNull().default(""),
+  name: text("name").notNull().default(""),
+  questions: jsonb("questions").$type<string[]>().notNull().default([]),
+  topics: jsonb("topics").$type<ArticleTopic[]>().notNull().default([]),
+  auto: jsonb("auto").$type<Auto>().notNull().default({}),
+  rivals: jsonb("rivals").$type<Rival[]>().notNull().default([]),
+  words: jsonb("words").$type<string[]>().notNull().default([]), // what the Reddit agent looks for
+  updatedAt: updated(),
+});
+
+/** One line of Search Console numbers. `ctr` is a percentage. */
+export type GoogleRow = { name: string; clicks: number; impressions: number; ctr: number; position: number };
+/** The last 28 days from Google, as they were read. */
+export type GoogleNumbers = {
+  search: { from: string; to: string; clicks: number; impressions: number; ctr: number; position: number | null; before: { clicks: number; impressions: number } | null; queries: GoogleRow[]; pages: GoogleRow[]; /** Just below the first few results. */ near: (GoogleRow & { page: string })[]; /** Shown often and hardly ever opened. */ quiet: GoogleRow[] } | null;
+  visits: { from: string; to: string; sessions: number; before: number; channels: { name: string; sessions: number; before: number }[]; ai: { name: string; sessions: number }[]; social: { name: string; sessions: number }[]; landing: { name: string; sessions: number }[] } | null;
+  problems: string[];
+};
+/** A brand's read-only link to its Search Console site and Analytics property. */
+export const googleLinks = pgTable("google_links", {
+  workspaceId: text("workspace_id").primaryKey().references(() => workspaces.id, { onDelete: "cascade" }),
+  accessToken: text("access_token").notNull(), // encrypted, like the next one
+  refreshToken: text("refresh_token"),
+  expiresAt: ts("expires_at"),
+  status: text("status").$type<"active" | "expired">().notNull().default("active"),
+  sites: jsonb("sites").$type<string[]>().notNull().default([]),
+  properties: jsonb("properties").$type<{ id: string; name: string; account: string }[]>().notNull().default([]),
+  site: text("site").notNull().default(""),
+  property: text("property").notNull().default(""),
+  numbers: jsonb("numbers").$type<GoogleNumbers>(),
+  checkedAt: ts("checked_at"),
+  updatedAt: updated(),
+});
+
+/** A Reddit thread worth answering, and the answer drafted for it. The person posts it themselves. */
+export const threads = pgTable("threads", {
+  id: id(),
+  workspaceId: ws(),
+  url: text("url").notNull(),
+  community: text("community").notNull().default(""),
+  title: text("title").notNull().default(""),
+  asks: text("asks").notNull().default(""),
+  why: text("why").notNull().default(""),
+  fit: text("fit").$type<"strong" | "some">().notNull().default("some"),
+  status: text("status").$type<"new" | "replied" | "hidden">().notNull().default("new"),
+  reply: text("reply").notNull().default(""),
+  rules: jsonb("rules").$type<string[]>().notNull().default([]), // what the community says about promotion, as far as it could be read
+  notes: jsonb("notes").$type<Issue[]>().notNull().default([]),
+  createdAt: created(),
+}, (t) => [unique().on(t.workspaceId, t.url)]);
+
+/** One look at a brand's site ("seo") or at what an AI answers about it ("geo"). Kept, so the next one can be compared. */
+export const searchChecks = pgTable("search_checks", {
+  id: id(),
+  workspaceId: ws(),
+  kind: text("kind").$type<"seo" | "geo">().notNull(),
+  result: jsonb("result").$type<SeoResult | GeoResult>().notNull(),
+  createdAt: created(),
+});
+
+/** An article for the brand's own site, written to answer one search. */
+export const articles = pgTable("articles", {
+  id: id(),
+  workspaceId: ws(),
+  phrase: text("phrase").notNull().default(""),
+  title: text("title").notNull().default(""),
+  slug: text("slug").notNull().default(""),
+  description: text("description").notNull().default(""),
+  body: text("body").notNull().default(""), // Markdown
+  url: text("url").notNull().default(""), // where the person published it
+  notes: jsonb("notes").$type<Issue[]>().notNull().default([]), // claims the pages don't support
+  gaps: jsonb("gaps").$type<string[]>().notNull().default([]), // what only the person can add
+  sources: jsonb("sources").$type<string[]>().notNull().default([]), // the pages it was written from
+  mediaId: text("media_id").references(() => media.id, { onDelete: "set null" }), // its picture
+  postId: text("post_id").references(() => posts.id, { onDelete: "set null" }),
   createdAt: created(),
   updatedAt: updated(),
 });

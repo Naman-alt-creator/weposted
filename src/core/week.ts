@@ -12,7 +12,7 @@ import { canRetry, enqueue, type Job } from "./jobs";
 import { notify } from "./notify";
 import { accessOf, planFor, takeDraft } from "./plans";
 import { scheduleVersion } from "./schedule";
-import { gather } from "./source";
+import { research } from "./source";
 import { addDays, dayKey, dayStart, monday, upcomingSlots, type Slot } from "./time";
 import { getBrand, getPost, present, type VersionRow } from "./versions";
 
@@ -23,8 +23,8 @@ const v = schema.versions;
 export type WeekPost = typeof wp.$inferSelect;
 
 const HOUR = 3600_000;
-/** Workdays for each number of posts a week. 0 is Sunday. */
-const DAYS: Record<number, number[]> = { 1: [2], 2: [2, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5] };
+/** The days for each number of posts a week: workdays first. 0 is Sunday. */
+const DAYS: Record<number, number[]> = { 1: [2], 2: [2, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6], 7: [0, 1, 2, 3, 4, 5, 6] };
 
 /** When to post: spread over the workdays, at the queue's times. With other queue days, those win. */
 export function postingTimes(perWeek: number, slots: (Slot & { platform: string | null })[]): Slot[] {
@@ -174,12 +174,12 @@ async function chooseIdeas(workspaceId: string, strategy: typeof st.$inferSelect
   if (ideas.length >= want) return { ideas, note: "" };
   let problem = "";
   const results = await topicResults(workspaceId);
-  const more = await gather(strategy.source || strategy.link)
-    .then(async (found) => moreIdeas(await getBrand(workspaceId), strategy.plan, found.pages, [...ideas.map((i) => i.title), ...past], want - ideas.length, results.enoughData ? results.topics : []))
+  const more = await (strategy.link ? research(strategy.link).then((r) => r.pages) : Promise.resolve([{ url: "", text: strategy.source }])) // some older strategies were made from words alone
+    .then(async (pages) => moreIdeas(await getBrand(workspaceId), strategy.plan, pages, [...ideas.map((i) => i.title), ...past], want - ideas.length, results.enoughData ? results.topics : []))
     // With some ideas in hand, a page that can't be read shouldn't stop the week.
     .catch((e) => { if (!(e instanceof AppError) || !ideas.length) throw e; problem = e.message; return []; });
   const all = [...ideas, ...more];
-  if (!all.length) throw new AppError("invalid", "There was nothing new to write about in what you shared. Add ideas on the Strategy page, or start from another link.");
+  if (!all.length) throw new AppError("invalid", "There was nothing new to write about on your website. Add ideas on the Strategy page.");
   const note = all.length < want ? `Planned ${all.length} of ${want} posts. ${problem || "There was nothing else new to write about on your pages."}` : "";
   return { ideas: all, note };
 }
@@ -267,7 +267,7 @@ async function itemToChange(workspaceId: string, id: string) {
   const [item] = await db.select().from(wp).where(and(eq(wp.id, id), eq(wp.workspaceId, workspaceId)));
   if (!item) throw new AppError("not_found", "That post isn't in a planned week.");
   const out = item.postId ? await db.select({ id: v.id }).from(v).where(and(eq(v.postId, item.postId), ne(v.status, "draft"))).limit(1) : [];
-  if (out.length) throw new AppError("conflict", "This post is already scheduled. Change it in the queue.");
+  if (out.length) throw new AppError("conflict", "This post is already approved. Change it in the queue.");
   return item;
 }
 

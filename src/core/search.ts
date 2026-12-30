@@ -1,0 +1,305 @@
+// What the SEO, GEO and Writer agents keep, and the pages they work from.
+import { and, desc, eq, notInArray } from "drizzle-orm";
+import { articleTopics, askAround, buyerQuestions, onlyKnownLinks, pitch, rewriteHeads, says, writeArticle } from "@/ai/search";
+import { aiMode, aiName } from "@/ai/ask";
+import { eachLimited } from "@/ai/writer";
+import { getDb, schema } from "@/db";
+import type { AutoAgent, GeoResult, Rival, SeoResult } from "@/db/schema";
+import { hostOf } from "./links";
+import { everyOf, ran } from "./auto";
+import { canDraw, draw, type PictureShape } from "@/ai/ask";
+import { edit } from "@/ai/writer";
+import { sections, slugOf } from "./article";
+import { AppError } from "./errors";
+import { saveMedia } from "./media";
+import { accessOf, takeDrafts, takeExtra } from "./plans";
+import { htmlToText, safeFetch } from "./safe-fetch";
+import { checkSite, DESCRIPTION, look, readable, siteOf, TITLE, watch } from "./seo";
+import { findNew } from "./reddit";
+import { research } from "./source";
+import { getBrand } from "./versions";
+import { googleOf, refreshGoogle } from "./google";
+import { keep, setupOf } from "./search-setup";
+
+const { searchChecks: checks, articles } = schema;
+export { keep, setupOf };
+/** Older checks are dropped: the last ones are enough to see which way things go. */
+const KEEP = 12;
+export const MAX_QUESTIONS = 25, MAX_RIVALS = 3;
+/** How many questions this brand's plan asks each week. */
+export const trackedBy = async (workspaceId: string) => (await accessOf(workspaceId)).plan?.tracked ?? 5;
+
+type Row<T> = { id: string; result: T; createdAt: Date };
+async function history<T>(workspaceId: string, kind: "seo" | "geo") {
+  return (await (await getDb()).select({ id: checks.id, result: checks.result, createdAt: checks.createdAt }).from(checks).where(and(eq(checks.workspaceId, workspaceId), eq(checks.kind, kind))).orderBy(desc(checks.createdAt), desc(checks.id)).limit(KEEP)) as Row<T>[];
+}
+async function add(workspaceId: string, kind: "seo" | "geo", result: SeoResult | GeoResult) {
+  const db = await getDb();
+  await db.insert(checks).values({ workspaceId, kind, result });
+  const last = await history(workspaceId, kind);
+  await db.delete(checks).where(and(eq(checks.workspaceId, workspaceId), eq(checks.kind, kind), notInArray(checks.id, last.map((x) => x.id))));
+}
+
+// ---------- SEO ----------
+const seoCount = (r: SeoResult) => ({ fix: r.issues.filter((i) => i.level === "fix").length, improve: r.issues.filter((i) => i.level === "improve").length });
+export async function seoOf(workspaceId: string) {
+  const [{ link, auto, rivals }, rows] = await Promise.all([setupOf(workspaceId), history<SeoResult>(workspaceId, "seo")]);
+  const [last, ...before] = rows;
+  // Only the same site can be compared.
+  const old = last && before.find((r) => new URL(r.result.link).host === new URL(last.result.link).host);
+  return { link, every: everyOf(auto, "seo"), rivals: rivals.map(({ known, ...r }) => ({ ...r, pages: known.length })), check: last ? { ...last.result, ...seoCount(last.result), checkedAt: last.createdAt, before: old ? { ...seoCount(old.result), checkedAt: old.createdAt } : null } : null };
+}
+export async function runSeo(workspaceId: string, link?: string) {
+  const at = link?.trim() || (await setupOf(workspaceId)).link;
+  if (!at) throw new AppError("invalid", "Add the address of your website first.");
+  const result = await checkSite(at);
+  await keep(workspaceId, { link: result.link });
+  await add(workspaceId, "seo", result);
+  await ran(workspaceId, "seo");
+  await Promise.all([watchRivals(workspaceId), refreshGoogle(workspaceId).catch(() => {})]); // not everyone connected Google
+  return seoOf(workspaceId);
+}
+
+async function watchRivals(workspaceId: string) {
+  const { rivals } = await setupOf(workspaceId);
+  if (!rivals.length) return;
+  const next = await eachLimited(rivals, 3, watch);
+  await keep(workspaceId, { rivals: next.map((r, i) => (r.status === "fulfilled" ? r.value : { ...rivals[i], problem: r.reason instanceof AppError ? r.reason.message : "It couldn't be read this time." })) });
+}
+/** The sites to compare with. Ones that were there before keep what is known about them. */
+export async function setRivals(workspaceId: string, links: string[]) {
+  const s = await setupOf(workspaceId);
+  const host = (l: string) => hostOf(l).replace(/^www\./, "");
+  const next = new Map<string, Rival>();
+  for (const l of links.map((x) => x.trim()).filter(Boolean)) {
+    const link = siteOf(l).toString();
+    if (host(link) === host(s.link)) throw new AppError("invalid", "That's your own site. Add a competitor's.");
+    next.set(host(link), s.rivals.find((r) => host(r.link) === host(link)) ?? { link, known: [], fresh: [], checkedAt: null });
+  }
+  if (next.size > MAX_RIVALS) throw new AppError("invalid", `Add up to ${MAX_RIVALS} sites.`);
+  await keep(workspaceId, { rivals: [...next.values()] });
+  await watchRivals(workspaceId);
+  return seoOf(workspaceId);
+}
+
+const HEADS = ["title", "description", "same-title", "same-description", "long-title"];
+/** New titles and descriptions for the pages that need one. The person puts them on the site. */
+export async function rewriteSeo(workspaceId: string) {
+  const [last] = await history<SeoResult>(workspaceId, "seo");
+  if (!last) throw new AppError("conflict", "Check your site first.");
+  // First the pages Google shows a lot and nobody opens, then the ones that lack a title or description.
+  const quiet = (await googleOf(workspaceId)).numbers?.search?.quiet.map((p) => p.name) ?? [];
+  const need = [...new Set([...quiet, ...last.result.issues.filter((i) => HEADS.includes(i.id)).flatMap((i) => i.pages.map((p) => p.url))])].slice(0, 10);
+  if (!need.length) throw new AppError("conflict", "Every page already has a title and a description of its own.");
+  const read = await eachLimited(need, 5, async (url) => ({ url, text: htmlToText((await safeFetch(url, { maxBytes: 1_500_000, truncate: true, timeoutMs: 12_000 })).body.toString("utf8")).slice(0, 3000) }));
+  const pages = read.flatMap((r) => (r.status === "fulfilled" && r.value.text.trim() ? [r.value] : []));
+  if (!pages.length) throw new AppError("invalid", "None of those pages could be read just now. Try again in a minute.");
+  const giveBack = await takeDrafts(workspaceId, "seo", 1);
+  try {
+    const rewrites = await rewriteHeads(await getBrand(workspaceId), pages);
+    await (await getDb()).update(checks).set({ result: { ...last.result, rewrites } }).where(eq(checks.id, last.id));
+  } catch (e) { await giveBack(); throw e; }
+  return seoOf(workspaceId);
+}
+export { DESCRIPTION, TITLE };
+
+// ---------- GEO ----------
+type Answers = GeoResult["answers"];
+/** Who the answers name, most often first, with the brand among them. */
+export function shareOf(name: string, answers: Answers): { name: string; answers: number; you: boolean }[] {
+  const n = new Map<string, { name: string; answers: number; you: boolean }>();
+  for (const a of answers) for (const x of a.others.filter((o, i, all) => all.findIndex((y) => y.toLowerCase() === o.toLowerCase()) === i)) { const k = x.toLowerCase(); n.set(k, { name: n.get(k)?.name ?? x, answers: (n.get(k)?.answers ?? 0) + 1, you: false }); }
+  const you = answers.filter((a) => a.named).length;
+  return [...(answers.length ? [{ name, answers: you, you: true }] : []), ...n.values()].sort((a, b) => b.answers - a.answers || Number(b.you) - Number(a.you)).filter((x, i) => i < 8 || x.you);
+}
+/** Pages the answers were read from that aren't the brand's own or a rival's shop window: where a mention could help. */
+export function placesOf(site: string, answers: Answers): { url: string; title: string; question: string; answers: number }[] {
+  const host = (u: string) => hostOf(u).replace(/^www\./, "");
+  const named = answers.flatMap((a) => a.others.map((o) => o.toLowerCase().replace(/[^a-z0-9]/g, ""))).filter((x) => x.length > 2);
+  const n = new Map<string, { url: string; title: string; question: string; answers: number }>();
+  for (const a of answers) for (const s of a.sources) {
+    const h = host(s.url);
+    if (!h || h === host(site) || named.some((x) => h.split(".")[0].replace(/-/g, "") === x)) continue;
+    const had = n.get(s.url);
+    n.set(s.url, { url: s.url, title: had?.title || s.title, question: had?.question ?? a.question, answers: (had?.answers ?? 0) + 1 });
+  }
+  return [...n.values()].sort((a, b) => b.answers - a.answers).slice(0, 8);
+}
+
+const geoCount = (r: GeoResult) => { const ok = r.answers.filter((a) => !a.failed); return { named: ok.filter((a) => a.named).length, linked: ok.filter((a) => a.linked).length, asked: ok.length }; };
+export async function geoOf(workspaceId: string) {
+  const [{ link, name, questions, auto }, rows, tracked] = await Promise.all([setupOf(workspaceId), history<GeoResult>(workspaceId, "geo"), trackedBy(workspaceId)]);
+  const [last] = rows;
+  const answers = last?.result.answers.filter((a) => !a.failed) ?? [];
+  return {
+    every: everyOf(auto, "geo"), tracked, share: shareOf(name, answers), places: placesOf(last?.result.link ?? link, answers),
+    link, name, questions, assistant: aiName(), // empty when this server has no AI to ask
+    check: last ? { ...last.result, ...geoCount(last.result), checkedAt: last.createdAt } : null,
+    history: rows.map((r) => ({ ...geoCount(r.result), checkedAt: r.createdAt })).filter((r) => r.asked),
+  };
+}
+
+/** The pages of their own that the agents read before they write or ask anything. */
+export async function material(workspaceId: string) {
+  const s = await setupOf(workspaceId);
+  const read = s.link ? await research(s.link).then((r) => r.pages, () => []) : [];
+  const pages = [...(s.brand.about ? [{ url: "", text: s.brand.about }] : []), ...read];
+  return { ...s, pages };
+}
+export const NOTHING = "Add your website first, or say what you do in Brand voice.";
+
+export async function suggestQuestions(workspaceId: string, i: { link?: string; name?: string } = {}) {
+  if (i.link?.trim()) siteOf(i.link);
+  if (i.link?.trim() || i.name?.trim()) await keep(workspaceId, { ...(i.link?.trim() ? { link: i.link.trim() } : {}), ...(i.name?.trim() ? { name: i.name.trim() } : {}) });
+  const m = await material(workspaceId);
+  if (!m.pages.length) throw new AppError("invalid", NOTHING);
+  const questions = await buyerQuestions(m.brand, m.name, m.pages, await trackedBy(workspaceId));
+  if (!questions.length) throw new AppError("unavailable", "No good questions came out of your pages. Write one of your own.");
+  await keep(workspaceId, { questions });
+  return geoOf(workspaceId);
+}
+
+export async function runGeo(workspaceId: string, i: { link?: string; name?: string; questions?: string[] }) {
+  const s = await setupOf(workspaceId);
+  const link = i.link?.trim() || s.link;
+  const name = i.name?.trim() || s.name;
+  const questions = [...new Set((i.questions ?? s.questions).map((q) => q.trim()).filter(Boolean))].slice(0, await trackedBy(workspaceId));
+  if (!link && !questions.length) throw new AppError("invalid", "Add your website or a question first.");
+  const told = questions.find((q) => says(q, name));
+  if (told) throw new AppError("invalid", `Leave ${name} out of "${told}". The check is whether the AI names you by itself.`);
+  if (link) siteOf(link);
+  await keep(workspaceId, { questions, name, ...(link ? { link } : {}) });
+  const asking = questions.length > 0 && aiMode() !== "demo";
+  const giveBack = asking ? await takeExtra(workspaceId, "question", questions.length) : null;
+  try {
+    const [site, answers] = await Promise.all([
+      link ? readable(link).catch((e) => { if (!asking) throw e; return null; }) : null,
+      asking ? askAround(workspaceId, name, link, questions) : [],
+    ]);
+    const good = answers.filter((a) => !a.failed).length;
+    if (giveBack && good < answers.length) { await giveBack(); if (good) await takeExtra(workspaceId, "question", good).catch(() => {}); } // questions that failed cost nothing
+    await add(workspaceId, "geo", { link: site?.link ?? link, name, readers: site?.readers ?? null, words: site?.words ?? null, assistant: aiName(), answers });
+    await ran(workspaceId, "geo");
+  } catch (e) { await giveBack?.(); throw e; }
+  return geoOf(workspaceId);
+}
+
+/** A message to the page's owner, asking for a mention. It is only written: the person sends it. */
+export async function writePitch(workspaceId: string, url: string) {
+  const m = await setupOf(workspaceId);
+  const { places } = await geoOf(workspaceId);
+  const place = places.find((p) => p.url === url);
+  if (!place) throw new AppError("not_found", "That page isn't among the ones the last answers read.");
+  const text = htmlToText((await safeFetch(url, { maxBytes: 1_500_000, truncate: true, timeoutMs: 12_000 })).body.toString("utf8")).slice(0, 8000);
+  const giveBack = await takeDrafts(workspaceId, "pitch", 1);
+  try { return { url, ...(await pitch(m.brand, { name: m.name, site: m.link, page: { url, text }, question: place.question })) }; } catch (e) { await giveBack(); throw e; }
+}
+
+/** An llms.txt made of what the site's own pages say about themselves. */
+export async function llmsFor(workspaceId: string): Promise<string> {
+  const { link, name, brand } = await setupOf(workspaceId);
+  if (!link) throw new AppError("invalid", "Add the address of your website first.");
+  const [last] = await history<SeoResult>(workspaceId, "seo");
+  const same = last && hostOf(last.result.link) === hostOf(link) && Date.now() - +last.createdAt < 7 * 86400_000;
+  const site = same ? last.result : await checkSite(link);
+  const hidden = new Set(site.issues.filter((i) => ["noindex", "broken"].includes(i.id)).flatMap((i) => i.pages.map((p) => p.url)));
+  const one = (t: string) => t.replace(/\s+/g, " ").trim();
+  const [home, ...rest] = site.pages;
+  const about = one(brand.message || home?.description || brand.about).slice(0, 400);
+  return [`# ${name}`, about && `> ${about}`, ["## Pages", ...[home, ...rest].filter((p) => p && p.title && !hidden.has(p.url)).map((p) => `- [${one(p.title).replace(/[[\]]/g, "")}](${p.url})${p.description ? `: ${one(p.description)}` : ""}`)].join("\n")].filter(Boolean).join("\n\n") + "\n";
+}
+
+// ---------- Writer ----------
+export async function suggestTopics(workspaceId: string) {
+  const m = await material(workspaceId);
+  if (!m.pages.length) throw new AppError("invalid", NOTHING);
+  const [{ numbers }, [geo], written] = await Promise.all([googleOf(workspaceId), history<GeoResult>(workspaceId, "geo"), (await getDb()).select({ title: articles.title, phrase: articles.phrase }).from(articles).where(eq(articles.workspaceId, workspaceId)).orderBy(desc(articles.createdAt)).limit(60)]);
+  const topics = await articleTopics(m.brand, m.pages, geo?.result.answers.filter((a) => !a.failed && !a.named).map((a) => a.question) ?? [], written.flatMap((w) => [w.phrase, w.title]).filter(Boolean), numbers?.search?.near.map((n) => n.name) ?? []);
+  if (!topics.length) throw new AppError("unavailable", "No new topics came out of your pages. Type the search you want to answer instead.");
+  await keep(workspaceId, { topics });
+  return topics;
+}
+
+export async function newArticle(workspaceId: string, i: { phrase: string; notes: string; tone?: string }) {
+  const m = await material(workspaceId);
+  if (!m.pages.length && !i.notes.trim()) throw new AppError("invalid", `${NOTHING} Or add notes for this article.`);
+  if (aiMode() === "demo") throw new AppError("unavailable", "Writing help isn't switched on yet.");
+  const giveBack = await takeExtra(workspaceId, "article");
+  try {
+    const a = await writeArticle(m.brand, { ...i, pages: m.pages });
+    const [row] = await (await getDb()).insert(articles).values({ workspaceId, phrase: i.phrase, ...a, sources: m.pages.map((p) => p.url).filter(Boolean) }).returning();
+    if (m.topics.some((t) => t.phrase === i.phrase)) await keep(workspaceId, { topics: m.topics.filter((t) => t.phrase !== i.phrase) });
+    return row;
+  } catch (e) { await giveBack(); throw e; }
+}
+
+/** Bring a page that is already online up to date. The new text is an article of its own: the page changes only when they put it there. */
+export async function refreshArticle(workspaceId: string, i: { url: string; phrase: string; notes: string; tone?: string }) {
+  if (aiMode() === "demo") throw new AppError("unavailable", "Writing help isn't switched on yet.");
+  const m = await material(workspaceId);
+  const url = siteOf(i.url).toString();
+  if (!m.link) throw new AppError("invalid", "Add the address of your website first.");
+  const host = (u: string) => hostOf(u).replace(/^www\./, "");
+  if (host(url) !== host(m.link)) throw new AppError("invalid", `Pick a page on ${host(m.link)}.`);
+  const page = await safeFetch(url, { maxBytes: 1_500_000, truncate: true, timeoutMs: 20_000 });
+  const html = page.body.toString("utf8");
+  const text = htmlToText(html).slice(0, 24_000);
+  if (text.length < 200) throw new AppError("invalid", "There isn't enough text on that page to work from.");
+  const links = [...new Set(look(html, page.url).links)].slice(0, 60);
+  const giveBack = await takeExtra(workspaceId, "article");
+  try {
+    const a = await writeArticle(m.brand, { phrase: i.phrase, notes: i.notes, tone: i.tone, pages: m.pages.filter((p) => p.url !== page.url), old: { url: page.url, text, links } });
+    const slug = new URL(page.url).pathname.split("/").filter(Boolean).at(-1) ?? a.slug; // its address stays
+    const [row] = await (await getDb()).insert(articles).values({ workspaceId, phrase: i.phrase, ...a, slug, url: page.url, sources: [page.url, ...m.pages.map((p) => p.url).filter((u) => u && u !== page.url)] }).returning();
+    return row;
+  } catch (e) { await giveBack(); throw e; }
+}
+
+/** What an agent does on its own turn, and what to tell the person. Null when there is nothing worth reading. */
+export async function turn(workspaceId: string, agent: AutoAgent): Promise<{ title: string; body: string } | null> {
+  if (agent === "seo") {
+    const old = (await seoOf(workspaceId)).check;
+    const { check, rivals } = await runSeo(workspaceId);
+    const had = new Set(old?.issues.map((i) => i.id));
+    const issues = check!.issues.filter((i) => !had.has(i.id));
+    const pages = rivals.flatMap((r) => r.fresh.filter((f) => f.seen === r.checkedAt));
+    if (!issues.length && !pages.length) return null;
+    return { title: issues.length ? `New on your site: ${issues[0].title.toLowerCase()}${issues.length > 1 ? `, and ${issues.length - 1} more` : ""}` : `A competitor added ${pages.length === 1 ? "a page" : `${pages.length} pages`}`, body: issues.length ? issues[0].how : pages[0].url };
+  }
+  if (agent === "geo") {
+    const { check } = await runGeo(workspaceId, {});
+    return check && check.asked ? { title: `You were named in ${check.named} of ${check.asked} AI answers`, body: "" } : null;
+  }
+  if (agent === "reddit") {
+    const found = await findNew(workspaceId);
+    return found ? { title: `${found === 1 ? "A Reddit thread" : `${found} Reddit threads`} you could answer`, body: "" } : null;
+  }
+  const { topics } = await setupOf(workspaceId);
+  const [next] = topics.length ? topics : await suggestTopics(workspaceId);
+  const a = await newArticle(workspaceId, { phrase: next.phrase, notes: "" });
+  return { title: `An article to read: ${a.title}`, body: "" };
+}
+
+/** Change one part of an article, and leave the rest alone. */
+export async function changePart(workspaceId: string, row: typeof articles.$inferSelect, i: { part: number; how: string }) {
+  const parts = sections(row.body);
+  const part = parts[i.part];
+  if (!part) throw new AppError("not_found", "That part isn't there any more. Reload the page.");
+  const { brand } = await setupOf(workspaceId);
+  const [text] = await edit(brand, { action: "custom", text: part.text, instruction: `${i.how}. This is one part of a longer article called "${row.title}". Keep the Markdown${part.heading ? " and start with a ## heading" : ", without a heading"}. Keep its links. Add no facts, numbers or links that aren't in it.` });
+  const links = [...part.text.matchAll(/\]\((https?:[^\s)]+)/g)].map((m) => m[1]);
+  parts[i.part] = { ...part, text: `${onlyKnownLinks(text, links).trim()}\n\n` };
+  const [saved] = await (await getDb()).update(articles).set({ body: parts.map((p) => p.text).join("").trim(), updatedAt: new Date() }).where(eq(articles.id, row.id)).returning();
+  return saved;
+}
+
+/** Draw a picture. It goes to the brand's files, and counts as one AI draft. */
+export async function drawFor(workspaceId: string, i: { about: string; shape: PictureShape }) {
+  if (!canDraw()) throw new AppError("unavailable", "Making pictures needs an OpenAI key on the server.");
+  const { brand } = await setupOf(workspaceId);
+  const giveBack = await takeDrafts(workspaceId, "picture", 1);
+  try {
+    const data = await draw(workspaceId, `An illustration for a post or article. What it shows: ${i.about}\n${brand.about ? `Who it is for: ${(brand.audience || brand.about).slice(0, 300)}\n` : ""}One clear subject, calm background, room around it. No words, letters, numbers, logos, watermarks, charts or screens with text. No real or recognisable people.`, i.shape);
+    return await saveMedia(workspaceId, data, `${slugOf(i.about).slice(0, 60) || "picture"}.jpg`, i.about.slice(0, 1000));
+  } catch (e) { await giveBack(); throw e; }
+}

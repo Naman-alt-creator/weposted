@@ -9,32 +9,32 @@ import { platform } from "../../src/platforms";
 import { SHOWCASE_FACE } from "../../src/platforms/sandbox";
 import { Composer } from "../../src/ui/editor/composer";
 // @ts-expect-error A plain script without types.
-import { VERSIONS } from "./launch-post.mjs";
+import { POST, VERSIONS } from "./launch-post.mjs";
 
 const PAGE = "public/landing.html";
 const FIRST = "x"; // the one that is open when the page loads
 const WHY: Record<string, string> = {
   linkedin: "Opens with why it matters to the reader, lists the limits, and ends on a question.",
-  x: "Split into three posts, because the original is 467 characters and X allows 280. The link sits alone at the end.",
+  x: `Split into three posts, because the original is ${POST.body.length} characters and X allows 280. The link sits alone at the end.`,
   threads: "Starts with one thing we learned instead of the announcement.",
-  bluesky: "Shorter, because Bluesky allows 300 characters and counts the whole link.",
-  mastodon: "Says what’s missing, and ends with two hashtags, because that’s how people find posts there.",
+  facebook: "Says the news first, because Facebook folds long posts behind “See more”.",
+  reddit: "Says it’s our own project, names what’s missing, and asks a question people there can answer.",
 };
-const versions = Object.entries(VERSIONS as Record<string, { text: string; parts?: string[] }>);
+const versions = Object.entries(VERSIONS as Record<string, { text: string; title?: string; parts?: string[] }>);
 const n = (x: number) => x.toLocaleString("en-US");
 const curly = (s: string) => s.replace(/(\w)'(\w)/g, "$1’$2").replace(/"([^"]*)"/g, "“$1”");
 
 /** Pictures of a post box: nothing in them scrolls or takes focus. */
-const box = (id: string, text: string, parts: string[] | undefined, length: { length: number; max: number }) => renderToStaticMarkup(createElement(Composer, {
-  v: { platform: id, platformName: platform(id).name, format: parts ? "thread" : "post", body: parts ? "thread" : "single", content: { title: "", text: curly(text), parts: (parts ?? []).map(curly) }, files: [], account: { name: "WePosted", avatar: SHOWCASE_FACE } as never, titled: false }, length,
+const box = (id: string, title: string, text: string, parts: string[] | undefined, length: { length: number; max: number }) => renderToStaticMarkup(createElement(Composer, {
+  v: { platform: id, platformName: platform(id).name, format: parts ? "thread" : "post", body: parts ? "thread" : "single", content: { title: curly(title), text: curly(text), parts: (parts ?? []).map(curly) }, files: [], account: { name: "WePosted", avatar: SHOWCASE_FACE } as never, titled: false }, length,
 })).replace(/^(<link[^>]*>)+| tabindex="0"| referrerPolicy="no-referrer"/g, "").replace(/^<div class="cx-wrap">|<\/div>$/g, "").replaceAll(`<img class="face"`, `<img class="face" width="40" height="40" loading="lazy"`);
 
 export function panels() {
-  return versions.map(([id, { text, parts }]) => {
+  return versions.map(([id, { text, title = "", parts }]) => {
     const p = platform(id), format = p.formats.find((f) => f.id === (parts ? "thread" : "post"))!;
     const lengths = (parts ?? [text]).map((t) => p.measure(t)), max = format.maxText ?? p.maxText;
     const said = parts ? `<small>${["", "One post", "Two posts", "Three posts"][parts.length]}<span>${lengths.map(n).join(", ")} / ${n(max)}</span></small>` : `<small>One post<span>${n(lengths[0])} / ${n(max)}</span></small>`;
-    return `   <article class="version" data-panel="${id}"${id === FIRST ? "" : " hidden"}>${box(id, text, parts, { length: lengths[0], max })}${said}<p class="why"><b>What changed.</b> ${WHY[id]}</p></article>`;
+    return `   <article class="version" data-panel="${id}"${id === FIRST ? "" : " hidden"}>${box(id, title, text, parts, { length: lengths[0], max })}${said}<p class="why"><b>What changed.</b> ${WHY[id]}</p></article>`;
   }).join("\n");
 }
 

@@ -1,0 +1,22 @@
+import { currentUserId } from "@/auth";
+import { AppError, PlatformError } from "@/core/errors";
+import { finishGoogle } from "@/core/google";
+import { baseUrl } from "@/core/media";
+
+/** Where Google sends people back after they let WePosted read their Search Console and Analytics. */
+export async function GET(req: Request) {
+  const q = new URL(req.url).searchParams;
+  const back = (to: string, result: Record<string, string>) => Response.redirect(`${baseUrl()}${to}?${new URLSearchParams(result)}`, 303);
+  const userId = await currentUserId();
+  if (!userId) return Response.redirect(`${baseUrl()}/signin`, 303);
+  const [code, state] = [q.get("code"), q.get("state")];
+  if (!code || !state) return back("/agents/seo", { google: "cancelled" });
+  try {
+    const { from, choose } = await finishGoogle(userId, state, code);
+    return back(from === "analytics" ? "/analytics" : "/agents/seo", { google: choose ? "choose" : "done" });
+  } catch (e) {
+    const known = e instanceof AppError || e instanceof PlatformError;
+    if (!known) console.error("[google]", e);
+    return back("/agents/seo", { google: "failed", message: known ? e.message.slice(0, 300) : "The sign-in didn't finish. Start it again." });
+  }
+}

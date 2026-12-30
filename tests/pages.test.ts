@@ -7,6 +7,8 @@ import { Comparison } from "@/app/compare/[tool]/page";
 import Features from "@/app/features/page";
 import Mcp from "@/app/mcp/page";
 import { AgentPage } from "@/app/mcp/[agent]/page";
+import { OurAgentPage } from "@/app/agent/[agent]/page";
+import { OUR_AGENTS, ourPath } from "@/core/our-agents";
 import OpenSource from "@/app/open-source/page";
 import Platforms from "@/app/platforms/page";
 import Pricing from "@/app/pricing/page";
@@ -14,7 +16,7 @@ import { agentPath, AGENTS } from "@/core/ai-agents";
 import { PLANS } from "@/core/plans";
 import { OURS, pathOf, RIVALS } from "@/core/rivals";
 import { EVERY, REPO } from "@/core/site";
-import { PLATFORMS } from "@/platforms";
+import { ADAPTERS, PLATFORMS } from "@/platforms";
 import { namesIn } from "@/ui/named";
 import { withMenu } from "../scripts/demo/menu";
 
@@ -22,6 +24,7 @@ const landing = readFileSync("public/landing.html", "utf8");
 const plain = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
 const HTML: Record<string, string> = Object.fromEntries(([["/features", Features], ["/platforms", Platforms], ["/pricing", Pricing], ["/open-source", OpenSource], ["/compare", Compare], ["/mcp", Mcp]] as const).map(([p, Page]) => [p, renderToStaticMarkup(createElement(Page))]));
 for (const a of AGENTS) HTML[agentPath(a)] = renderToStaticMarkup(createElement(AgentPage, { a }));
+for (const a of OUR_AGENTS) HTML[ourPath(a)] = renderToStaticMarkup(createElement(OurAgentPage, { a }));
 for (const r of RIVALS) HTML[pathOf(r)] = renderToStaticMarkup(createElement(Comparison, { r }));
 const pages = Object.entries(HTML);
 const menuOf = (html: string) => html.match(/<nav aria-label="Main" class="mm">[\s\S]*?<\/nav>/)![0];
@@ -67,7 +70,7 @@ it("puts an app's icon in front of its name, the right one, and never inside cod
   for (const html of [landing, ...Object.values(HTML)]) {
     const named = [...html.matchAll(/<span class="appname"><img src="\/platforms\/(\w+)\.svg"[^>]*alt=""[^>]*>([^<]+)<\/span>/g)];
     expect(named.length).toBe([...html.matchAll(/class="appname"/g)].length);
-    for (const [, id, name] of named) expect(PLATFORMS.find((p) => p.id === id)!.name.toLowerCase(), name).toContain(name.toLowerCase());
+    for (const [, id, name] of named) expect(ADAPTERS.find((p) => p.id === id)!.name.toLowerCase(), name).toContain(name.toLowerCase());
     for (const [code] of html.matchAll(/<pre[\s\S]*?<\/pre>/g)) expect(code).not.toContain("appname");
   }
   // The same sentence names it again without a second icon, and "Threads" inside another word is left alone.
@@ -77,13 +80,14 @@ it("puts an app's icon in front of its name, the right one, and never inside cod
 it("adds up the cost table, starts at our real price, and tells search engines the same answers", () => {
   const costs = landing.match(/<section class="plain" id="costs">[\s\S]*?<\/section>/)![0], body = costs.match(/<tbody>[\s\S]*?<\/tbody>/)![0];
   const parts = [...body.matchAll(/\$([\d,]+) a month/g)].map((m) => Number(m[1]));
-  expect(parts).toEqual([Math.round(35.94 * 20 / 10) * 10, Math.round(36.98 * 20 / 10) * 10, 5 * 5]);
-  expect(costs).toContain(`About $${parts.reduce((a, b) => a + b).toLocaleString("en-US")}<`);
+  const pay = (hour: number, hours: number) => Math.round(hour * hours / 10) * 10;
+  expect(parts).toEqual([pay(35.94, 20), pay(36.98, 20), pay(36.98, 16), 103, pay(35.94, 5), 5 * 5]);
+  expect(costs).toContain(`About $${(Math.round(parts.reduce((a, b) => a + b) / 10) * 10).toLocaleString("en-US")}<`);
   expect(costs).toContain('$2,500 to $5,000');
   expect(costs).toContain(`From $${Math.min(...PLANS.map((p) => p.price)) / 100}<`);
   const text = plain(landing.match(/<section class="plain" id="questions">[\s\S]*?<\/section>/)![0]);
   const faq = [...landing.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []).find((x) => x["@type"] === "FAQPage").mainEntity as { name: string; acceptedAnswer: { text: string } }[];
-  expect(faq).toHaveLength(6);
+  expect(faq).toHaveLength(8);
   for (const q of faq) expect(text).toContain(q.name + q.acceptedAnswer.text);
   expect(text).toContain(`works with ${PLATFORMS.length}`);
   expect(landing.indexOf('id="costs"')).toBeLessThan(landing.indexOf('id="questions"'));
@@ -98,8 +102,7 @@ it("lists every platform once, with its real limit, numbers and way of posting",
     expect(text).toContain(p.publishing === "assisted" ? "You paste it" : "WePosted posts it");
     expect(text.toLowerCase()).toContain(p.metrics.length ? p.metrics.join(", ") : "not shared");
   }
-  expect(plain(HTML["/platforms"])).toMatch(/1,024 bytes/); // Farcaster counts bytes
-  expect(PLATFORMS.filter((p) => p.measure("é") === 2).map((p) => p.id)).toEqual(["farcaster"]);
+  expect(ADAPTERS.filter((p) => p.measure("é") === 2).map((p) => p.id)).toEqual(["farcaster"]);
 });
 
 it("has the real prices and limits, and tells search engines the same questions and answers", () => {
@@ -107,7 +110,7 @@ it("has the real prices and limits, and tells search engines the same questions 
   const cards = html.slice(html.indexOf(">Starter<")).split(/<\/ul><\/li>/).map(plain);
   PLANS.forEach((p, i) => {
     expect(cards[i]).toContain(p.name);
-    for (const said of [`$${p.price / 100}a month`, `${p.brands} brand`, p.channels === Infinity ? `All ${PLATFORMS.length} channels` : `Any ${p.channels} of ${PLATFORMS.length} channels`, `${p.drafts} AI drafts a month`, p.ownAppOnly ? "your own X app" : `${p.paidPosts} X posts a month, ${p.paidLinks} with a link`]) expect(cards[i], p.name).toContain(said);
+    for (const said of [`$${p.price / 100}a month`, `${p.brands} brand`, p.channels === Infinity ? "as many accounts as you like" : `up to ${p.channels} accounts`, `any of ${PLATFORMS.length} channels`, `${p.drafts} AI drafts a month`, p.ownAppOnly ? "your own X app" : `${p.paidPosts} X posts a month, ${p.paidLinks} with a link`]) expect(cards[i], p.name).toContain(said);
     for (const [has, said] of [[p.learning, "Learns from your edits"], [p.team, "Unlimited teammates"], [p.team, "Approval links for clients"]] as const) expect(cards[i].includes(said), `${p.name}: ${said}`).toBe(has);
   });
   const graph = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []);

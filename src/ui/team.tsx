@@ -16,7 +16,7 @@ export function TeamList({ team, brand, timezone }: { team: Team; brand: string;
   const done = () => router.refresh();
   return (
     <section className="section" style={{ gap: 16 }}>
-      <div><h2>Who works on {brand}</h2><p className="muted">Teammates can write, connect channels, schedule and publish. Only the owner can invite people or delete the brand.</p></div>
+      <div><h2>Who works on {brand}</h2><p className="muted">Teammates can write, connect channels, approve and publish. Only the owner can invite people or delete the brand.</p></div>
       <ul className="rows">
         {team.people.map((p) => (
           <li className="row" key={p.id}>
@@ -48,7 +48,7 @@ export function ClientLinks({ links, included, timezone }: { links: ApprovalLink
   const router = useRouter();
   return (
     <section className="section" id="clients" style={{ gap: 16 }}>
-      <div><h2>Approval links</h2><p className="muted">A client opens the link, reads each post as it will look, and approves it or asks for changes. They need no account. You still decide what gets scheduled.</p></div>
+      <div><h2>Approval links</h2><p className="muted">A client opens the link, reads each post as it will look, and approves it or asks for changes. They need no account. You still decide what goes out.</p></div>
       {!included ? <Upgrade what="Approval links" /> : links.length ? (
         <ul className="rows">{links.map((l) => (
           <li className="row" key={l.id}>
@@ -76,7 +76,7 @@ export function AskClient({ postIds, title, onClose }: { postIds: string[]; titl
       </> : (
         <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); run("make", async () => setMade(await api<{ url: string }>("POST", "/approvals", { name, postIds }))); }}>
           <div className="field"><label htmlFor="ask-name">Title the client sees</label><input id="ask-name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></div>
-          <p className="muted">The link shows {plural(postIds.length, "post")} with every version. Nothing is scheduled when they approve.</p>
+          <p className="muted">The link shows {plural(postIds.length, "post")} with every version. Nothing goes out when they approve.</p>
           <div className="foot"><button type="button" className="btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Cancel</button><button className="btn primary" disabled={!!busy || !name.trim()}>{busy ? "Making…" : "Make the link"}</button></div>
         </form>
       )}

@@ -38,7 +38,7 @@ export async function scheduleVersion(v: VersionRow, when: When): Promise<Versio
       // The updated_at check stops a version that changed since it was checked from being published.
       .where(and(eq(schema.versions.id, v.id), eq(schema.versions.status, v.status), sql`date_trunc('milliseconds', ${schema.versions.updatedAt}) = ${v.updatedAt.toISOString()}::timestamptz`))
       .returning();
-    if (!row) throw new AppError("conflict", "This version just changed. Look at it again before scheduling.");
+    if (!row) throw new AppError("conflict", "This version just changed. Look at it again before approving it.");
     if (when.mode === "now") await enqueue(v.workspaceId, "publish", { versionId: v.id }, `publish:${v.id}`, tx);
     return row;
   });
@@ -48,7 +48,7 @@ export async function unschedule(v: VersionRow): Promise<VersionRow> {
   const db = await getDb();
   const [row] = await db.update(schema.versions).set({ status: "draft", scheduledAt: null, updatedAt: new Date() })
     .where(and(eq(schema.versions.id, v.id), inArray(schema.versions.status, ["scheduled", "needs_action"]))).returning();
-  if (!row) throw new AppError("conflict", "Only scheduled versions can be taken off the schedule.");
+  if (!row) throw new AppError("conflict", "Only approved versions that haven't gone out can move back to drafts.");
   return row;
 }
 

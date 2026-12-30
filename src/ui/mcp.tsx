@@ -33,14 +33,14 @@ const SCENES: { ask: string; did: string; cards: Card[]; say: string }[] = [
   { ask: "Plan our launch posts for this week.", did: "Read your strategy, wrote a version for each channel and picked times", cards: [
     { on: "linkedin", name: "LinkedIn", text: "We made WePosted open source, so you can read the code before you trust it with your accounts.", foot: "Tue, 9:00 AM" },
     { on: "x", name: "X", text: "WePosted is open source. Write one post, get a version for each platform, and approve them before they go out.", foot: "Wed, 12:30 PM" },
-    { on: "threads", name: "Threads", text: "Something we learned building a posting tool: LinkedIn won’t tell us how your post did.", foot: "Thu, 5:00 PM" }],
+    { on: "threads", name: "Threads", text: "Something we learned building a marketing tool: LinkedIn won’t tell us how your post did.", foot: "Thu, 5:00 PM" }],
     say: "All three are drafts in WePosted. Nothing goes out until you approve it." },
   { ask: "Is everything in the LinkedIn one true?", did: "Compared it with what you wrote", cards: [
     { on: "linkedin", name: "LinkedIn", text: "“The only open source tool of its kind”", foot: "This isn’t in your original", warn: true }],
     say: "One line claims something you didn’t say. Take it out, or tell me what backs it up." },
-  { ask: "Make it fit Bluesky and Mastodon too.", did: "Wrote two versions inside their limits", cards: [
-    { on: "bluesky", name: "Bluesky", text: "We made WePosted open source. You write a post once, and it drafts a version for each place you post.", foot: "Fits in 300 characters" },
-    { on: "mastodon", name: "Mastodon", text: "WePosted is open source under the AGPL, and you can run it on your own server.", foot: "Fits in 500 characters" }],
+  { ask: "Make it fit Threads and Facebook too.", did: "Wrote two versions inside their limits", cards: [
+    { on: "threads", name: "Threads", text: "We made WePosted open source. You write a post once, and it drafts a version for each place you post.", foot: "Fits in 500 characters" },
+    { on: "facebook", name: "Facebook", text: "WePosted is open source now, and you can run it on your own server.", foot: "Short enough to read without “See more”" }],
     say: "Both are saved with the same post, so you approve them together." },
   { ask: "What’s still waiting for me?", did: "Looked at your drafts", cards: [
     { on: "linkedin", name: "LinkedIn", text: "Launch post", foot: "Waiting for your yes" },

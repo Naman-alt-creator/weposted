@@ -8,7 +8,7 @@ import { agentAt } from "@/core/ai-agents";
 import { Icon } from "./icons";
 import type { ApiKey } from "./types";
 
-const SCOPES = [["write", "Write", "Create and edit drafts, use writing help, upload files"], ["publish", "Publish", "Schedule and publish posts. Only for tools you trust to post for you"]] as const;
+const SCOPES = [["write", "Write", "Create and edit drafts, use writing help, upload files"], ["publish", "Publish", "Approve and publish posts. Only for tools you trust to post for you"]] as const;
 
 /** AI agents that signed in through the browser. */
 export function ConnectedAgents({ list, timezone }: { list: ApiKey[]; timezone: string }) {

@@ -40,7 +40,7 @@ export const libraryOps = [
     },
   }),
   op({
-    name: "versions.list", summary: "List platform versions that are scheduled (soonest first), published (newest first) or need attention because they failed or wait for you.", scope: "read", method: "GET", path: "/versions",
+    name: "versions.list", summary: "List platform versions that are coming up (soonest first), published (newest first) or need attention because they failed or wait for you.", scope: "read", method: "GET", path: "/versions",
     input: z.object({ list: z.enum(["scheduled", "published", "attention"]).default("scheduled"), platform: z.string().optional(), limit: z.int().min(1).max(200).default(100) }),
     async run(ctx, i) {
       const rows = await (await getDb()).select().from(v)

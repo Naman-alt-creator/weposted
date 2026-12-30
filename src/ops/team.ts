@@ -40,7 +40,7 @@ export const teamOps = [
     input: z.object({}), run: (ctx) => listLinks(ctx.workspaceId),
   }),
   op({
-    name: "approvals.create", summary: "Make a link where a client reads posts and approves them or asks for changes, without an account. It schedules nothing.", scope: "write", method: "POST", path: "/approvals",
+    name: "approvals.create", summary: "Make a link where a client reads posts and approves them or asks for changes, without an account. It publishes nothing.", scope: "write", method: "POST", path: "/approvals",
     input: z.object({
       name: z.string().trim().min(1).max(80).describe("What the client sees as the title, e.g. Posts for the first week of May"),
       postIds: z.array(z.string()).min(1).max(50), days: z.int().min(1).max(60).default(14).describe("How long the link works"),

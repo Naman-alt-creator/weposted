@@ -6,13 +6,14 @@ import { compact, dayKey, dayText, percent, plural } from "@/ui/format";
 import { Head } from "@/ui/head";
 import { Glyph, Icon } from "@/ui/icons";
 import { Menu } from "@/ui/menu";
-import type { Overview, Platforms, TopPost, Workspace } from "@/ui/types";
+import { GoogleReturn, Visits } from "@/ui/google";
+import type { Google, GoogleResult, Overview, Platforms, TopPost, Workspace } from "@/ui/types";
 
 export const metadata: Metadata = { title: "Analytics" };
 const RANGES = [[7, "Last 7 days"], [30, "Last 30 days"], [90, "Last 90 days"], [365, "Last year"]] as const;
 
-export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ days?: string; platform?: string; all?: string }> }) {
-  const [q, { platforms }, { timezone }] = await Promise.all([searchParams, load<Platforms>("platforms.list"), load<Workspace>("workspace.get")]);
+export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ days?: string; platform?: string; all?: string } & GoogleResult> }) {
+  const [q, google, { platforms }, { timezone }] = await Promise.all([searchParams, load<Google>("google.get"), load<Platforms>("platforms.list"), load<Workspace>("workspace.get")]);
   const [days, range] = RANGES.find(([d]) => d === Number(q.days)) ?? RANGES[1];
   const channel = platforms.find((p) => p.id === q.platform);
   const [o, posts] = await Promise.all([load<Overview>("analytics.overview", { days, platform: channel?.id }), load<TopPost[]>("analytics.posts", { days, platform: channel?.id, sort: "impressions", limit: 100 })]);
@@ -37,6 +38,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         <Export name={`weposted-${days}-days`} rows={[["Published", "Channel", "Post", "Impressions", "Likes", "Comments", "Shares", "Saves", "Engagement rate %"], ...posts.map((p) => [p.publishedAt, name(p.platform), p.text, p.impressions, p.likes, p.comments, p.shares, p.saves, p.engagementRate])]} />
       </Head>
       <div className="page wide">
+        <GoogleReturn result={{ google: q.google, message: q.message }} google={google} />
         <div className="kpis">
           <div className="kpi"><span>Impressions</span><b className="num">{compact(t.impressions)}</b><span className={`meta ${change === null ? "" : tone(change)}`}>{change === null ? "Nothing to compare with yet" : `${signed(change, "%")} ${before}`}</span></div>
           <div className="kpi"><span>Engagement rate</span><b className="num">{percent(t.engagementRate)}</b><span className={`meta ${points === null ? "" : tone(points)}`}>{points === null ? "Nothing to compare with yet" : `${signed(points, " pts")} ${before}`}</span></div>
@@ -52,6 +54,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
               {o.times.enoughData ? <BestTimes times={o.times} /> : <div className="section"><div className="meter" role="img" aria-label={`${o.times.measuredPosts} of ${o.times.neededPosts} posts`}><i style={{ width: `${(o.times.measuredPosts / o.times.neededPosts) * 100}%` }} /></div><p className="muted">{o.times.measuredPosts} of the {o.times.neededPosts} measured posts this needs. Until then any answer would be a guess.</p></div>}</section>
           </div>
         )}
+        {!channel && <Visits google={google} timezone={timezone} />}
         {posts.length > 0 && (
           <section className="section"><div className="between"><h2>Top posts</h2>{posts.length > 5 && <Link className="link" scroll={false} href={href({ all: q.all ? "" : "1" })}>{q.all ? "Show fewer" : "See all"}</Link>}</div>
             <div className="table" tabIndex={0} role="region" aria-label="Top posts"><table style={{ minWidth: 640 }}>

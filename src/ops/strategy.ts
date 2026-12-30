@@ -3,7 +3,7 @@ import { z } from "zod";
 import { draftPlan } from "@/ai/strategy";
 import { ideaPrompt } from "@/ai/writer";
 import { AppError } from "@/core/errors";
-import { gather } from "@/core/source";
+import { readSite } from "@/core/source";
 import { getBrand } from "@/core/versions";
 import { getDb, schema } from "@/db";
 import { op } from "./define";
@@ -19,7 +19,7 @@ export const showStrategy = ({ source, link, pages, skipped, plan, approvedAt, c
   ideas: plan.ideas.map((i) => ({ ...i, prompt: ideaPrompt(i) })),
 });
 
-const missing = () => new AppError("not_found", "There's no strategy yet. Make one from a link or a few words first.");
+const missing = () => new AppError("not_found", "There's no strategy yet. Make one from your website first.");
 const topic = z.object({ name: z.string().trim().min(1).max(60), why: z.string().max(400).default("") });
 const idea = z.object({ topic: z.string().max(60).default(""), title: z.string().trim().min(1).max(300), angle: z.string().max(400).default(""), lines: z.array(z.string().max(2000)).max(4).default([]), postId: z.string().optional().describe("The post written from this idea") });
 
@@ -29,19 +29,19 @@ export const strategyOps = [
     async run(ctx) { const row = await find(ctx.workspaceId); return { strategy: row ? showStrategy(row) : null }; },
   }),
   op({
-    name: "strategy.create", summary: "Draft a content strategy from anything that says who someone is: a website, a public profile, a GitHub page, a blog or a few words of their own. Reads up to 5 public pages per link; skipped lists the links it couldn't read and why. Replaces the current strategy, but changes no settings until strategy.approve.", scope: "write", method: "POST", path: "/strategy",
-    input: z.object({ link: z.string().trim().min(3).max(4000).describe("Up to 3 links, a few words about what they do and who it's for, or both in one text. LinkedIn, X, Threads, Instagram, Facebook and TikTok can't be read, so add something else with those") }),
+    name: "strategy.create", summary: "Draft a content strategy from the person's own website. Reads up to 5 of its public pages. Takes one website address: not a social profile, a GitHub page or a page on another network. Replaces the current strategy, but changes no settings until strategy.approve.", scope: "write", method: "POST", path: "/strategy",
+    input: z.object({ link: z.string().trim().min(3).max(2000).describe("The address of their website, like yourcompany.com") }),
     async run(ctx, i) {
-      const found = await gather(i.link);
+      const found = await readSite(i.link);
       const plan = await draftPlan(await getBrand(ctx.workspaceId), found.pages);
-      const values = { source: i.link, link: found.link, pages: found.pages.map((p) => p.url).filter(Boolean), skipped: found.skipped, plan, approvedAt: null, createdAt: new Date(), updatedAt: new Date() };
+      const values = { source: i.link, link: found.link, pages: found.pages.map((p) => p.url).filter(Boolean), skipped: [], plan, approvedAt: null, createdAt: new Date(), updatedAt: new Date() };
       const [row] = await (await getDb()).insert(s).values({ workspaceId: ctx.workspaceId, ...values }).onConflictDoUpdate({ target: s.workspaceId, set: values }).returning();
       return { strategy: showStrategy(row) };
     },
   }),
   op({
     name: "strategy.update", summary: "Change the content strategy. Fields you leave out stay as they are; topics and ideas are replaced as a whole. Changing anything but the ideas or posts a week needs strategy.approve again.", scope: "write", method: "PATCH", path: "/strategy",
-    input: z.object({ about: z.string().max(2000), audience: z.string().max(1000), tone: z.string().max(1000), message: z.string().max(300), topics: z.array(topic).max(8), perWeek: z.int().min(1).max(5), ideas: z.array(idea).max(20) }).partial(),
+    input: z.object({ about: z.string().max(2000), audience: z.string().max(1000), tone: z.string().max(1000), message: z.string().max(300), topics: z.array(topic).max(8), perWeek: z.int().min(1).max(7), ideas: z.array(idea).max(20) }).partial(),
     run: async (ctx, i) => (await getDb()).transaction(async (tx) => {
       const [row] = await tx.select().from(s).where(eq(s.workspaceId, ctx.workspaceId)).for("update");
       if (!row) throw missing();

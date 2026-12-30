@@ -1,11 +1,11 @@
-// Signing in with Google, shared by YouTube and Google Business Profile.
+// Signing in with Google, shared by YouTube, Google Business Profile, Search Console and Analytics.
 import { PlatformError } from "@/core/errors";
 import { call, inSeconds, query } from "./http";
 import type { OAuthSpec, Tokens } from "./types";
 
 const TOKEN = "https://oauth2.googleapis.com/token";
 
-export function googleOAuth(o: { name: string; envPrefix: string; scopes: string[]; destinations: OAuthSpec["destinations"] }): OAuthSpec {
+export function googleOAuth(o: { name: string; envPrefix: string; scopes: string[]; /** One of the permissions is enough. */ some?: boolean; destinations: OAuthSpec["destinations"] }): OAuthSpec {
   const tokens = (d: Record<string, unknown>): Tokens => ({
     accessToken: String(d.access_token), refreshToken: d.refresh_token as string | undefined, expiresAt: inSeconds(d.expires_in), scopes: d.scope as string | undefined,
   });
@@ -23,7 +23,7 @@ export function googleOAuth(o: { name: string; envPrefix: string; scopes: string
       const { data } = await call(TOKEN, { platform: o.name, form: { grant_type: "authorization_code", code: a.code, client_id: a.clientId, client_secret: a.clientSecret, redirect_uri: a.redirectUri, code_verifier: a.verifier } });
       // Google lets people untick a permission on its own screen.
       const given = String(data.scope ?? "").split(" ");
-      if (data.scope && o.scopes.some((s) => !given.includes(s))) throw new PlatformError("invalid", `${o.name} needs every box on Google's screen ticked. Connect again and allow all of them.`);
+      if (data.scope && (o.some ? !o.scopes.some((s) => given.includes(s)) : o.scopes.some((s) => !given.includes(s)))) throw new PlatformError("invalid", `${o.name} needs ${o.some ? "at least one box" : "every box"} on Google's screen ticked. Connect again and allow ${o.some ? "what you want to see here" : "all of them"}.`);
       return tokens(data);
     },
     async refresh(a) {

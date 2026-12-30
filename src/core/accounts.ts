@@ -177,7 +177,7 @@ export async function markExpired(a: AccountRow) {
   if (changed.length) {
     await notify(a.workspaceId, {
       type: "account_expired", accountId: a.id, title: `Reconnect your ${platform(a.platform).name} account`,
-      body: `WePosted lost access to ${a.handle}. Scheduled posts for it will fail until you reconnect.`,
+      body: `WePosted lost access to ${a.handle}. Approved posts for it will fail until you reconnect.`,
     });
   }
 }

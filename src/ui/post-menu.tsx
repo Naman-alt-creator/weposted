@@ -21,7 +21,7 @@ export function PostMenu({ id, title, after, small }: { id: string; title: strin
         <button type="button" className="opt err" onClick={() => setDeleting(true)}>Delete…</button>
       </Menu>
       {asking && <AskClient postIds={[id]} title={title} onClose={() => setAsking(false)} />}
-      {deleting && <Confirm title={`Delete "${title.slice(0, 60)}"?`} body="This deletes the post, its versions and their numbers from WePosted. Scheduled versions won't go out. Anything already published stays up on the platforms." confirm="Delete" onClose={() => setDeleting(false)} action={async () => { await api("DELETE", `/posts/${id}`); if (after) router.push(after); router.refresh(); }} />}
+      {deleting && <Confirm title={`Delete "${title.slice(0, 60)}"?`} body="This deletes the post, its versions and their numbers from WePosted. Approved versions won't go out. Anything already published stays up on the platforms." confirm="Delete" onClose={() => setDeleting(false)} action={async () => { await api("DELETE", `/posts/${id}`); if (after) router.push(after); router.refresh(); }} />}
     </>
   );
 }

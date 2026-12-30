@@ -46,7 +46,7 @@ export function QueueRow({ list, timezone }: { list: Version[]; timezone: string
           <Link className="opt" href={link}>Open</Link>
           {lead.url && <a className="opt" href={lead.url} target="_blank" rel="noreferrer">See it on {lead.platformName}</a>}
           {movable && <button type="button" className="opt" onClick={() => setMoving(true)}>Change the time…</button>}
-          {movable && <button type="button" className="opt" onClick={() => run("off", async () => { for (const v of list) await api("POST", `/versions/${v.id}/unschedule`); toast("Back in your drafts."); router.refresh(); })}>Take off the schedule</button>}
+          {movable && <button type="button" className="opt" onClick={() => run("off", async () => { for (const v of list) await api("POST", `/versions/${v.id}/unschedule`); toast("Back in your drafts."); router.refresh(); })}>Move back to drafts</button>}
         </Menu>
         {moving && <Dialog title="Change the time" onClose={() => setMoving(false)}>
           <input type="datetime-local" aria-label={`Date and time in ${timezone}`} value={to} onChange={(e) => setTo(e.target.value)} /><p className="muted">Times are in {timezone.replaceAll("_", " ")}.</p>

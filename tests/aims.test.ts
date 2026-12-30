@@ -1,4 +1,6 @@
 // What someone wants from posting and what they want to post: asked in setup, followed in everything written for them.
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { voice } from "@/ai/writer";
 import { CONTENT_TYPES, GOALS, MAX_AIMS } from "@/core/aims";
@@ -29,7 +31,10 @@ describe("goals and content types", () => {
     const { web } = await person("aimsplan");
     const other = await person("aimsother");
     ok(await web("PATCH", "/brand", { goals: ["Build an audience"] }));
-    ok(await web("POST", "/strategy", { link: "I run a two-person bakery and write about paying people on time." }));
+    process.env.WEPOSTED_ALLOW_PRIVATE_HOSTS = "true";
+    const page = http.createServer((_, res) => { res.setHeader("content-type", "text/html"); res.end(`<title>Acme</title><p>${"We run a two-person bakery and write about paying people on time. ".repeat(6)}</p>`); }).listen(0, "127.0.0.1");
+    await new Promise((r) => page.once("listening", r));
+    try { ok(await web("POST", "/strategy", { link: `http://127.0.0.1:${(page.address() as AddressInfo).port}` })); } finally { page.close(); delete process.env.WEPOSTED_ALLOW_PRIVATE_HOSTS; }
     ok(await web("POST", "/strategy/approve"));
     expect(ok(await web("GET", "/brand")).goals).toEqual(["Build an audience"]);
     expect(ok(await other.web("GET", "/brand")).goals).toEqual([]);

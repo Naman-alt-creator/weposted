@@ -97,7 +97,7 @@ export const contentOps = [
   op({
     name: "posts.list", summary: "List posts, most recently changed first, each with the status of its versions.", scope: "read", method: "GET", path: "/posts",
     input: z.object({
-      status: z.enum(["draft", "scheduled", "published", "failed", "needs_action"]).optional().describe("Posts with a version in this status. draft means nothing is scheduled or published yet"),
+      status: z.enum(["draft", "scheduled", "published", "failed", "needs_action"]).optional().describe("Posts with a version in this status. draft means nothing is approved or published yet"),
       search: z.string().max(200).optional(), limit: z.int().min(1).max(100).default(30), before: z.iso.datetime({ offset: true }).optional().describe("nextBefore from the previous page"),
     }),
     async run(ctx, i) {
@@ -138,10 +138,10 @@ export const contentOps = [
       if (change.firstComment !== undefined && change.firstComment !== before.firstComment) {
         // The first comment goes out with every version, so it follows the same rules as changing a scheduled version.
         const waiting = (await (await getDb()).select().from(v).where(and(eq(v.postId, id), inArray(v.status, ["scheduled", "publishing"])))).filter((x) => hasPlatform(x.platform) && platform(x.platform).firstComment);
-        if (waiting.length && !ctx.scopes.includes("publish")) throw new AppError("forbidden", "This post is scheduled. Changing its first comment needs the publish permission.");
+        if (waiting.length && !ctx.scopes.includes("publish")) throw new AppError("forbidden", "This post is approved. Changing its first comment needs the publish permission.");
         for (const x of waiting) {
           const p = platform(x.platform);
-          if (p.measure(change.firstComment.trim()) > p.maxText) throw new AppError("invalid", `${p.name} allows ${p.maxText} characters in the first comment, and this post is scheduled there.`);
+          if (p.measure(change.firstComment.trim()) > p.maxText) throw new AppError("invalid", `${p.name} allows ${p.maxText} characters in the first comment, and this post is going out there.`);
         }
       }
       if (change.mediaIds) await loadMedia(ctx.workspaceId, change.mediaIds);
@@ -173,9 +173,9 @@ export const contentOps = [
     run: (ctx, i) => adaptPost(ctx.workspaceId, i),
   }),
   op({
-    name: "posts.schedule", summary: "Schedule, queue or publish a post's versions. Publishes for real, so only use it when the person has approved the content.", scope: "publish", method: "POST", path: "/posts/{id}/schedule",
+    name: "posts.approve", summary: "Approve a post's versions to go out at a set time, in the weekly queue or now. Publishes for real, so only use it when the person has approved the content.", scope: "publish", method: "POST", path: "/posts/{id}/schedule",
     input: z.object({
-      id, versionIds: z.array(z.string()).max(50).optional().describe("Leave out for every version that is a draft or already scheduled"),
+      id, versionIds: z.array(z.string()).max(50).optional().describe("Leave out for every version that is a draft or already approved"),
       mode: z.enum(["at", "queue", "now"]).describe("at: a set time. queue: each platform's next free queue time. now: publish immediately"),
       at: z.string().optional().describe("For mode 'at': 2027-01-05T09:00 in the workspace timezone, or a time with an offset"),
     }),
@@ -186,7 +186,7 @@ export const contentOps = [
       const rows = (await (await getDb()).select().from(v).where(and(eq(v.postId, post.id), eq(v.workspaceId, ctx.workspaceId))).orderBy(v.createdAt))
         .filter((x) => (i.versionIds ? i.versionIds.includes(x.id) : x.status === "draft" || x.status === "scheduled"));
       if (i.versionIds && rows.length < new Set(i.versionIds).size) throw new AppError("not_found", "Some of those versions don't belong to this post.");
-      if (!rows.length) throw new AppError("invalid", "There are no versions to schedule. Adapt the post first.");
+      if (!rows.length) throw new AppError("invalid", "There are no versions to approve. Adapt the post first.");
       const done: VersionRow[] = [];
       const failed: { versionId: string; platform: string; reason: string }[] = [];
       for (const row of rows) {
@@ -218,12 +218,12 @@ export const contentOps = [
     run: addVersion,
   }),
   op({
-    name: "versions.update", summary: "Edit one platform version without touching the others. Changing a scheduled version needs the publish permission.", scope: "write", method: "PATCH", path: "/versions/{id}",
+    name: "versions.update", summary: "Edit one platform version without touching the others. Changing an approved version needs the publish permission.", scope: "write", method: "PATCH", path: "/versions/{id}",
     input: z.object({ id, title: title.optional(), text: body.optional(), parts: z.array(body).max(50).optional().describe("Thread posts, or carousel slide copy"), format: z.string().optional(), mediaIds: mediaIds.optional(), accountId: id.optional(), settings: z.record(z.string(), z.unknown()).optional().describe("Platform settings; see platforms.list") }),
     async run(ctx, i) {
       const row = await getVersion(ctx.workspaceId, i.id);
       if (!EDITABLE.includes(row.status)) throw new AppError("conflict", `This version is ${row.status} and can't be changed.`);
-      if (row.status === "scheduled" && !ctx.scopes.includes("publish")) throw new AppError("forbidden", "This version is scheduled. Changing it needs the publish permission.");
+      if (row.status === "scheduled" && !ctx.scopes.includes("publish")) throw new AppError("forbidden", "This version is approved. Changing it needs the publish permission.");
       const wrote = i.title !== undefined || i.text !== undefined || i.parts !== undefined;
       const next = {
         content: { title: i.title ?? row.content.title, text: i.text ?? row.content.text, parts: i.parts ?? row.content.parts },
@@ -239,7 +239,7 @@ export const contentOps = [
     },
   }),
   op({
-    name: "versions.unschedule", summary: "Take a version off the schedule and turn it back into a draft.", scope: "write", method: "POST", path: "/versions/{id}/unschedule", input: z.object({ id }),
+    name: "versions.unapprove", summary: "Turn an approved version back into a draft, so it doesn't go out.", scope: "write", method: "POST", path: "/versions/{id}/unschedule", input: z.object({ id }),
     run: async (ctx, i) => one(ctx, await unschedule(await getVersion(ctx.workspaceId, i.id))),
   }),
   op({
@@ -273,7 +273,7 @@ export const contentOps = [
     },
   }),
   op({
-    name: "calendar.list", summary: "List everything scheduled or published between two times, across platforms.", scope: "read", method: "GET", path: "/calendar",
+    name: "calendar.list", summary: "List everything coming up or published between two times, across platforms.", scope: "read", method: "GET", path: "/calendar",
     input: z.object({ from: z.string().describe("e.g. 2027-01-01T00:00"), to: z.string(), platform: z.string().optional() }),
     async run(ctx, i) {
       const tz = (await getWorkspace(ctx.workspaceId)).timezone;
@@ -315,12 +315,12 @@ export const contentOps = [
     },
   }),
   op({
-    name: "media.delete", summary: "Delete a file. Refused while a scheduled or publishing version uses it.", scope: "write", method: "DELETE", path: "/media/{id}", destructive: true, input: z.object({ id }),
+    name: "media.delete", summary: "Delete a file. Refused while an approved or publishing version uses it.", scope: "write", method: "DELETE", path: "/media/{id}", destructive: true, input: z.object({ id }),
     async run(ctx, i) {
       const [row] = await loadMedia(ctx.workspaceId, [i.id]);
       const db = await getDb();
       const [used] = await db.select({ id: v.id }).from(v).where(and(eq(v.workspaceId, ctx.workspaceId), inArray(v.status, ["scheduled", "publishing"]), sql`${v.mediaIds} @> ${JSON.stringify([row.id])}::jsonb`)).limit(1);
-      if (used) throw new AppError("conflict", "A scheduled post uses this file.");
+      if (used) throw new AppError("conflict", "A post that is coming up uses this file.");
       await db.delete(schema.media).where(eq(schema.media.id, row.id));
       await storage.remove(row.storageKey);
       return { deleted: true };

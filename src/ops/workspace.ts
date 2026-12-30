@@ -6,7 +6,7 @@ import { sha256, token } from "@/core/crypto";
 import { AppError } from "@/core/errors";
 import { assertRoomForBrand, lockOwner, ownedBrands } from "@/core/plans";
 import { htmlToText, safeFetch } from "@/core/safe-fetch";
-import { walled } from "@/core/links";
+import { websiteOf } from "@/core/links";
 import { isTimeZone, upcomingSlots } from "@/core/time";
 import { MAX_RULES, todayFor } from "@/core/agents";
 import { keepNotes } from "@/core/rules";
@@ -67,11 +67,11 @@ export const workspaceOps = [
     input: z.object({}), run: (ctx) => getWorkspace(ctx.workspaceId),
   }),
   op({
-    name: "workspace.update", summary: "Change the workspace's name, timezone, content pillars, signatures or automatic weekly planning. Posts already scheduled keep their exact time.", scope: "write", method: "PATCH", path: "/workspace",
+    name: "workspace.update", summary: "Change the workspace's name, timezone, content pillars, signatures or automatic weekly planning. Posts already approved keep their exact time.", scope: "write", method: "PATCH", path: "/workspace",
     input: z.object({ name: z.string().trim().min(1).max(80).optional(), timezone: timezone.optional(),
       pillars: z.array(z.string().trim().min(1).max(60)).max(20).optional().describe("Content pillars: the topics you keep coming back to"),
       signatures: z.array(z.object({ name: z.string().trim().min(1).max(60), text: z.string().trim().min(1).max(500) })).max(20).optional().describe("Sign-offs to add to posts"),
-      autoPlan: z.boolean().optional().describe("Plan and write the next week by itself once this one is approved. Nothing is scheduled until week.approve"),
+      autoPlan: z.boolean().optional().describe("Plan and write the next week by itself once this one is approved. Nothing goes out until week.approve"),
     }),
     async run(ctx, i) {
       if (Object.values(i).some((v) => v !== undefined)) await (await getDb()).update(schema.workspaces).set(i).where(eq(schema.workspaces.id, ctx.workspaceId));
@@ -115,8 +115,8 @@ export const workspaceOps = [
     name: "brand.learn", summary: "Read a website and suggest brand voice settings. Saves nothing: apply what you like with brand.update.", scope: "write", method: "POST", path: "/brand/learn",
     input: z.object({ website: z.string().min(3).max(500) }),
     async run(ctx, i) {
-      const network = walled(i.website);
-      if (network) throw new AppError("invalid", `${network} doesn't let other apps read profiles.`);
+      const site = websiteOf(i.website);
+      if (!site.link) throw new AppError("invalid", site.why);
       const page = await safeFetch(i.website, { maxBytes: 1_500_000, truncate: true });
       return { website: page.url, ...(await learnVoice(await getBrand(ctx.workspaceId), htmlToText(page.body.toString("utf8")).slice(0, 15_000))) };
     },
@@ -184,7 +184,7 @@ export const workspaceOps = [
   }),
   op({
     name: "keys.create", summary: "Create an API key for the API, CLI or MCP server. The key is shown once.", scope: "account", method: "POST", path: "/keys",
-    input: z.object({ name: z.string().trim().min(1).max(80), scopes: z.array(z.enum(KEY_SCOPES)).min(1).default(["read", "write"]).describe("Add publish only if this key may schedule and publish posts") }),
+    input: z.object({ name: z.string().trim().min(1).max(80), scopes: z.array(z.enum(KEY_SCOPES)).min(1).default(["read", "write"]).describe("Add publish only if this key may approve and publish posts") }),
     async run(ctx, i) {
       const key = `wep_${token(32)}`;
       const [row] = await (await getDb()).insert(schema.apiKeys)

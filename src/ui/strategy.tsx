@@ -13,10 +13,10 @@ import type { Strategy } from "./types";
 type Reply = { strategy: Strategy };
 type Editable = Pick<Strategy, "about" | "audience" | "tone" | "message" | "topics" | "perWeek" | "ideas">;
 
-/** Links or a few words in, one page to read, change and approve. */
+/** A website in, one page to read, change and approve. */
 export function StrategyPage({ strategy, website }: { strategy: Strategy | null; website: string }) {
   const [current, setCurrent] = useState(strategy);
-  if (!current) return <><Head title="Strategy" /><div className="page mid"><div className="narrow section"><p className="muted">Give WePosted a link that says who you are: a website, a profile, a GitHub page or a blog. It drafts who you&apos;re for, what to talk about and your first posts. You can change all of it before you approve.</p><SourceForm initial={website} onDone={setCurrent} /></div></div></>;
+  if (!current) return <><Head title="Strategy" /><div className="page mid"><div className="narrow section"><p className="muted">Give WePosted your website. It drafts who you&apos;re for, what to talk about and your first posts. You can change all of it before you approve.</p><SourceForm initial={website} onDone={setCurrent} /></div></div></>;
   return <Plan key={String(current.createdAt)} strategy={current} onReplace={setCurrent} />;
 }
 
@@ -57,7 +57,7 @@ function Plan({ strategy, onReplace }: { strategy: Strategy; onReplace: (s: Stra
     <>
       <Head title="Strategy" meta={v.approvedAt ? "Approved" : "Draft"}>
         {save.state === "failed" ? <button type="button" className="link err" onClick={() => save.flush().catch((e) => toast(messageOf(e), true))}>Not saved. Try again</button> : <span className="meta" role="status">{save.state === "saved" ? "Saved" : "Saving…"}</span>}
-        <button type="button" className="btn" onClick={() => setAgain(true)}>Start from another link</button>
+        <button type="button" className="btn" onClick={() => setAgain(true)}>Start from another website</button>
         {v.approvedAt ? <a className="btn primary" href="/week">Plan my week</a> : <button type="button" className="btn primary" onClick={() => setApproving(true)}>Approve</button>}
       </Head>
       <div className="page mid"><div className="stack">
@@ -84,7 +84,7 @@ function Plan({ strategy, onReplace }: { strategy: Strategy; onReplace: (s: Stra
         </section>
         <section className="section">
           <div className="between"><div><h2>Post ideas</h2><p className="meta">Your week is planned from these, top first. After that, WePosted finds new ones in what you shared.</p></div>
-            <label className="actions meta">Posts a week<select value={v.perWeek} onChange={(e) => set({ perWeek: Number(e.target.value) })}>{[1, 2, 3, 4, 5].map((n) => <option key={n}>{n}</option>)}</select></label></div>
+            <label className="actions meta">Posts a week<select value={v.perWeek} onChange={(e) => set({ perWeek: Number(e.target.value) })}>{[1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n}>{n}</option>)}</select></label></div>
           {!v.ideas.length && <div className="empty"><b>No ideas left</b><p>That&apos;s fine: WePosted looks for new ones in what you shared when it plans your week.</p></div>}
           <div className="section">{v.ideas.map((idea, n) => (
             <article className="card" key={n}>
@@ -98,7 +98,7 @@ function Plan({ strategy, onReplace }: { strategy: Strategy; onReplace: (s: Stra
           ))}</div>
         </section>
       </div></div>
-      {again && <Dialog title="Start from another link" onClose={() => setAgain(false)}><p className="muted">This replaces the strategy on this page. Drafts you already wrote stay.</p><SourceForm ask initial={v.source} onDone={onReplace} /></Dialog>}
+      {again && <Dialog title="Start from another website" onClose={() => setAgain(false)}><p className="muted">This replaces the strategy on this page. Drafts you already wrote stay.</p><SourceForm ask initial={v.source} onDone={onReplace} /></Dialog>}
       {approving && <Confirm title="Approve this strategy?" confirm="Approve" onClose={() => setApproving(false)}
         body={<p>Who you are, who it&apos;s for and how you sound replace what&apos;s in your brand voice, so new drafts follow them. The topics become content pillars. Nothing is published.</p>}
         action={async () => { await save.flush(); const { strategy: s } = await api<Reply>("POST", "/strategy/approve"); setV((x) => ({ ...x, approvedAt: s.approvedAt })); toast("Approved. Next, plan your week."); }} />}

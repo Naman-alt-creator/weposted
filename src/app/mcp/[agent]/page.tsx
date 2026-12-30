@@ -29,7 +29,7 @@ export function AgentPage({ a }: { a: Agent }) {
   return (
     <Site at={agentPath(a)} title={`Use WePosted in ${a.name}`} intro={a.intro} above={<div className={s.pair}><Ours size={56} /><AgentLogo a={a} size={56} /></div>}
       actions={<><a className={`${s.b} ${s.ink}`} href="#steps">See the steps</a>{a.open && <a className={s.b} href={a.open[1]} rel="noreferrer">{a.open[0]}</a>}</>}
-      end={{ title: "Set up your brand first", text: "Paste one link and WePosted drafts the strategy your agent will write from." }}>
+      end={{ title: "Set up your brand first", text: "Add your website and WePosted drafts the strategy your agent will write from." }}>
       <section className={s.part} id="steps" data-plain>
         <div className={s.split}><div><h2 className={s.sub}>Connect {a.name}</h2><p className={s.fine} style={{ marginTop: 12 }}>Running your own copy of WePosted? Use its address instead of weposted.app.</p></div><div><Steps a={a} /></div></div>
       </section>

@@ -12,6 +12,11 @@ const ROWS: [name: string, self: string, paid: (p: Plan) => string][] = [
   ["Brands", "No limit", (p) => String(p.brands)],
   ["Connected channels", "No limit", (p) => (p.channels === Infinity ? "No limit" : `Up to ${p.channels}`)],
   ["AI drafts a month", "No limit, with your own AI key", (p) => String(p.drafts)],
+  ["Articles for your site a month", "No limit, with your own AI key", (p) => String(p.extras.article)],
+  ["Reddit replies a month", "No limit, with your own AI key", (p) => String(p.extras.reply)],
+  ["Searches for Reddit threads a month", "No limit, with your own AI key", (p) => String(p.extras.search)],
+  ["Questions tracked in AI answers", "25", (p) => `${p.tracked} every week`],
+  ["SEO checks", "Every day, up to 50 pages", () => "Every day, up to 50 pages"],
   ["X posts a month", "No limit, through your own X app", (p) => own(p, p.paidPosts)],
   ["X posts with a link", "No limit, through your own X app", (p) => own(p, p.paidLinks)],
   ["Learns from your edits", "Yes", (p) => yes(p.learning)],
@@ -23,8 +28,8 @@ const ROWS: [name: string, self: string, paid: (p: Plan) => string][] = [
 
 /** Shown on the page and told to search engines, word for word the same. */
 const QUESTIONS: [string, string][] = [
-  ["What counts as one AI draft?", `One post, with its versions for up to ${CHANNELS_PER_DRAFT} channels. Rewriting it doesn’t use another one. In a very heavy month, extra rewrites and chat can pause until the next month, but the drafts in your plan always get written.`],
-  ["What happens when I’ve used all my drafts?", "You can still write posts yourself, schedule them and publish them. Your drafts start again a month after your plan began, or right away if you move to a bigger plan."],
+  ["What counts as one AI draft?", `One post, with its versions for up to ${CHANNELS_PER_DRAFT} channels. Rewriting it doesn’t use another one. A picture counts as one too. Articles, Reddit replies and tracked questions have their own amounts, so they don’t use up your drafts, and SEO checks don’t count at all. In a very heavy month, extra rewrites and chat can pause until the next month, but the drafts in your plan always get written.`],
+  ["What happens when I’ve used all my drafts?", "You can still write posts yourself and publish them. Your drafts start again a month after your plan began, or right away if you move to a bigger plan."],
   ["Why is there a limit on X posts?", "X charges for every post an app sends, and much more for one with a link. Connect your own X app and our limit goes away: X then bills you directly."],
   ["What does running it myself cost?", "WePosted itself costs nothing. You pay for your server, your AI provider and any network that charges you, such as X."],
   ["Can I change plan or cancel?", "Yes, in Settings under Plan. A bigger plan starts right away, and you pay its price less what’s left of your current month. A smaller one starts when your paid month ends. If you cancel, you keep your plan until then."],
@@ -35,13 +40,13 @@ const data = {
   "@context": "https://schema.org",
   "@graph": [
     { "@type": "FAQPage", "@id": `${SITE}/pricing#questions`, mainEntity: QUESTIONS.map(([name, text]) => ({ "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text } })) },
-    { "@type": "Service", "@id": `${SITE}/#service`, name: "WePosted", serviceType: "Social media management", offers: [["Self-hosted", 0], ...PLANS.map((p) => [p.name, p.price / 100])].map(([name, price]) => ({ "@type": "Offer", name, price: String(price), priceCurrency: "USD", url: `${SITE}/pricing` })) },
+    { "@type": "Service", "@id": `${SITE}/#service`, name: "WePosted", serviceType: "Social and organic marketing", offers: [["Self-hosted", 0], ...PLANS.map((p) => [p.name, p.price / 100])].map(([name, price]) => ({ "@type": "Offer", name, price: String(price), priceCurrency: "USD", url: `${SITE}/pricing` })) },
   ],
 };
 
 export default function Page() {
   return (
-    <Site at="/pricing" title="Pricing" intro="Run it yourself for free, or let us run it for you." data={data} end={{ title: "Look around first", text: "See the strategy it drafts from your link, then choose a plan." }}>
+    <Site at="/pricing" title="Pricing" intro="Run it yourself for free, or let us run it for you." data={data} end={{ title: "Look around first", text: "See the strategy it drafts from your website, then choose a plan." }}>
       <div className={`${s.part} ${s.near}`}>
         <Prices as="h2" />
         <p className={s.fine}>In US dollars, before any sales tax. <a className={s.u} href="/refunds">Full refund</a> within 7 days of your first payment.</p>

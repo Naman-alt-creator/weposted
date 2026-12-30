@@ -11,7 +11,7 @@ import type { Agent } from "./types";
 const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 
 /** One channel's agent: what it goes by, what you told it, and what it has lined up. */
-export function AgentPage({ agent: a, timezone }: { agent: Agent; timezone: string }) {
+export function AgentPage({ agent: a, timezone, children }: { agent: Agent; timezone: string; children?: React.ReactNode }) {
   const [telling, setTelling] = useState(false);
   const on = a.own.filter((r) => !r.over);
   return (
@@ -20,6 +20,7 @@ export function AgentPage({ agent: a, timezone }: { agent: Agent; timezone: stri
         {a.accounts.some((x) => x.status === "expired") && <Link className="btn" href="/channels">Reconnect</Link>}
         {a.accounts.length ? <button type="button" className="btn primary" onClick={() => openChat(a.platform)}>Chat</button> : <Link className="btn primary" href="/channels">Connect {a.platformName}</Link>}
       </Head>
+      {children && <div className="page mid">{children}</div>}
       <div className="page mid agent-page">
         <div className="stack">
           <section className="section">
@@ -37,7 +38,7 @@ export function AgentPage({ agent: a, timezone }: { agent: Agent; timezone: stri
           <section className="section">
             <h2>Next posts</h2>
             {a.upcoming.length ? <ul className="rows">{a.upcoming.map((v) => <li key={v.id}><Link className="row" href={`/compose/${v.postId}?version=${v.id}`}><span className="grow two">{v.content.title || v.content.text || v.content.parts[0]}</span><span className="meta">{when(v.scheduledAt!, timezone)}</span></Link></li>)}</ul>
-              : <p className="muted">Nothing is scheduled for {a.platformName}. <Link className="link" href="/compose">Write a post</Link></p>}
+              : <p className="muted">Nothing is coming up on {a.platformName}. <Link className="link" href="/compose">Write a post</Link></p>}
           </section>
           {a.best.length > 0 && <section className="section">
             <h2>Best in the last 90 days</h2>

@@ -47,11 +47,11 @@ describe("MCP server", () => {
   it("offers every operation a key may use, and nothing else", async () => {
     const all = (await (await mcp(full)).listTools()).tools;
     expect(all.map((t) => t.name).sort()).toEqual(OPERATIONS.filter((o) => o.scope !== "account").map((o) => o.name.replace(".", "_")).sort());
-    expect(all.find((t) => t.name === "posts_schedule")!.annotations).toMatchObject({ destructiveHint: true, openWorldHint: true });
+    expect(all.find((t) => t.name === "posts_approve")!.annotations).toMatchObject({ destructiveHint: true, openWorldHint: true });
     const names = (await (await mcp(await me.key("read"))).listTools()).tools.map((t) => t.name);
     expect(names).toContain("posts_list");
     expect(names).not.toContain("posts_create");
-    expect(names).not.toContain("posts_schedule");
+    expect(names).not.toContain("posts_approve");
   });
   it("goes from idea to published post", async () => {
     const c = await mcp(full);
@@ -60,7 +60,7 @@ describe("MCP server", () => {
     const post = await run("posts_create", draft);
     const { versions } = await run("posts_adapt", { id: post.id });
     await run("versions_update", { id: versions[0].id, text: "Edited by an assistant" });
-    await run("posts_schedule", { id: post.id, mode: "now" });
+    await run("posts_approve", { id: post.id, mode: "now" });
     await work();
     expect(await run("versions_get", { id: versions[0].id })).toMatchObject({ status: "published", content: { text: "Edited by an assistant" } });
   });
@@ -90,7 +90,7 @@ describe("CLI", () => {
     expect((await cli(["posts", "list"], { env: { WEPOSTED_URL: "http://example.com" } })).err).toContain("https");
   });
   it("lists commands and explains one", async () => {
-    const [list, one] = await Promise.all([cli([]), cli(["posts", "schedule", "--help"])]);
+    const [list, one] = await Promise.all([cli([]), cli(["posts", "approve", "--help"])]);
     expect(list.out).toContain("weposted analytics best-times");
     expect(list.out).toContain("weposted posts adapt <id>");
     expect(list.out).not.toContain("keys create");
@@ -106,9 +106,9 @@ describe("CLI", () => {
     const adapted = await cli(["posts", "adapt", post.id, "--platforms", "linkedin,x", "--json"]);
     expect(JSON.parse(adapted.out).versions).toHaveLength(2);
     const li = JSON.parse(adapted.out).versions.find((v: any) => v.platform === "linkedin").id;
-    const refused = await cli(["posts", "schedule", post.id, "--mode", "now", "--version-ids", li]);
+    const refused = await cli(["posts", "approve", post.id, "--mode", "now", "--version-ids", li]);
     expect([refused.code, refused.err]).toEqual([1, "This needs your confirmation. Add --yes if you are sure.\n"]);
-    expect((await cli(["posts", "schedule", post.id, "--mode", "now", "--version-ids", li, "--yes"])).code).toBe(0);
+    expect((await cli(["posts", "approve", post.id, "--mode", "now", "--version-ids", li, "--yes"])).code).toBe(0);
     await work();
     expect((await cli(["versions", "get", li])).out).toContain("status: published");
   }, 120_000); // starts the CLI seven times

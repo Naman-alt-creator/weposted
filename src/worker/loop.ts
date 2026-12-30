@@ -3,6 +3,7 @@ import { accountsToRefresh, freshAccount } from "@/core/accounts";
 import { sweepSubscriptions } from "@/core/billing";
 import { StillProcessing } from "@/core/errors";
 import { claimJob, enqueue, finishJob, heartbeat, type Job } from "@/core/jobs";
+import { runAgent, sweepAgents } from "@/core/auto";
 import { runLearn, sweepEdits } from "@/core/learn";
 import { runPublish } from "@/core/publish";
 import { releaseDue } from "@/core/schedule";
@@ -18,6 +19,7 @@ const HANDLERS: Record<Job["type"], (job: Job) => Promise<unknown>> = {
   plan_week: runPlanWeek,
   write_post: runWritePost,
   learn: runLearn,
+  agent_run: runAgent,
 };
 
 export async function runNext(): Promise<boolean> {
@@ -42,6 +44,7 @@ export async function hourly() {
   for (const a of await accountsToRefresh()) await enqueue(a.workspaceId, "refresh_token", { accountId: a.id }, `refresh:${a.id}`);
   await sweepEdits();
   await planAhead();
+  await sweepAgents();
   await tellSummaries();
   await announceChanges();
 }

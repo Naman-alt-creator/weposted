@@ -15,8 +15,8 @@ The full list is on your server at `/api/v1/openapi.json` (for tools and code ge
 Send an API key as `Authorization: Bearer wep_...`. Keys hold one or more permissions:
 
 - **read**: look at anything in the workspace
-- **write**: create and edit drafts, use the AI, upload files, take a post off the schedule
-- **publish**: schedule and publish, retry, and edit posts that are already scheduled
+- **write**: create and edit drafts, use the AI, upload files, turn an approved post back into a draft
+- **publish**: approve and publish, retry, and edit posts that are already approved
 
 ## Signing in from an AI agent
 
@@ -32,9 +32,11 @@ Connecting accounts and managing keys can only be done by a signed-in person, so
 2. `posts.adapt` writes a version for each platform. It never replaces a version someone edited unless `overwrite` is true.
 3. Review. Each version has `ready`, `lengths` and `issues`. A `block` issue stops publishing. A `warn` issue, such as a number that isn't in the original, is for a person to judge.
 4. `versions.update` edits one version.
-5. `posts.schedule` with mode `at`, `queue` or `now`.
+5. `posts.approve` with mode `at`, `queue` or `now`.
 
 `agents.list` shows the agent of each connected channel. `agents.update` gives it an instruction, which can last until a day (`until`) or take the place of one for every channel (`instead`). `agents.sample` writes a sample post under its instructions, using one AI draft and saving nothing. `chats.send` asks WePosted or one agent a question; `chats.accept` keeps a draft or a rule it suggested. A chat can only be read by the person who started it and their own API keys.
+
+`seo.check` reads the brand's website and lists what to fix, without using an AI draft. `geo.check` asks an AI with live web search the tracked questions. `reddit.find` looks for threads and `reddit.reply` drafts an answer; nothing is ever posted to Reddit. `articles.write` writes an article for the brand's own site, `articles.refresh` brings a live page up to date, and `articles.publish` gets it ready for a connected blog. Questions, articles, replies and searches have their own amounts in each hosted plan. `schedules.set` says how often an agent works by itself. `articles.share` turns it into a post, and `posts.adapt` then writes a version per channel. These can take a minute or two, so give your client a long timeout.
 
 Version status: `draft`, `scheduled`, `publishing`, then `published`, `failed`, or `needs_action` when a person must publish it themselves (platforms that don't let apps publish).
 

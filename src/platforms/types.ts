@@ -129,6 +129,8 @@ export type Platform = {
   /** "assisted" platforms have no publishing API: WePosted prepares the post and reminds the person to publish it. */
   publishing: "api" | "assisted";
   connect: OAuthSpec | FieldsSpec;
+  /** People ask questions here in the open, so its agent also looks for ones worth answering. */
+  threads?: boolean;
   /** The network bills whoever owns the app, in cents a time. Plans limit these posts, and their numbers are read less often. */
   charges?: { post: number; link: number; read: number; followers: number; ownApp: { help: string; url: string } };
   /** Choices a post needs beyond its text: subreddit, board, visibility, category. Required fields must be set before publishing. */

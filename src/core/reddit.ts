@@ -1,0 +1,80 @@
+// The Reddit agent finds threads and drafts answers. The person posts them from their own account.
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { aiMode, aiName } from "@/ai/ask";
+import { findThreads, searchWords, threadOf, writeReply } from "@/ai/reddit";
+import { getDb, schema } from "@/db";
+import { everyOf, ran } from "./auto";
+import { AppError } from "./errors";
+import { takeExtra } from "./plans";
+import { keep, material, NOTHING, setupOf } from "./search";
+
+const t = schema.threads;
+const OFF = "Finding threads needs an AI key on the server.";
+const show = ({ workspaceId: _, ...x }: typeof t.$inferSelect) => x;
+
+export async function redditOf(workspaceId: string) {
+  const [{ words, auto }, rows] = await Promise.all([setupOf(workspaceId), (await getDb()).select().from(t).where(and(eq(t.workspaceId, workspaceId), inArray(t.status, ["new", "replied"]))).orderBy(desc(t.createdAt), desc(t.fit)).limit(100)]);
+  return { words, every: everyOf(auto, "reddit"), assistant: aiName(), threads: rows.map(show) };
+}
+
+/** Save what to look for, or work it out from their website. */
+export async function setWords(workspaceId: string, words?: string[]) {
+  if (words) await keep(workspaceId, { words: [...new Set(words.map((w) => w.replace(/\s+/g, " ").trim()).filter(Boolean))].slice(0, 10) });
+  else {
+    if (aiMode() === "demo") throw new AppError("unavailable", OFF);
+    const m = await material(workspaceId);
+    if (!m.pages.length) throw new AppError("invalid", NOTHING);
+    await keep(workspaceId, { words: await searchWords(m.brand, m.name, m.pages) });
+  }
+  return redditOf(workspaceId);
+}
+
+/** Look once. Returns how many threads are new. */
+export async function findNew(workspaceId: string): Promise<number> {
+  if (aiMode() === "demo") throw new AppError("unavailable", OFF);
+  let { words } = await setupOf(workspaceId);
+  if (!words.length) ({ words } = await setWords(workspaceId));
+  const { brand } = await setupOf(workspaceId);
+  const db = await getDb();
+  const had = (await db.select({ url: t.url }).from(t).where(eq(t.workspaceId, workspaceId))).map((r) => r.url);
+  const giveBack = await takeExtra(workspaceId, "search");
+  let found;
+  try { found = await findThreads(brand, words, had); } catch (e) { await giveBack(); throw e; }
+  if (found.length) await db.insert(t).values(found.map((f) => ({ workspaceId, ...f }))).onConflictDoNothing();
+  await ran(workspaceId, "reddit");
+  return found.length;
+}
+
+async function one(workspaceId: string, id: string) {
+  const [row] = await (await getDb()).select().from(t).where(and(eq(t.id, id), eq(t.workspaceId, workspaceId)));
+  if (!row) throw new AppError("not_found", "Thread not found.");
+  return row;
+}
+
+/** Add a thread they found themselves. */
+export async function addThread(workspaceId: string, url: string, title: string) {
+  const at = threadOf(url.trim().replace(/^(?!https?:)/i, "https://"));
+  if (!at) throw new AppError("invalid", "Paste the link of a Reddit thread, like reddit.com/r/startups/comments/…");
+  const db = await getDb();
+  await db.insert(t).values({ workspaceId, ...at, title: title || `A thread in ${at.community}` }).onConflictDoUpdate({ target: [t.workspaceId, t.url], set: { status: "new" } });
+  const [row] = await db.select().from(t).where(and(eq(t.workspaceId, workspaceId), eq(t.url, at.url)));
+  return show(row);
+}
+
+export async function draftReply(workspaceId: string, id: string, pasted?: string) {
+  if (aiMode() === "demo") throw new AppError("unavailable", "Writing help isn't switched on yet.");
+  const row = await one(workspaceId, id);
+  const { brand, name } = await setupOf(workspaceId);
+  const giveBack = await takeExtra(workspaceId, "reply");
+  try {
+    const r = await writeReply(brand, { name, url: row.url, community: row.community, title: row.title, asks: row.asks, pasted });
+    const [saved] = await (await getDb()).update(t).set(r).where(eq(t.id, row.id)).returning();
+    return show(saved);
+  } catch (e) { await giveBack(); throw e; }
+}
+
+export async function changeThread(workspaceId: string, id: string, change: { status?: "new" | "replied" | "hidden"; reply?: string }) {
+  await one(workspaceId, id);
+  const [row] = await (await getDb()).update(t).set(change).where(and(eq(t.id, id), eq(t.workspaceId, workspaceId))).returning();
+  return show(row);
+}

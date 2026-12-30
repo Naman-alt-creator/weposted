@@ -10,7 +10,12 @@ export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 export interface Question { model: string; effort: Effort; system: string; prompt: string; schema: Record<string, unknown> }
 /** `ended` is how the answer finished: only "complete" is ever used. */
 export interface Answer { model: string; inputTokens: number; outputTokens: number; ended: "complete" | "declined" | "cut-off"; text: string }
-export interface Service { hasKey: () => boolean; writer: string; checker: string; ask: (q: Question) => Promise<Answer> }
+/** A question answered from the live web. `searches` is how many it made: each one is charged. */
+export interface WebQuestion { model: string; system: string; prompt: string; maxSearches: number; /** Only pages on these sites. */ domains?: string[] }
+export interface PictureAnswer { data: Buffer; model: string; inputTokens: number; outputTokens: number }
+export type PictureShape = "square" | "wide" | "tall"
+export interface WebAnswer extends Answer { searches: number; sources: { url: string; title: string }[] }
+export interface Service { name: string; hasKey: () => boolean; writer: string; checker: string; ask: (q: Question) => Promise<Answer>; search: (q: WebQuestion) => Promise<WebAnswer>; /** Not every service draws. */ picture?: (prompt: string, shape: PictureShape) => Promise<PictureAnswer> }
 
 const SERVICES = { claude, openai } satisfies Record<string, Service>;
 type ServiceId = keyof typeof SERVICES;
@@ -59,4 +64,32 @@ export async function ask<T extends z.ZodType>(o: {
   } catch {
     throw new AppError("unavailable", "The AI's answer could not be read. Try again.");
   }
+}
+
+/** Which AI answers, for the person to read. */
+export const aiName = () => { const mode = aiMode(); return mode === "demo" ? "" : SERVICES[mode].name; };
+
+/** Put a question to the AI with live web search on. Uses the light model, and one search unless told otherwise: each one is charged. */
+export async function askWeb(o: { workspaceId: string; system: string; prompt: string; task?: "geo" | "reddit"; domains?: string[]; maxSearches?: number }): Promise<WebAnswer> {
+  const mode = aiMode();
+  if (mode === "demo") throw new AppError("unavailable", "Asking an AI isn't switched on yet.");
+  const task = o.task ?? "geo";
+  await aiModel(o.workspaceId, task); // refuses when this month's share is used
+  const service = SERVICES[mode];
+  const a = await service.search({ model: process.env.WEPOSTED_MODEL_CHECKER || service.checker, system: o.system, prompt: o.prompt, maxSearches: o.maxSearches ?? 1, domains: o.domains });
+  await (await getDb()).insert(schema.aiCalls).values({ workspaceId: o.workspaceId, task, model: a.model, inputTokens: a.inputTokens, outputTokens: a.outputTokens, searches: a.searches });
+  if (a.ended !== "complete" || !a.text.trim()) throw new AppError("unavailable", "The AI didn't answer this one. Try again.");
+  return a;
+}
+
+export const canDraw = () => { const mode = aiMode(); return mode !== "demo" && Boolean(SERVICES[mode].picture); };
+/** Draw one picture. */
+export async function draw(workspaceId: string, prompt: string, shape: PictureShape): Promise<Buffer> {
+  const mode = aiMode();
+  const service = mode === "demo" ? null : SERVICES[mode];
+  if (!service?.picture) throw new AppError("unavailable", "Making pictures needs an OpenAI key on the server.");
+  await aiModel(workspaceId, "picture"); // refuses without a plan
+  const a = await service.picture(prompt, shape);
+  await (await getDb()).insert(schema.aiCalls).values({ workspaceId, task: "picture", model: a.model, inputTokens: a.inputTokens, outputTokens: a.outputTokens });
+  return a.data;
 }

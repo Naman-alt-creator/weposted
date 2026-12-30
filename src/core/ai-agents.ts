@@ -189,7 +189,7 @@ export const AGENTS: Agent[] = [
     about: "Add WePosted to Kimi Code’s mcp.json, sign in with one command, and turn finished work into drafted posts.",
     intro: "Finish the task, then ask Kimi Code to tell people about it. The drafts are waiting in WePosted when you’re ready.",
     steps: [{ do: "Add this to ~/.kimi-code/mcp.json.", code: `{\n  "mcpServers": {\n    "weposted": { "url": "${url}" }\n  }\n}` }, { do: "In Kimi Code, sign in.", code: "/mcp-config login weposted" }, { do: allow }],
-    ask: "Write a post about the hardest part of this change, for other developers on Bluesky and Mastodon.",
+    ask: "Write a post about the hardest part of this change, for other developers on X and Threads.",
     know: [["Just for one project", "Put the file at .kimi-code/mcp.json in that repository instead."], ["See if it’s connected", "Type /mcp inside Kimi Code."]],
     withKey: { do: "Put a key in WEPOSTED_API_KEY and name it in the file. Then you don’t need to sign in.", code: `"weposted": { "url": "${url}", "bearerTokenEnvVar": "WEPOSTED_API_KEY" }` },
     from: [["Kimi Code’s MCP guide", "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/mcp.html"]] },

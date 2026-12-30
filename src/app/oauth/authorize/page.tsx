@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Let an agent in", robots: { index: f
 const MAY: Record<string, [string, string]> = {
   read: ["Look", "Your strategy, drafts, calendar and results"],
   write: ["Write", "Make and change drafts, and use writing help"],
-  publish: ["Publish", "Schedule posts and send them out without you opening WePosted"],
+  publish: ["Publish", "Approve posts and send them out without you opening WePosted"],
 };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

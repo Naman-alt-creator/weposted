@@ -30,7 +30,7 @@ export function WorkspaceForm({ workspace }: { workspace: Workspace }) {
       <div className="field"><label htmlFor="name">Workspace name</label><input id="name" required maxLength={80} value={name} placeholder="Your name or business" onChange={(e) => setName(e.target.value)} /></div>
       <div className="field"><label htmlFor="tz">Timezone</label>
         <select id="tz" value={timezone} onChange={(e) => setTimezone(e.target.value)}>{(zones.length ? zones : [timezone]).map((z) => <option key={z} value={z}>{z.replaceAll("_", " ")}</option>)}</select>
-        <span className="help">Every time in WePosted uses this. Posts already scheduled keep their exact moment.</span></div>
+        <span className="help">Every time in WePosted uses this. Posts you already approved keep their exact moment.</span></div>
       <div><button className="btn primary" disabled={!!busy || !name.trim()}>{busy ? "Saving…" : "Save"}</button></div>
     </form>
   );
@@ -47,7 +47,7 @@ export function DeleteBrand({ name }: { name: string }) {
       <div><button type="button" className="btn err" onClick={() => { setTyped(""); setOpen(true); }}>Delete {name}…</button></div>
       {open && <Dialog title={`Delete ${name}?`} onClose={() => setOpen(false)}>
         <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); run("delete", async () => { await api("POST", "/workspace/delete", { name: typed }); window.location.assign("/home"); await new Promise(() => {}); }); }}>
-          <p className="muted">Everything in this brand is deleted, and scheduled posts won&apos;t go out. This can&apos;t be undone.</p>
+          <p className="muted">Everything in this brand is deleted, and approved posts won&apos;t go out. This can&apos;t be undone.</p>
           <div className="field"><label htmlFor="sure-name">Type {name} to confirm</label><input id="sure-name" autoFocus autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} /></div>
           <div className="foot"><button type="button" className="btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Cancel</button><button className="btn primary" disabled={!!busy || typed.trim() !== name.trim()}>{busy ? "Deleting…" : "Delete for good"}</button></div>
         </form>

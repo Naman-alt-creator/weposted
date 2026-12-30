@@ -1,8 +1,8 @@
 // On the public pages an app's name comes with its icon, the first time a heading, a sentence or a card says it.
 import { cloneElement, Fragment, isValidElement, type ReactNode } from "react";
-import { PLATFORMS } from "@/platforms";
+import { ADAPTERS } from "@/platforms";
 
-const IDS: Record<string, string> = { ...Object.fromEntries(PLATFORMS.map((p) => [p.name, p.id])), Facebook: "facebook", YouTube: "youtube", GitHub: "github" };
+const IDS: Record<string, string> = { ...Object.fromEntries(ADAPTERS.map((p) => [p.name, p.id])), Facebook: "facebook", YouTube: "youtube", GitHub: "github" };
 const NAMES = new RegExp(`(?<![\\w-])(${Object.keys(IDS).sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\w-])`);
 
 /** The text cut into plain parts and names: ["The ", { id, name }, " agent"]. */

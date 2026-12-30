@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { isFounder } from "@/core/access";
 import { accessOf, assertTeam, billingOn } from "@/core/plans";
+import { PLATFORMS } from "@/platforms";
 import { load, viewer } from "@/server/page";
 import { Chat } from "@/ui/chat";
 import { Sidebar } from "@/ui/nav";
@@ -21,11 +22,11 @@ export default async function AppLayout({ children, modal }: { children: React.R
   return (
     <>
       <div className={`app${team ? "" : " solo"}`} data-brand={workspace.id}>
-        <Sidebar brands={brands} workspace={workspace.name} website={brand.website} timezone={workspace.timezone} user={user.name ?? user.email} plan={billingOn() ? access.plan?.name ?? "No plan" : user.name ? user.email : ""} counts={counts} unread={unread} notices={notifications} agents={agents}
+        <Sidebar brands={brands} workspace={workspace.name} website={brand.website} timezone={workspace.timezone} user={user.name ?? user.email} plan={billingOn() ? access.plan?.name ?? "No plan" : user.name ? user.email : ""} counts={counts} unread={unread} notices={notifications} agents={agents} always={PLATFORMS.filter((p) => p.threads).map(({ id, name }) => ({ id, name }))}
           more={isFounder(user.email) ? <a className="opt" href="/blog-editor">Write the blog</a> : null} // drawn here, so nobody else is sent even its name
           signOut={async () => { "use server"; await signOut({ redirectTo: "/signin" }); }} />
         <main className="main">
-          {!brands.find((b) => b.open)?.covered && <p className="strip" role="note"><b style={{ fontWeight: 500 }}>This brand isn&apos;t on a paid plan right now.</b> You can draft its strategy. Writing posts, connecting channels and scheduling need one. <Link className="link" href="/settings/plan">See plans</Link></p>}
+          {!brands.find((b) => b.open)?.covered && <p className="strip" role="note"><b style={{ fontWeight: 500 }}>This brand isn&apos;t on a paid plan right now.</b> You can draft its strategy. Writing posts, connecting channels and publishing need one. <Link className="link" href="/settings/plan">See plans</Link></p>}
           {children}
         </main>
         <Chat key={workspace.id} brand={workspace.id} agents={agents} closed={jar.get("weposted_chat")?.value === "closed"} />

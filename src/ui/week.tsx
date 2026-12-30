@@ -55,7 +55,7 @@ export function WeekPage({ week }: { week: Week }) {
       </div></div>
       {asking && <AskClient postIds={open.flatMap((p) => p.postId ?? [])} title={`Posts for ${dayText(week.week)} – ${dayText(week.ends)}`} onClose={() => setAsking(false)} />}
       {approving && <Approve week={week} open={open} onClose={() => setApproving(false)} onDone={(r) => {
-        toast(`${plural(r.posts, "post")} scheduled.${r.moved.length ? ` ${r.moved.map((m) => `One moved to ${when(m.at, timezone)} because its time had passed.`).join(" ")}` : ""}`);
+        toast(`${plural(r.posts, "post")} approved.${r.moved.length ? ` ${r.moved.map((m) => `One moved to ${when(m.at, timezone)} because its time had passed.`).join(" ")}` : ""}`);
         r.failed.forEach((f) => toast(f.reason, true));
         router.refresh();
       }} />}
@@ -65,7 +65,7 @@ export function WeekPage({ week }: { week: Week }) {
 
 function Start({ week, busy, plan }: { week: Week; busy: boolean; plan: () => void }) {
   const go = {
-    strategy: ["Start with a strategy", "Give WePosted a link that says who you are and it drafts who you're for and what to talk about. Your weeks are planned from that.", "/strategy", "Make a strategy"],
+    strategy: ["Start with a strategy", "Add your website and WePosted drafts who you're for and what to talk about. Your weeks are planned from that.", "/strategy", "Make a strategy"],
     approval: ["Approve your strategy first", "Your weeks are planned from it, so read it through and change what's off.", "/strategy", "Open the strategy"],
     channel: ["Connect a channel first", "WePosted writes each post for the channels you've connected.", "/channels", "Connect a channel"],
   } as const;
@@ -130,7 +130,7 @@ function Approve({ week, open, onClose, onDone }: { week: Week; open: Planned[];
   const drafts = open.flatMap((p) => p.versions.filter((v) => v.status === "draft"));
   const blocked = drafts.filter((v) => !v.ready);
   const checks = open.reduce((n, p) => n + p.notes.length, 0) + drafts.reduce((n, v) => n + v.issues.filter((i) => i.level === "warn").length, 0);
-  return <Confirm title={`Approve ${plural(open.length, "post")}?`} confirm="Approve and schedule" onClose={onClose}
+  return <Confirm title={`Approve ${plural(open.length, "post")}?`} confirm="Approve" onClose={onClose}
     body={<div className="section">
       <ul className="rows">{open.map((p) => <li key={p.id} className="row"><span className="grow clip">{p.title}</span><span className="meta">{when(p.at, week.timezone)}</span></li>)}</ul>
       <p>They go out on {and([...new Set(drafts.filter((v) => v.ready).map((v) => v.platformName))])} at these times. You can still change or stop each one in the queue.</p>

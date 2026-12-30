@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { POST as webhook } from "@/app/api/billing/webhook/route";
 import { sweepSubscriptions } from "@/core/billing";
-import { aiCents, aiModel, assertCanPublish, charged, LATE, monthAt, PLANS, takeDraft } from "@/core/plans";
+import { EXTRA_CENTS, EXTRAS, LIGHT_DRAFT, takeExtra, aiCents, aiModel, assertCanPublish, charged, LATE, monthAt, PLANS, SEARCH_CENTS, takeDraft, takeDrafts } from "@/core/plans";
 import { getDb, schema } from "@/db";
 import { platform } from "@/platforms";
 import { runPublish } from "@/core/publish";
@@ -232,7 +232,7 @@ describe("limits", () => {
     const c = await customer("Yan", "starter");
     const spend = async (cents: number) => (await getDb()).insert(schema.aiCalls).values({ workspaceId: c.workspaceId, task: "adapt:x", model: "gpt-6.1-terra", inputTokens: cents * 10_000, outputTokens: 0 });
     expect(await aiModel(c.workspaceId, "adapt:linkedin")).toBe("best");
-    await spend(120);
+    await spend(80);
     expect(await aiModel(c.workspaceId, "adapt:linkedin")).toBe("light");
     expect(await aiModel(c.workspaceId, "generate")).toBe("best");
     await spend(60);
@@ -293,4 +293,32 @@ describe("limits", () => {
     const after = ok(await c.web("GET", `/posts/${post.id}`)).versions[0];
     expect(after).toMatchObject({ status: "failed", error: { code: "plan", message: expect.stringContaining("Choose a plan") } });
   });
+});
+
+describe("articles, replies, questions and pictures", () => {
+  it("have amounts of their own, and come back when nothing came of them", async () => {
+    const p = await customer("searcher", "starter");
+    const used = async () => { const { drafts, articles, replies, questions } = (await billing(p.web)).used; return [drafts, articles, replies, questions]; };
+    const back = await takeExtra(p.workspaceId, "article");
+    expect(await used()).toEqual([0, 1, 0, 0]);
+    await back();
+    expect(await used()).toEqual([0, 0, 0, 0]);
+    await takeExtra(p.workspaceId, "question", 22);
+    await expect(takeExtra(p.workspaceId, "question", 5)).rejects.toThrow(/includes 25 questions a month, and only 3 are left/);
+    await takeExtra(p.workspaceId, "reply", 10);
+    await expect(takeExtra(p.workspaceId, "reply")).rejects.toThrow(/includes 10 Reddit replies a month, and you've used them all/);
+    expect(await used()).toEqual([0, 0, 10, 22]); // no draft was touched
+    await takeDrafts(p.workspaceId, "picture", 59);
+    await expect(takeDrafts(p.workspaceId, "picture", 2)).rejects.toThrow(/needs 2 AI drafts, and Starter has 1 left/);
+  });
+  it("fit in the plan's AI money together, every one of them used", () => {
+    // What each does at most on the light model: its searches, what they bring back, and the writing.
+    const luna = (input: number, output: number) => aiCents("gpt-6-luna", input, output);
+    const cost = { question: SEARCH_CENTS + luna(22_000, 2_500), article: luna(45_000, 9_000), reply: 2 * SEARCH_CENTS + luna(35_000, 4_500), search: SEARCH_CENTS + luna(25_000, 4_000) };
+    for (const x of EXTRAS) expect(cost[x], x).toBeLessThanOrEqual(EXTRA_CENTS[x]);
+    for (const p of PLANS) expect(p.drafts * LIGHT_DRAFT + EXTRAS.reduce((n, x) => n + p.extras[x] * EXTRA_CENTS[x], 0), p.name).toBeLessThan(p.costs.ai * 0.95);
+    // One picture is one draft.
+    expect(aiCents("gpt-image-2.5-flare", 300, 440)).toBeLessThanOrEqual(LIGHT_DRAFT);
+  });
+  it("cover every week's questions", () => { for (const p of PLANS) expect(p.extras.question, p.name).toBeGreaterThanOrEqual(p.tracked * 5); });
 });

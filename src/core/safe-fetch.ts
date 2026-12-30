@@ -102,7 +102,7 @@ export async function safeFetch(input: string, opts: { maxBytes: number; truncat
       continue;
     }
     if (res.status !== 200) throw new AppError("invalid", `${url.hostname} answered ${res.status}.`);
-    return { url: url.toString(), type: res.headers["content-type"] ?? "", body: res.body };
+    return { url: url.toString(), type: res.headers["content-type"] ?? "", headers: res.headers, body: res.body };
   }
   throw new AppError("invalid", "Too many redirects.");
 }
@@ -114,11 +114,11 @@ export function htmlToText(html: string): string {
 }
 
 const entity = (n: number) => { try { return String.fromCodePoint(n); } catch { return " "; } };
-const decode = (s: string) =>
+export const decode = (s: string) =>
   s.replace(/&#(\d+);/g, (_, n) => entity(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_, n) => entity(parseInt(n, 16))).replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 
 /** The value of a <meta> tag, whichever way round its attributes are. */
-function meta(html: string, name: string): string {
+export function meta(html: string, name: string): string {
   const tag = [...html.matchAll(/<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)].find(([t]) => new RegExp(`\\b(name|property)=["']${name}["']`, "i").test(t))?.[0];
   const value = tag?.match(/\bcontent=(?:"([^"]*)"|'([^']*)')/i);
   return decode(value?.[1] ?? value?.[2] ?? "").replace(/\s+/g, " ").trim();

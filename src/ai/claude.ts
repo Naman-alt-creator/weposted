@@ -4,7 +4,21 @@ import type { Service } from "./ask";
 
 let client: Anthropic | null = null;
 
+/** What went wrong, in words for the person. */
+function explain(e: unknown): never {
+  if (e instanceof Anthropic.AuthenticationError) throw new AppError("unavailable", "The server's Claude API key isn't working.");
+  if (e instanceof Anthropic.RateLimitError) throw new AppError("unavailable", "The AI is busy. Try again in a minute.");
+  if (e instanceof Anthropic.APIError) {
+    console.error("[ai]", e.status, e.message);
+    if (/credit balance/i.test(e.message)) throw new AppError("unavailable", "The server's Claude account is out of credit.");
+    if (/web search is not enabled/i.test(e.message)) throw new AppError("unavailable", "Web search is switched off for the server's Claude account.");
+    throw new AppError("unavailable", "The AI request failed. Try again.");
+  }
+  throw e;
+}
+
 export const claude: Service = {
+  name: "Claude",
   hasKey: () => Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN),
   writer: "claude-opus-5-6",
   checker: "claude-haiku-5-5",
@@ -28,15 +42,29 @@ export const claude: Service = {
         ended: msg.stop_reason === "end_turn" ? "complete" : msg.stop_reason === "refusal" ? "declined" : "cut-off",
         text: msg.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join(""),
       };
-    } catch (e) {
-      if (e instanceof Anthropic.AuthenticationError) throw new AppError("unavailable", "The server's Claude API key isn't working.");
-      if (e instanceof Anthropic.RateLimitError) throw new AppError("unavailable", "The AI is busy. Try again in a minute.");
-      if (e instanceof Anthropic.APIError) {
-        console.error("[ai]", e.status, e.message);
-        if (/credit balance/i.test(e.message)) throw new AppError("unavailable", "The server's Claude account is out of credit.");
-        throw new AppError("unavailable", "The AI request failed. Try again.");
+    } catch (e) { explain(e); }
+  },
+  async search(q) {
+    try {
+      client ??= new Anthropic();
+      const messages: Anthropic.MessageParam[] = [{ role: "user", content: q.prompt }];
+      const all = { model: q.model, inputTokens: 0, outputTokens: 0, searches: 0, text: "", sources: [] as { url: string; title: string }[] };
+      // A long search can pause. Sending the answer back as it is lets it go on.
+      for (let turn = 0; ; turn++) {
+        const msg = await client.messages.stream({ model: q.model, max_tokens: 8000, system: q.system, messages, tools: [{ type: "web_search_20250305", name: "web_search", max_uses: q.maxSearches, ...(q.domains ? { allowed_domains: q.domains } : {}) }] }).finalMessage();
+        all.model = msg.model;
+        all.inputTokens += msg.usage.input_tokens + (msg.usage.cache_read_input_tokens ?? 0) + (msg.usage.cache_creation_input_tokens ?? 0);
+        all.outputTokens += msg.usage.output_tokens;
+        all.searches += msg.usage.server_tool_use?.web_search_requests ?? 0;
+        for (const b of msg.content) {
+          if (b.type === "web_search_tool_result") { all.text = ""; if (Array.isArray(b.content)) for (const r of b.content) all.sources.push({ url: r.url, title: r.title }); } // what came before was "let me look that up"
+          if (b.type !== "text") continue;
+          all.text += b.text;
+          for (const c of b.citations ?? []) if (c.type === "web_search_result_location") all.sources.push({ url: c.url, title: c.title ?? "" });
+        }
+        if (msg.stop_reason === "pause_turn" && turn < 2) { messages.push({ role: "assistant", content: msg.content }); continue; }
+        return { ...all, ended: msg.stop_reason === "end_turn" ? "complete" : msg.stop_reason === "refusal" ? "declined" : "cut-off" };
       }
-      throw e;
-    }
+    } catch (e) { explain(e); }
   },
 };

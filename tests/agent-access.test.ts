@@ -81,7 +81,7 @@ describe("letting it in", () => {
     const res = await call(keys.access_token), text = await res.text();
     expect(res.status).toBe(200);
     expect(text).toContain("posts_create");
-    expect(text).not.toContain("posts_schedule");
+    expect(text).not.toContain("posts_approve");
     expect(ok(await me.web("GET", "/keys")).find((k: { sentTo: string }) => k.sentTo === "agent.example.org")).toMatchObject({ name: "Test agent", scopes: ["read", "write"] });
   });
   it("never gives more than the agent asked for, or anything that belongs to the account", async () => {

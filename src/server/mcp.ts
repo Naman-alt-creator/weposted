@@ -5,11 +5,11 @@ import { OPERATIONS, runOperation, type Caller } from "@/ops";
 import { errorResponse } from "./api";
 import { callerFromKey } from "./caller";
 
-const INSTRUCTIONS = `WePosted writes one post and adapts it for each social platform, then schedules and publishes it.
-Usual flow: ai_generate or the person's own text -> posts_create -> posts_adapt -> show the person each version -> versions_update for changes -> posts_schedule.
-Publishing is real and public. Before posts_schedule or versions_retry, show the person the exact text for each platform and get a clear yes.
-Each version lists issues: "block" ones must be fixed before it can be scheduled, and "warn" ones, such as facts that aren't in the original, should be pointed out to the person.
-Times without an offset are in the workspace timezone (workspace_get). If posts_schedule isn't among your tools, this connection may not publish: leave the posts as drafts and tell the person to approve them in WePosted.
+const INSTRUCTIONS = `WePosted does social and organic marketing for a brand: posts written for each social channel, checks of its website for search (seo_check) and of what AI answers say about it (geo_check), articles for its site (articles_write) and Reddit threads worth a reply (reddit_find).
+For a post: ai_generate or the person's own text -> posts_create -> posts_adapt -> show the person each version -> versions_update for changes -> posts_approve.
+Publishing is real and public. Before posts_approve or versions_retry, show the person the exact text for each platform and get a clear yes.
+Each version lists issues: "block" ones must be fixed before it can go out, and "warn" ones, such as facts that aren't in the original, should be pointed out to the person.
+Times without an offset are in the workspace timezone (workspace_get). If posts_approve isn't among your tools, this connection may not publish: leave the posts as drafts and tell the person to approve them in WePosted.
 Numbers that are null in analytics are not reported by that platform; don't treat them as zero.`;
 
 /** Tools come straight from the operation registry, limited to what this key may do. */

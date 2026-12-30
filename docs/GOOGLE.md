@@ -1,0 +1,20 @@
+# Google Search Console and Google Analytics
+
+WePosted can show a brand's own numbers from both: clicks, average position and visits, the searches a site nearly ranks for, and pages people see but don't open. The Writer agent uses those searches when it suggests what to write. Access is read only.
+
+## Set it up
+
+1. In the [Google Cloud console](https://console.cloud.google.com/apis/library), in the project your sign-in client is in, turn on three APIs: **Google Search Console API**, **Google Analytics Data API** and **Google Analytics Admin API**.
+2. Under **Google Auth Platform > Data access**, add these scopes:
+   - `https://www.googleapis.com/auth/webmasters.readonly`
+   - `https://www.googleapis.com/auth/analytics.readonly`
+3. Under **Clients**, open your web client and add the redirect address `{WEPOSTED_URL}/api/google/callback`.
+4. Set `GOOGLE_DATA=true` and restart.
+
+To keep it apart from signing in, make a second web client and put it in `GOOGLE_DATA_CLIENT_ID` and `GOOGLE_DATA_CLIENT_SECRET` instead of step 4.
+
+If Google marks a scope as sensitive, it shows people a warning until it has [verified your app](https://support.google.com/cloud/answer/7454865), and lets in 100 new users until then.
+
+## Use it
+
+Open the SEO agent or Analytics and press **Connect Google**. WePosted picks the site and property whose address matches the brand's website, and asks when none does. It reads the last 28 days with every SEO check, or when you press **Refresh**.

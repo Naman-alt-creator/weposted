@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLATFORMS } from "@/platforms";
+import { ADAPTERS } from "@/platforms";
 import { LOOKS, lookFor, type Look } from "@/ui/editor/looks";
 
 const channel = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -9,13 +9,13 @@ const colour = (c: Look["bg"], theme: 0 | 1) => (typeof c === "string" ? c : c[t
 
 describe("each network's composer", () => {
   it("exists for every channel", () => {
-    expect(PLATFORMS.filter((p) => !LOOKS[p.id]).map((p) => p.name)).toEqual([]);
+    expect(ADAPTERS.filter((p) => !LOOKS[p.id]).map((p) => p.name)).toEqual([]);
     // And none is left behind for a channel or format that's gone.
-    expect(Object.keys(LOOKS).filter((key) => { const [id, format] = key.split(":"); const p = PLATFORMS.find((x) => x.id === id); return !p || (format && !p.formats.some((f) => f.id === format)); })).toEqual([]);
+    expect(Object.keys(LOOKS).filter((key) => { const [id, format] = key.split(":"); const p = ADAPTERS.find((x) => x.id === id); return !p || (format && !p.formats.some((f) => f.id === format)); })).toEqual([]);
   });
   it("falls back to a plain post box for a channel without one", () => expect(lookFor("somewhere-new")).toMatchObject({ go_: "Post", say: "Write your post" }));
   it("only shows answers from settings the channel has", () => {
-    const wrong = PLATFORMS.flatMap((p) => p.formats.flatMap((f) => (lookFor(p.id, f.id).rows ?? []).filter((r) => r.key && !(r.key in (p.settings?.shape ?? {}))).map((r) => `${p.id}: ${r.key}`)));
+    const wrong = ADAPTERS.flatMap((p) => p.formats.flatMap((f) => (lookFor(p.id, f.id).rows ?? []).filter((r) => r.key && !(r.key in (p.settings?.shape ?? {}))).map((r) => `${p.id}: ${r.key}`)));
     expect(wrong).toEqual([]);
   });
   it.each(Object.entries(LOOKS))("%s can be read in light and dark", (_, l) => {

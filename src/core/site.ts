@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { AGENT_PAGES } from "./ai-agents";
 import { livePosts } from "./blog";
 import { baseUrl } from "./media";
+import { OUR_PAGES } from "./our-agents";
 import { RIVAL_PAGES } from "./rivals";
 import { SITE } from "./site-address";
 
@@ -13,26 +14,26 @@ export const REPO = "https://github.com/Naman-alt-creator/weposted";
 
 /** `changed` is the day the page really changed. Search engines stop believing a site that says everything changed today. tests/search.test.ts compares it with the page. */
 export const PAGES = {
-  "/": { name: "WePosted", title: "Your autonomous AI social media manager | WePosted", description: "From strategy to publishing, WePosted manages your social media for you. You approve every post before it goes out.", changed: "2026-12-30" },
-  "/features": { name: "Features", title: "Features: strategy, writing and scheduling | WePosted", description: "What WePosted does: a strategy from one link, a version of each post for every channel, approval by you or a client, scheduling and honest results.", changed: "2026-12-26" },
-  "/platforms": { name: "Platforms", title: "38 social media platforms and their limits | WePosted", description: "Every platform WePosted writes for: the longest post, the formats, what you need to connect it, and the numbers it gives back.", changed: "2026-12-30" },
-  "/pricing": { name: "Pricing", title: "Pricing: free to self-host, or from $39 | WePosted", description: "Run WePosted yourself for $0, or let us run it for $39, $79 or $149 a month. Compare brands, channels, AI drafts and X posts in each plan.", changed: "2026-12-30" },
+  "/": { name: "WePosted", title: "Social and organic marketing done for you | WePosted", description: "WePosted’s agents write your posts and articles and help people find your site in Google and AI answers. Nothing goes out without your yes.", changed: "2026-12-30" },
+  "/features": { name: "Features", title: "Features: social posts, SEO, GEO and articles | WePosted", description: "A strategy from your website, posts for every channel, SEO checks, a look at what AI says about you, and articles. You approve what goes out.", changed: "2026-12-30" },
+  "/platforms": { name: "Platforms", title: "10 social media platforms and their limits | WePosted", description: "Every platform WePosted writes for: the longest post, the formats, what you need to connect it, and the numbers it gives back.", changed: "2026-12-30" },
+  "/pricing": { name: "Pricing", title: "Pricing: free to self-host, or from $39 | WePosted", description: "Run WePosted yourself for $0, or let us run it for $39, $79 or $149 a month. Compare channels, AI drafts, articles and Reddit replies in each plan.", changed: "2026-12-30" },
   "/mcp": { name: "MCP server", title: "WePosted MCP server for ChatGPT, Claude and Grok", description: "Use WePosted from the AI you already have open. Paste one address into ChatGPT, Claude, Codex or 19 others, sign in, and ask for a post.", changed: "2026-12-30" },
-  "/open-source": { name: "Open source", title: "Open source social media manager | WePosted", description: "Read, change and run WePosted on your own server under AGPL-3.0. It has a REST API, a command line and an MCP server for AI assistants.", changed: "2026-12-30" },
-  "/compare": { name: "Compare", title: "WePosted compared with 30 alternatives", description: "How WePosted differs from Postiz, Buffer, Hootsuite, ChatGPT, a freelancer and 25 others: prices, limits, and when each is the better choice.", changed: "2026-12-26" },
-  "/blog": { name: "Blog", title: "Blog: social media for software founders | WePosted", description: "How to choose what to post, write it for each channel and learn from the results, by the people who make WePosted.", changed: "2026-12-30" },
+  "/open-source": { name: "Open source", title: "Open source social and organic marketing | WePosted", description: "Read, change and run WePosted on your own server under AGPL-3.0. It has a REST API, a command line and an MCP server for AI assistants.", changed: "2026-12-30" },
+  "/compare": { name: "Compare", title: "WePosted compared with 30 alternatives", description: "How WePosted differs from Postiz, Buffer, Hootsuite, ChatGPT, a freelancer and 25 others: prices, limits, and when each is the better choice.", changed: "2026-12-30" },
+  "/blog": { name: "Blog", title: "Blog: social and organic marketing | WePosted", description: "How to choose what to post, write it for each channel and get found without ads, by the people who make WePosted.", changed: "2026-12-30" },
   "/terms": { name: "Terms", title: "Terms of service | WePosted", description: "The terms for the WePosted we host: your account, your posts, payments and what isn't allowed. On your own server, only the AGPL-3.0 licence applies.", changed: "2026-12-25" },
-  "/privacy": { name: "Privacy", title: "Privacy | WePosted", description: "What the WePosted we host keeps about you, who else handles it, how long we keep it and how to have it deleted.", changed: "2026-12-25" },
+  "/privacy": { name: "Privacy", title: "Privacy | WePosted", description: "What the WePosted we host keeps about you, who else handles it, how long we keep it and how to have it deleted.", changed: "2026-12-30" },
   "/refunds": { name: "Refunds", title: "Refunds and cancelling | WePosted", description: "Get a full refund within 7 days of your first WePosted payment. After that you can cancel any time and keep your plan until the paid month ends.", changed: "2026-12-25" },
 } as const satisfies Record<string, { name: string; title: string; description: string; changed: string }>;
-export type Path = keyof typeof PAGES | `/compare/${string}` | `/mcp/${string}`;
-/** The pages above, one for each comparison in src/core/rivals.ts and one for each AI agent in src/core/ai-agents.ts. */
-export const EVERY: Record<string, { name: string; title: string; description: string; changed: string }> = { ...PAGES, ...RIVAL_PAGES, ...AGENT_PAGES };
+export type Path = keyof typeof PAGES | `/compare/${string}` | `/mcp/${string}` | `/agent/${string}`;
+/** The pages above, one for each comparison in src/core/rivals.ts one for each AI agent in src/core/ai-agents.ts and one for each of our own in src/core/our-agents.ts. */
+export const EVERY: Record<string, { name: string; title: string; description: string; changed: string }> = { ...PAGES, ...OUR_PAGES, ...RIVAL_PAGES, ...AGENT_PAGES };
 
 /** Parts of the site that belong to one person, so robots have nothing to read there. tests/search.test.ts checks that no page of the app is forgotten. */
 export const PRIVATE = ["/api/", "/approve/", "/join/", "/oauth/", "/onboarding", "/agents", "/analytics", "/calendar", "/channels", "/compose", "/context", "/drafts", "/home", "/media", "/queue", "/settings", "/strategy", "/templates", "/week"];
 
-export const SHARE = { url: "/share.png", width: 1200, height: 630, alt: "WePosted. Your autonomous AI social media manager. You approve every post before it goes out. Beside it, the icons of 16 channels." };
+export const SHARE = { url: "/share.png", width: 1200, height: 630, alt: "WePosted, that does social and organic marketing for you. Nothing goes out without your yes. Beside it, the icons of nine channels." };
 
 /** Title, description, one true address and share card for a public page. */
 export function pageMetadata(path: Path): Metadata {
@@ -47,7 +48,7 @@ export function pageMetadata(path: Path): Metadata {
 /** The "WePosted > Compare > Buffer" trail that search results can show. `last`: a page that isn't in the list above, such as a post. */
 export const breadcrumbs = (path: Path, last?: { name: string; path: string }) => ({
   "@context": "https://schema.org", "@type": "BreadcrumbList",
-  itemListElement: [...["/", ...["/compare", "/mcp"].filter((p) => path.startsWith(`${p}/`)), path].map((p) => ({ name: EVERY[p].name, path: p })), ...(last ? [last] : [])].map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, item: SITE + p.path })),
+  itemListElement: [...["/", ...["/compare", "/mcp"].filter((p) => path.startsWith(`${p}/`)), ...(path.startsWith("/agent/") ? ["/features"] : []), path].map((p) => ({ name: EVERY[p].name, path: p })), ...(last ? [last] : [])].map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, item: SITE + p.path })),
 });
 
 /** Proves to Bing and the others that a notice about weposted.app comes from us. It's meant to be public: they read it at /<key>.txt. */

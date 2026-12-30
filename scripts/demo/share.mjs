@@ -10,15 +10,15 @@ const ROOT = new URL("../../", import.meta.url), at = (p) => new URL(p, ROOT);
 const icon = readFileSync(at("src/app/icon.svg"));
 
 // Words on the left. On the right, channel icons as square tiles that touch each other and the edges.
-const ICONS = ["linkedin", "x", "youtube", "bluesky", "instagram", "facebook", "threads", "reddit", "tiktok", "pinterest", "mastodon", "medium", "producthunt", "discord", "github", "telegram"];
+const ICONS = ["linkedin", "x", "youtube", "instagram", "reddit", "tiktok", "facebook", "threads", "pinterest"];
 const tile = (id) => `<img src="data:image/svg+xml;base64,${Buffer.from(readFileSync(at(`public/platforms/${id}.svg`), "utf8").replace('rx="5.5"', "")).toString("base64")}">`;
 
 const page = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap"><style>
-*{box-sizing:border-box;margin:0}body{width:1200px;height:630px;overflow:hidden;background:#F7F6F3;color:#1F1E1C;font:400 26px/1.45 Inter,sans-serif;display:grid;grid-template-columns:600px 600px}
-.words{padding:64px;display:flex;flex-direction:column}.brand{font-weight:600;font-size:32px;letter-spacing:-.02em}
-h1{margin-top:auto;font-size:56px;line-height:1.06;letter-spacing:-.035em;font-weight:600}p:last-child{margin-top:24px;color:#66635D;text-wrap:balance}
-.icons{height:630px;display:grid;grid-template:repeat(4,157.5px)/repeat(4,150px)}.icons img{width:100%;height:100%;object-fit:cover;display:block}</style>
-<div class="words"><p class="brand">WePosted</p><h1>Your autonomous AI social media manager.</h1><p>You approve every post before it goes out.</p></div>
+*{box-sizing:border-box;margin:0}body{width:1200px;height:630px;overflow:hidden;background:#161615;color:#E9E6DF;font:400 26px/1.45 Inter,sans-serif;display:grid;grid-template-columns:600px 600px}
+.words{padding:64px;display:flex;flex-direction:column}
+h1{margin-top:auto;font-size:56px;line-height:1.06;letter-spacing:-.035em;font-weight:600}p:last-child{margin-top:24px;color:#A5A199;text-wrap:balance}
+.icons{height:630px;display:grid;grid-template:repeat(3,210px)/repeat(3,200px)}.icons img{width:100%;height:100%;object-fit:cover;display:block}</style>
+<div class="words"><h1>WePosted, that does social and organic marketing for you</h1><p>Nothing goes out without your yes.</p></div>
 <div class="icons">${ICONS.map(tile).join("")}</div>`;
 
 const c = await openChrome({ width: 1200, height: 630, scale: 1 });

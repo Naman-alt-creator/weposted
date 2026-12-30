@@ -39,7 +39,7 @@ export default function Page() {
     <Frame at="/mcp" data={[breadcrumbs("/mcp"), faqData(`${SITE}/mcp#questions`, QUESTIONS)]}>
       <div className={m.hero}>
         <span className={m.tag}><b>WePosted</b>MCP server</span>
-        <h1>Your social media manager, in the chat you already use</h1>
+        <h1>Social and organic marketing, in the chat you already use</h1>
         <p>Connect WePosted to ChatGPT, Claude, Grok or {AGENTS.length - 3} others in about a minute. Then ask for a post, a plan for the week, or what’s waiting for you.</p>
         <Address><a className={`${s.b} ${s.ink}`} href="#connect">Connect WePosted</a></Address>
         <p className={m.small}>Paste this address into your agent and sign in. You don’t need a key. <a className={s.u} href="#connect">See the steps</a></p>
@@ -86,7 +86,7 @@ export default function Page() {
         <Faq list={QUESTIONS} />
         <p className={s.fine}>Something not working? <a className={s.u} href={`${REPO}/issues`}>Tell us on GitHub</a>.</p>
       </section>
-      <End title="Ask for your first post" text="Set up your brand from one link, then connect the agent you already have open." />
+      <End title="Ask for your first post" text="Set up your brand from your website, then connect the agent you already have open." />
     </Frame>
   );
 }

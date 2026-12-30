@@ -42,7 +42,7 @@ export function VersionPane({ v, original, platform, accounts, timezone, rewriti
 
   useEffect(() => { flushRef.current = save.flush; return () => { flushRef.current = async () => {}; }; }, [flushRef, save.flush]);
 
-  useBeforeClose(async () => { if (Object.keys(held).length) throw new ApiError(`You changed the scheduled ${platform.name} post but didn't save it. It still goes out as it was.`, "unsaved"); });
+  useBeforeClose(async () => { if (Object.keys(held).length) throw new ApiError(`You changed the approved ${platform.name} post but didn't save it. It still goes out as it was.`, "unsaved"); });
 
   const locked = rewriting || v.status === "publishing" || v.status === "published";
   // A scheduled version is already approved, so its changes wait for a clear yes instead of saving as you type.
@@ -75,7 +75,7 @@ export function VersionPane({ v, original, platform, accounts, timezone, rewriti
   const total = thread ? plural(parts.length, "post") : counts[0] ? `${counts[0].length.toLocaleString("en-US")} / ${counts[0].max.toLocaleString("en-US")}` : "";
   return (
     <div className="section" style={{ gap: 16 }} role="tabpanel" aria-label={platform.name}>
-        {v.status === "scheduled" && <p>Goes out {when(v.scheduledAt!, timezone)}. <button className="link" disabled={!!busy} onClick={() => act("un", "unschedule")}>Take it off the schedule</button></p>}
+        {v.status === "scheduled" && <p>Goes out {when(v.scheduledAt!, timezone)}. <button className="link" disabled={!!busy} onClick={() => act("un", "unschedule")}>Move it back to drafts</button></p>}
         {rewriting && <p role="status">Writing a new version…</p>}
         {v.status === "publishing" && <p role="status">Publishing now…</p>}
         {v.status === "published" && <p>Published {when(v.publishedAt!, timezone)}. {v.url && <a className="link" href={v.url} target="_blank" rel="noreferrer">See it on {platform.name}</a>}</p>}
@@ -130,7 +130,7 @@ export function VersionPane({ v, original, platform, accounts, timezone, rewriti
 
         </div>}
         <div className="between">
-          {holds ? (!Object.keys(held).length ? <button type="button" className="btn small" onClick={() => setEditing(!editing)}>{editing ? "Done" : "Edit"}</button> : <button className="btn primary small" disabled={!!busy} onClick={() => run("held", async () => { onSaved(await api<Version>("PATCH", `/versions/${v.id}`, held)); setHeld({}); toast("Saved. It still goes out on schedule."); })}>{busy === "held" ? "Saving…" : "Save changes to the scheduled post"}</button>)
+          {holds ? (!Object.keys(held).length ? <button type="button" className="btn small" onClick={() => setEditing(!editing)}>{editing ? "Done" : "Edit"}</button> : <button className="btn primary small" disabled={!!busy} onClick={() => run("held", async () => { onSaved(await api<Version>("PATCH", `/versions/${v.id}`, held)); setHeld({}); toast("Saved. It still goes out at its time."); })}>{busy === "held" ? "Saving…" : "Save changes to the approved post"}</button>)
             : locked ? <span /> : save.state === "failed" ? <button className="link err" onClick={() => save.flush().catch((e) => toast(messageOf(e), true))}>Not saved. Try again</button> : save.state !== "saved" && editing ? <span className="meta" role="status">{SAVE_TEXT[save.state]}</span> : <span className="actions"><button type="button" className="btn small" onClick={() => setEditing(!editing)}>{editing ? "Done" : "Edit"}</button>{!editing && again}{!editing && format.body === "single" && content.text !== original && <button type="button" className="btn small ghost" onClick={() => write({ text: original })}>Use my original</button>}</span>}
           {v.status !== "publishing" && <ConfirmButton className="link quiet meta" title={`Remove the ${platform.name} version?`} body={v.status === "published" ? `This removes it and its numbers from WePosted. The post stays up on ${platform.name}.` : "Your other versions and the original stay as they are."} confirm="Remove" action={async () => { await api("DELETE", `/versions/${v.id}`); onDeleted(); }}>Remove</ConfirmButton>}
         </div>

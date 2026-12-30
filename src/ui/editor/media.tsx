@@ -14,6 +14,7 @@ export function MediaPicker({ files, onChange, disabled, max = 20, bar }: { file
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [library, setLibrary] = useState(false);
+  const [drawing, setDrawing] = useState(false);
   const [over, setOver] = useState(false);
   const { busy, run } = useAction();
   const latest = useRef(files);
@@ -35,6 +36,7 @@ export function MediaPicker({ files, onChange, disabled, max = 20, bar }: { file
     <Menu className={`btn small${bar ? " ghost" : ""}`} disabled={!!busy} label={busy ? "Uploading…" : <><Icon name="plus" size={14} />Media</>}>
       <button type="button" className="opt" onClick={() => input.current?.click()}>Upload files</button>
       <button type="button" className="opt" onClick={() => setLibrary(true)}>Choose from your media</button>
+      <button type="button" className="opt" onClick={() => setDrawing(true)}>Draw a picture</button>
     </Menu>
   </>;
   return (
@@ -48,6 +50,7 @@ export function MediaPicker({ files, onChange, disabled, max = 20, bar }: { file
       {bar?.(add)}
       {current && <Details key={current.id} file={current} first={at === 0} last={at === files.length - 1} onMove={move} onClose={() => setOpen(null)}
         onAlt={(alt) => onChange(files.map((f) => (f.id === current.id ? { ...f, alt } : f)))} onRemove={() => { setOpen(null); onChange(files.filter((f) => f.id !== current.id)); }} />}
+      {drawing && <Draw onClose={() => setDrawing(false)} onDrawn={(m) => { onChange([...latest.current, m]); setDrawing(false); }} />}
       {library && <Library taken={files.map((f) => f.id)} room={max - files.length} onClose={() => setLibrary(false)} onPick={(m) => { onChange([...files, ...m]); setLibrary(false); }} />}
     </div>
   );
@@ -78,6 +81,22 @@ function Library({ taken, room, onPick, onClose }: { taken: string[]; room: numb
         <div className="thumbs">{free.map((m) => { const on = picked.includes(m); return <button key={m.id} type="button" className="thumb" aria-pressed={on} aria-label={m.alt || m.name} title={m.name} disabled={!on && picked.length >= room} onClick={() => setPicked(on ? picked.filter((x) => x !== m) : [...picked, m])}><Thumb m={m} /></button>; })}</div>
       )}
       <div className="foot"><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="button" className="btn primary" disabled={!picked.length} onClick={() => onPick(picked)}><Icon name="plus" size={14} />Add {picked.length || ""}</button></div>
+    </Dialog>
+  );
+}
+
+const SHAPES = [["square", "Square"], ["wide", "Wide"], ["tall", "Tall"]] as const;
+function Draw({ onDrawn, onClose }: { onDrawn: (m: Media) => void; onClose: () => void }) {
+  const [about, setAbout] = useState("");
+  const [shape, setShape] = useState<(typeof SHAPES)[number][0]>("square");
+  const { busy, run } = useAction();
+  return (
+    <Dialog title="Draw a picture" onClose={onClose}>
+      <form className="section" onSubmit={(e) => { e.preventDefault(); run("draw", async () => onDrawn(await api<Media>("POST", "/media/draw", { about, shape }))); }}>
+        <div className="field"><label htmlFor="draw">What it should show</label><textarea id="draw" autoFocus required minLength={3} maxLength={500} value={about} onChange={(e) => setAbout(e.target.value)} /><span className="help">AI draws it, without words in it. It uses 1 AI draft.</span></div>
+        <div className="seg" role="group" aria-label="Shape">{SHAPES.map(([id, name]) => <button key={id} type="button" aria-pressed={shape === id} onClick={() => setShape(id)}>{name}</button>)}</div>
+        <div className="foot"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={!!busy || about.trim().length < 3}>{busy ? "Drawing… up to a minute" : "Draw it"}</button></div>
+      </form>
     </Dialog>
   );
 }

@@ -10,22 +10,23 @@ export type Reply = { reply: string; drafts: { platform: string | null; title: s
 export const MAX_DRAFTS = 3;
 
 const HELP = `What WePosted does, so you can point people to it. Only mention what is listed here:
-- To do (the first page): what needs the person now. Strategy: made from links they gave, such as a website or profile, or their own words; they approve it. This week: WePosted plans and writes a week from the strategy; they approve it, and only then is it scheduled.
-- "+ New post": they write once and each connected channel's agent writes its own version, which they approve and schedule. Calendar and Queue show what goes out when. Library holds drafts, media and templates. Analytics shows results.
+- To do (the first page): what needs the person now. Strategy: made from their own website; they approve it. This week: WePosted plans and writes a week from the strategy; they approve it, and only then does it go out.
+- "+ New post": they write once and each connected channel's agent writes its own version, which they approve. Calendar and Queue show what goes out when. Library holds drafts, media and templates. Analytics shows results.
 - Each channel's agent has a page with what it knows and the person's own rules. Channels is where accounts are connected. Settings has the brand voice, team, plan and API keys.
+- Under Search: the SEO agent checks their website and says what to fix. The GEO agent asks an AI with web search the questions their buyers might ask and shows whether they were named. The Writer agent writes articles for their own site, which they publish there; its articles can become posts. On the SEO agent's page they can connect Google Search Console and Google Analytics, to see their own clicks, average positions and visits. None of them knows how many people search for something.
 - It does not reply to comments or messages, run ads, find leads or read other people's accounts.`;
 
 /** What the agent is and may do. The same for every message in a chat, so it caches well. */
 export function chatSystem(b: Brand, agent: string | null, connected: string[]) {
   const p = agent ? platform(agent) : null;
   const names = connected.map((id) => `${id} (${platform(id).name}, ${platform(id).maxText} characters)`).join(", ");
-  return `You are ${p ? `the ${p.name} agent in WePosted. You look after one channel, ${p.name}, and know what works there` : "WePosted, this person's social media manager. An agent for each connected channel works for you"}. You are talking with the person you work for.
+  return `You are ${p ? `the ${p.name} agent in WePosted. You look after one channel, ${p.name}, and know what works there` : "WePosted. You do this person's social and organic marketing. An agent for each connected channel works for you, and so do the SEO, GEO and Writer agents"}. You are talking with the person you work for.
 
 How you answer:
 - Short and direct, usually under 120 words, in the language they write in. Plain text only: no headings, tables or bold. Lists only when there are several things to list, with "- " in front.
 - Base answers on <what_you_know>. If something isn't there, say you don't know or say where to look. Never guess at numbers, dates or results.
 - Advice about reach may only repeat what the guidance here says. Platforms rarely explain their ranking, so never present a guess as a fact.
-- You cannot save, schedule, publish, delete or change anything, and you must never say that you did or will. The person does that with the buttons under your message or in the app.
+- You cannot save, approve, publish, delete or change anything, and you must never say that you did or will. The person does that with the buttons under your message or in the app.
 
 Posts:
 - When they ask for a post, put its full text in drafts, not in the reply, and say in one sentence what you wrote. A button under it lets them open it. At most ${MAX_DRAFTS}.

@@ -8,7 +8,7 @@ export const metadata = pageMetadata("/compare");
 
 export default function Page() {
   return (
-    <Site at="/compare" title="How WePosted compares" intro="Pick what you use now, or what you’re thinking of using. Each page says where WePosted is better, and where it isn’t." end={{ title: "See for yourself", text: "Paste a link and read the strategy it drafts before you connect anything." }}>
+    <Site at="/compare" title="How WePosted compares" intro="Pick what you use now, or what you’re thinking of using. Each page says where WePosted is better, and where it isn’t." end={{ title: "See for yourself", text: "Add your website and read the strategy it drafts before you connect anything." }}>
       {(Object.keys(GROUPS) as (keyof typeof GROUPS)[]).map((g, i) => (
         <section key={g} className={i ? s.part : `${s.part} ${s.near}`} id={g}><h2 className={s.sub}>{GROUPS[g]}</h2><Rivals list={RIVALS.filter((r) => r.group === g)} /></section>
       ))}

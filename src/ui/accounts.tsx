@@ -68,15 +68,14 @@ function useConnect(setup = false) {
 
 const how = (p: PlatformInfo) => (p.publishing === "assisted" ? "You paste it" : p.connect.type === "sign_in" ? "Sign in" : "Key or address");
 
-/** Every channel WePosted knows: the main ones in order, the rest behind them. The ones this server can't offer yet are kept apart and closed. */
+/** The channels in order, then the blogs articles can go to. The ones this server can't offer yet are kept apart and closed. */
 function ChannelList({ accounts, platforms, sandbox, busy, start, startOwn, run, search }: { accounts: Account[]; busy: string | null; search?: React.Ref<HTMLInputElement> } & Platforms & Pick<ReturnType<typeof useConnect>, "start" | "startOwn" | "run">) {
   const [find, setFind] = useState("");
   const router = useRouter();
   const wanted = find.trim().toLowerCase();
   const found = platforms.filter((p) => p.name.toLowerCase().includes(wanted));
   const ready = found.filter((p) => p.connect.available), later = found.filter((p) => !p.connect.available);
-  // One of the others that is already in use stays in sight.
-  const near = ready.filter((p) => p.main || p.connected), far = ready.filter((p) => !p.main && !p.connected);
+  const blog = ready.filter((p) => !p.main && p.group === "blog"), near = ready.filter((p) => !blog.includes(p));
   const test = (p: PlatformInfo) => sandbox && <button type="button" className="btn ghost small" disabled={!!busy} onClick={() => run(`s-${p.id}`, async () => { await api("POST", "/accounts/sandbox", { platform: p.id }); router.refresh(); })}>Test</button>;
   const list = (some: PlatformInfo[]) => <ul className="channels">{some.map((p) => {
     const mine = accounts.filter((a) => a.platform === p.id);
@@ -88,8 +87,8 @@ function ChannelList({ accounts, platforms, sandbox, busy, start, startOwn, run,
     <div className="section" style={{ gap: 20 }}>
       <input ref={search} type="search" aria-label="Find a channel" placeholder="Find a channel" value={find} onChange={(e) => setFind(e.target.value)} />
       {near.length > 0 && list(near)}
-      {far.length > 0 && <details open={Boolean(wanted) || undefined} className="later"><summary>{plural(far.length, "more channel")}</summary>{list(far)}</details>}
-      {!found.length && <p className="muted">No channel matches &quot;{find.trim()}&quot;. A webhook can send your posts to any other app.</p>}
+      {blog.length > 0 && <section className="section"><h3>Your blog</h3><p className="meta">Where the Writer agent can put an article once you&apos;ve read it.</p>{list(blog)}</section>}
+      {!found.length && <p className="muted">No channel matches &quot;{find.trim()}&quot;.</p>}
       {later.length > 0 && <details open={Boolean(wanted) || undefined} className="later"><summary>{plural(later.length, "channel")} not set up yet</summary>
         <p className="meta">These networks want whoever runs WePosted to register an app with them first, and some review it. Until then nobody can connect here.</p>
         <ul className="channels">{later.map((p) => <li key={p.id}><Glyph id={p.id} name={p.name} size="l" /><span className="grow name">{p.name}</span>{test(p)}</li>)}</ul></details>}
@@ -122,7 +121,7 @@ export function Accounts({ accounts, platforms, sandbox, returning, children }: 
         {children}
         {ending.map((a) => (
           <div className={`banner ${a.status === "expired" ? "failed" : "warned"}`} key={a.id}>
-            <div className="actions"><Glyph id={a.platform} name={info(a.platform)?.name ?? a.platform} size="s" /><span><b>{info(a.platform)?.name} {a.status === "expired" ? "needs reconnecting" : `access ends ${inDays(a.endsAt!)}`}</b><br /><span className="muted">{a.handle}. Reconnect so its scheduled posts keep going out.</span></span></div>
+            <div className="actions"><Glyph id={a.platform} name={info(a.platform)?.name ?? a.platform} size="s" /><span><b>{info(a.platform)?.name} {a.status === "expired" ? "needs reconnecting" : `access ends ${inDays(a.endsAt!)}`}</b><br /><span className="muted">{a.handle}. Reconnect so its approved posts keep going out.</span></span></div>
             <button type="button" className="btn primary" disabled={!!busy} onClick={() => start(info(a.platform)!)}>Reconnect</button>
           </div>
         ))}
@@ -152,7 +151,7 @@ export function Accounts({ accounts, platforms, sandbox, returning, children }: 
         </section>
       </div>
       {telling && <Instructions key={telling} platform={telling} platformName={info(telling)?.name ?? telling} onClose={() => setTelling(null)} />}
-      {leaving && <Confirm title={`Disconnect ${leaving.handle}?`} body={`WePosted deletes its access to this ${info(leaving.platform)?.name} account. Posts scheduled for it go back to drafts. Anything already published stays up.`} confirm="Disconnect" onClose={() => setLeaving(null)} action={async () => { await api("DELETE", `/accounts/${leaving.id}`); router.refresh(); }} />}
+      {leaving && <Confirm title={`Disconnect ${leaving.handle}?`} body={`WePosted deletes its access to this ${info(leaving.platform)?.name} account. Approved posts for it go back to drafts. Anything already published stays up.`} confirm="Disconnect" onClose={() => setLeaving(null)} action={async () => { await api("DELETE", `/accounts/${leaving.id}`); router.refresh(); }} />}
       {dialog}
     </>
   );

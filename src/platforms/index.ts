@@ -39,27 +39,27 @@ import { x } from "./x";
 import { youtube } from "./youtube";
 import type { OAuthApp, Platform } from "./types";
 
-/** The channels that matter most, best first. They get the attention, and come first wherever channels are listed. */
-const MAIN: Platform[] = [
-  linkedin, x, instagram, youtube, tiktok, facebook, threads, reddit, googlebusiness, pinterest,
-  telegram, discord, substack, medium, producthunt, github, devto, hashnode, bluesky, mastodon,
-];
-export const MAIN_IDS = MAIN.map((p) => p.id);
+/** The channels WePosted offers, the most valuable first. This order is used wherever channels are listed. */
+export const PLATFORMS: Platform[] = [linkedin, x, instagram, youtube, tiktok, facebook, threads, reddit, googlebusiness, pinterest];
 
-/** Every supported platform, in display order. Adding one here is all the wiring it needs. */
-export const PLATFORMS: Platform[] = [
-  ...MAIN,
-  linkedinpages, tumblr, farcaster, nostr, vk, mewe, dribbble,
-  ghost, wordpress, beehiiv, listmonk,
-  skool, whop, twitch, kick, lemmy, slack,
-  webhook,
+/** Where the Writer agent can put an article. They are offered beside the channels, and not counted as channels. */
+export const BLOGS: Platform[] = [wordpress, ghost, devto, hashnode];
+
+/** Finished and still tested, but not offered, so the work goes into the ones above. An account connected earlier keeps working. To offer one again, move it up to PLATFORMS. */
+const RESTING: Platform[] = [
+  telegram, discord, substack, medium, producthunt, github, bluesky, mastodon,
+  linkedinpages, tumblr, farcaster, nostr, vk, mewe, dribbble, beehiiv, listmonk,
+  skool, whop, twitch, kick, lemmy, slack, webhook,
 ];
-const byId = new Map(PLATFORMS.map((p) => [p.id, p]));
+/** Every platform WePosted has code for. */
+export const ADAPTERS: Platform[] = [...PLATFORMS, ...BLOGS, ...RESTING];
+const byId = new Map(ADAPTERS.map((p) => [p.id, p]));
 
 /** Add a platform at startup, for private adapters and tests. */
 export function registerPlatform(p: Platform) {
   if (byId.has(p.id)) throw new Error(`Platform "${p.id}" already exists.`);
   PLATFORMS.push(p);
+  ADAPTERS.push(p);
   byId.set(p.id, p);
 }
 

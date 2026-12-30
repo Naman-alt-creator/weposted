@@ -2,7 +2,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PLATFORMS } from "@/platforms";
-import { WALLED } from "@/core/links";
+import { OUR_AGENTS, ourPath } from "@/core/our-agents";
+import { NOT_SITES } from "@/core/links";
 
 const read = (file: string) => readFileSync(file, "utf8");
 const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
@@ -52,15 +53,19 @@ describe("the landing page tells the truth", () => {
     const written = [...landing.match(/const prompts = \{\n([\s\S]*?)\n\};/)![1].matchAll(/^ {2}(\w+): /gm)].map((m) => m[1]);
     expect(offered).toEqual(written);
   });
-  it("shows every channel once at the top, by its real name, and counts them right", () => {
-    const [, count, list] = landing.match(/<div class="all" id="channels"><p>(\d+) channels[\s\S]*?<ul>(.*?)<\/ul>/)!;
-    const shown = [...list.matchAll(/platforms\/(\w+)\.svg"[^>]* alt="([^"]+)"/g)].map(([, id, name]) => `${id} ${name}`);
-    expect(Number(count)).toBe(PLATFORMS.length);
-    expect(shown.sort()).toEqual(PLATFORMS.map((p) => `${p.id} ${p.name}`).sort());
+  it("names an agent for each channel at the top, links to it, and counts the channels right", () => {
+    const top = landing.match(/<div class="all" id="channels">[\s\S]*?<\/a><\/p><\/div>/)![0];
+    const pills = [...top.matchAll(/<li><a href="([^"]+)">([\s\S]*?)<\/a><\/li>/g)].map(([, to, inside]) => ({ to, icon: inside.match(/platforms\/(\w+)\.svg/)?.[1], name: inside.replace(/<[^>]+>/g, "").trim() }));
+    expect(pills).toHaveLength(PLATFORMS.length + 3);
+    for (const p of pills) {
+      expect(p.name).toMatch(/ agent$/);
+      const own = OUR_AGENTS.find((a) => ourPath(a) === p.to);
+      if (own) expect(own.name).toBe(p.name); else expect(PLATFORMS.find((x) => `/platforms#${x.id}` === p.to && x.id === p.icon)!.name).toContain(p.name.replace(" agent", ""));
+    }
+    expect(top).toContain(`each of the ${PLATFORMS.length} channels`);
   });
-  it("knows which networks keep profiles to themselves, like the app", () => {
-    expect(JSON.parse(landing.match(/const quiet = (\{.*?\});/)![1])).toEqual(WALLED);
-    for (const name of Object.values(WALLED)) expect(statSync(`public/platforms/${name.toLowerCase()}.svg`).size).toBeGreaterThan(0);
+  it("knows which addresses aren't a website of your own, like the app", () => {
+    expect(JSON.parse(landing.match(/const notSites = (\{.*?\});/)![1])).toEqual(NOT_SITES);
   });
   it("leaves the plans to the Pricing page, and links to it", () => {
     expect(landing).not.toMatch(/id="(?:pricing|plan-)|\.plans/);
@@ -108,9 +113,20 @@ it("draws every channel's icon as a tile filled with its own colour, without an 
   expect(read("src/app/globals.css").match(/\.glyph[^{]*\{[^}]*\}/g)!.join("")).not.toContain("border:");
 });
 
-describe("the two themes", () => {
+it("uses one font for text and one for code on the whole website", () => {
+  for (const f of [...files("src").filter((x) => x.endsWith(".css")), "public/landing.html"]) expect((read(f).match(/ui-monospace/g) ?? []).length, f).toBeLessThanOrEqual(1);
+  const stack = (s: string) => s.match(/--mono:\s*([^;]+)/)![1].replace(/\s/g, "");
+  expect(stack(landing)).toBe(stack(read("src/app/globals.css")));
+  const sizes = (s: string) => ["small", "body", "lead", "title", "h2", "h1"].map((k) => s.match(new RegExp(`--t-${k}:\\s*(\\d+px)`))![1]);
+  expect(sizes(read("src/ui/site.module.css"))).toEqual(sizes(landing));
+  // Every public page gets its top, footer and sizes from the same place.
+  for (const f of ["terms", "privacy", "refunds"]) expect(read(`src/app/${f}/page.tsx`)).toContain("<Legal ");
+  expect(read("src/ui/legal.tsx")).toContain("<Frame ");
+  for (const f of ["src/app/signin/page.tsx", "src/app/not-found.tsx"]) expect(read(f)).toMatch(/className="door[^"]* out"/);
+});
+
+describe("the dark theme", () => {
   const PALETTE = {
-    light: { "bg-base": "F7F6F3", "bg-surface": "FCFBF9", "bg-card": "ECEAE5", "bg-sidebar": "F0EEEA", "nav-active": "E2DFD8", border: "D9D6CF", "text-primary": "1F1E1C", "text-secondary": "66635D", accent: "1F1E1C", "accent-hover": "3D3B37", "on-accent": "F7F6F3", success: "2C6E49", warning: "7A5200", danger: "B3322B" },
     dark: { "bg-base": "161615", "bg-surface": "1E1E1C", "bg-card": "292826", "bg-sidebar": "1B1B19", "nav-active": "35332F", border: "3D3B38", "text-primary": "E9E6DF", "text-secondary": "A5A199", accent: "E9E6DF", "accent-hover": "CDC9C0", "on-accent": "161615", success: "6BBF8E", warning: "E3B95B", danger: "EE8A80" },
   };
   const css = read("src/app/globals.css"), style = landing.slice(landing.indexOf("<style>"), landing.indexOf("</style>"));
@@ -120,10 +136,11 @@ describe("the two themes", () => {
   };
   const contrast = (a: string, b: string) => { const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
 
-  it.each(["light", "dark"] as const)("%s: the app and the landing page use the same palette, and all text can be read", (theme) => {
-    const p = PALETTE[theme];
+  it("is the only one, the same in the app and on the landing page, and all text can be read", () => {
+    const p = PALETTE.dark;
     for (const sheet of [css, style]) {
-      const block = sheet.match(theme === "dark" ? /:root\[data-theme="dark"\]\s*\{([^}]*)\}/ : /:root\s*\{([^}]*)\}/)![1];
+      const block = sheet.match(/:root\s*\{([^}]*)\}/)![1];
+      expect(block).toMatch(/color-scheme:\s*dark/); expect(sheet).not.toMatch(/data-theme|prefers-color-scheme/);
       for (const [name, hex] of Object.entries(p)) expect(block.match(new RegExp(`--${name}:\\s*#(\\w{6})`))?.[1], name).toBe(hex);
     }
     for (const text of ["text-primary", "text-secondary", "success", "warning", "danger"] as const) for (const under of ["bg-base", "bg-surface", "bg-card", "bg-sidebar", "nav-active"] as const) if (text !== "text-secondary" || under !== "nav-active") expect(contrast(p[text], p[under]), `${text} on ${under}`).toBeGreaterThanOrEqual(4.5);
@@ -149,17 +166,5 @@ describe("the two themes", () => {
   it("lifts every nearly black icon tile on a dark page", () => {
     const black = readdirSync("public/platforms").filter((f) => { const hex = read(`public/platforms/${f}`).match(/rx="5\.5" fill="#(\w+)"/)?.[1]; return hex && light(hex.length === 3 ? hex.replace(/./g, "$&$&") : hex) < 0.02; }).map((f) => `[src$="/${f}"]`).sort();
     for (const sheet of [css, style]) expect(sheet.match(/\[src\$="\/\w+\.svg"\]/g)!.sort()).toEqual(black);
-  });
-
-  it("chooses the theme before anything is drawn, and starts light", () => {
-    expect(landing.indexOf('<script src="/theme.js"></script>')).toBeGreaterThan(0);
-    expect(landing.indexOf('<script src="/theme.js"></script>')).toBeLessThan(landing.indexOf("<style>"));
-    expect(read("src/app/layout.tsx")).toContain('<head><script src="/theme.js" /></head>');
-    expect(read("public/theme.js")).toContain('let now = "light"');
-  });
-
-  it("has every demo picture in both themes", () => {
-    const shots = readdirSync("public/demo").filter((f) => f.endsWith(".webp"));
-    expect(shots.filter((f) => f.includes("-dark")).map((f) => f.replace("-dark", "")).sort()).toEqual(shots.filter((f) => !f.includes("-dark")).sort());
   });
 });

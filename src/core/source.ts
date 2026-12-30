@@ -1,6 +1,6 @@
 // Reads what someone links to: a changelog, a GitHub repository, a public profile, a feed or any public page.
 import { AppError } from "./errors";
-import { MAX_LINKS, splitSource, walled } from "./links";
+import { walled, websiteOf } from "./links";
 import { htmlParts, htmlToText, normalizeUrl, safeFetch } from "./safe-fetch";
 
 const entities = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
@@ -111,21 +111,13 @@ export async function research(link: string): Promise<{ url: string; pages: Page
   return { url: pages[0].url, pages };
 }
 
-/** Everything that can be read from what someone pasted: up to three links, their own words, or both. A link that can't be read is reported, and only stops things when there is nothing else. */
-export async function gather(source: string): Promise<{ link: string; pages: Page[]; skipped: { link: string; why: string }[] }> {
-  const { links, words } = splitSource(source);
-  if (!links.length && !words) throw new AppError("invalid", /^@\S+$/.test(source.trim()) ? "Paste the full address of that profile, or say in a line or two what you do." : "Paste a link, or say in a line or two what you do and who it's for.");
-  const found = await Promise.all(links.slice(0, MAX_LINKS).map((link) => research(link).then((r) => ({ link, ...r, why: "" }), (e) => {
-    if (!(e instanceof AppError)) throw e;
-    return { link, url: "", pages: [] as Page[], why: e.message };
-  })));
-  const skipped = [...found.filter((f) => f.why).map(({ link, why }) => ({ link, why })), ...links.slice(MAX_LINKS).map((link) => ({ link, why: `Only the first ${MAX_LINKS} links are read.` }))];
-  const read = found.filter((f) => !f.why);
-  if (!read.length && !words) throw new AppError("invalid", `${[...new Set(skipped.map((s) => s.why))].join(" ")} Add another link, or say in a line or two what you do.`);
-  // Their own words come first: they are the best account of who this is.
-  const room = Math.floor(36_000 / Math.max(1, read.length));
-  const fit = (pages: Page[]) => { let left = room; return pages.flatMap((p) => { const text = p.text.slice(0, left); left -= text.length; return text ? [{ url: p.url, text }] : []; }); };
-  return { link: read[0]?.url ?? "", pages: [...(words ? [{ url: "", text: words }] : []), ...read.flatMap((r) => fit(r.pages))], skipped };
+/** Read the website someone gave. Nothing but a website is taken: a profile or a page on someone else's network says why not. */
+export async function readSite(link: string): Promise<{ link: string; pages: Page[] }> {
+  const site = websiteOf(link);
+  if (!site.link) throw new AppError("invalid", site.why);
+  const { url, pages } = await research(site.link);
+  let left = 36_000;
+  return { link: url, pages: pages.flatMap((p) => { const text = p.text.slice(0, left); left -= text.length; return text ? [{ url: p.url, text }] : []; }) };
 }
 
 const MAX = 15_000;

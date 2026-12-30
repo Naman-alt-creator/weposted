@@ -50,7 +50,7 @@ export function PlanPage({ billing, paid, support }: { billing: On; paid?: strin
       {b.test && <p className="note"><b>Payments are in test mode</b>No real money moves. Use Dodo&apos;s test card.</p>}
       {waiting && <p className="note" role="status"><b>Checking your payment</b>This takes a few seconds.</p>}
       {s?.state === "unpaid" && <div className="banner failed"><div><b>Your last payment didn&apos;t go through</b><br /><span className="muted">{b.plan ? "Everything keeps working while it is tried again." : "Writing and publishing are paused until it does."} Check your card.</span></div><button type="button" className="btn small" disabled={!!busy} onClick={() => open("/billing/portal")}>Update payment method</button></div>}
-      {!waiting && !b.plan && s?.state !== "unpaid" && <p className="note"><b>{s ? "Your plan has ended" : "You have no plan yet"}</b>You can look around, and draft a strategy from a link. Writing posts, connecting channels and scheduling need a plan.</p>}
+      {!waiting && !b.plan && s?.state !== "unpaid" && <p className="note"><b>{s ? "Your plan has ended" : "You have no plan yet"}</b>You can look around, and draft a strategy from a link. Writing posts, connecting channels and publishing need a plan.</p>}
       {b.plan && live && (
         <section className="section" style={{ gap: 16 }}>
           <div className="between"><h2>{b.plan.name}</h2><span className="muted">{s.state === "ending" ? `Ends on ${day(s.endsAt)}` : s.nextPlan ? `${nameOf(s.nextPlan)} starts on ${day(s.endsAt)}` : `$${b.plan.price} a month, next payment ${day(s.endsAt)}`}</span></div>
@@ -59,7 +59,7 @@ export function PlanPage({ billing, paid, support }: { billing: On; paid?: strin
             {b.used.channels === 0 && s.state === "active" && <Link className="btn small primary" href="/channels">Connect your channels</Link>}
             <button type="button" className="btn small" disabled={!!busy} onClick={() => open("/billing/portal")}>{busy === "/billing/portal" ? "Opening…" : "Invoices and payment method"}</button>
             {s.state === "ending" ? <button type="button" className="btn small primary" disabled={!!busy} onClick={() => run("keep", async () => { update(await api<Billing>("POST", "/billing/resume")); toast(`You're keeping ${b.plan!.name}.`); })}>Keep my plan</button>
-              : <ConfirmButton className="btn small ghost" title={`Cancel ${b.plan.name}?`} body={`It keeps working until ${day(s.endsAt)}, and you won't be charged again. After that your posts and strategy stay here, but nothing new is written, scheduled or published.`} confirm="Cancel my plan" action={async () => update(await api<Billing>("POST", "/billing/cancel"))}>Cancel plan</ConfirmButton>}
+              : <ConfirmButton className="btn small ghost" title={`Cancel ${b.plan.name}?`} body={`It keeps working until ${day(s.endsAt)}, and you won't be charged again. After that your posts and strategy stay here, but nothing new is written or published.`} confirm="Cancel my plan" action={async () => update(await api<Billing>("POST", "/billing/cancel"))}>Cancel plan</ConfirmButton>}
           </div>
         </section>
       )}
@@ -91,13 +91,13 @@ export function PlanPage({ billing, paid, support }: { billing: On; paid?: strin
 }
 
 function Usage({ b, plan }: { b: On; plan: PaidPlan }) {
-  const rows: [string, number, number | null][] = [["AI drafts", b.used.drafts, plan.drafts], ["Connected channels", b.used.channels, plan.channels], ["Brands", b.used.brands, plan.brands], ...(plan.ownAppOnly ? [] : [["X posts", b.used.paidPosts, plan.paidPosts], ["X posts with a link", b.used.paidLinks, plan.paidLinks]] as [string, number, number | null][])];
+  const rows: [string, number, number | null][] = [["AI drafts", b.used.drafts, plan.drafts], ["Articles", b.used.articles, plan.articles], ["Reddit replies", b.used.replies, plan.replies], ["Questions asked by the GEO agent", b.used.questions, plan.questions], ["Connected channels", b.used.channels, plan.channels], ["Brands", b.used.brands, plan.brands], ...(plan.ownAppOnly ? [] : [["X posts", b.used.paidPosts, plan.paidPosts], ["X posts with a link", b.used.paidLinks, plan.paidLinks]] as [string, number, number | null][])];
   return (
     <div className="section">
       <dl className="usage">{rows.map(([label, used, max]) => (
         <div key={label}><dt>{label}</dt><dd className="num">{max === null ? `${used}, no limit` : `${used} of ${max}`}</dd>{max !== null && <span className="bar" aria-hidden><span style={{ width: `${Math.min(100, (used / Math.max(max, 1)) * 100)}%` }} /></span>}</div>
       ))}</dl>
-      <p className="meta">Drafts{plan.ownAppOnly ? "" : " and X posts"} start again on {day(b.month.to)}. One draft is one post with its versions for up to {plural(10, "channel")}, and rewriting it is free.</p>
+      <p className="meta">Drafts, articles, replies, questions{plan.ownAppOnly ? "" : " and X posts"} start again on {day(b.month.to)}. One draft is one post with its versions for up to {plural(10, "channel")}, and rewriting it is free.</p>
     </div>
   );
 }

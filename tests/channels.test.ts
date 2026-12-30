@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { getDb, schema } from "@/db";
 import { finishConnect } from "@/core/accounts";
 import { publicRequest } from "@/core/safe-fetch";
-import { MAIN_IDS, PLATFORMS, platform } from "@/platforms";
+import { ADAPTERS, BLOGS, PLATFORMS, platform } from "@/platforms";
 import { countMastodon } from "@/platforms/text";
 import { mockNetwork, ok, person, png, skipWaits, upload, work, type Sent } from "./helpers";
 
@@ -24,14 +24,20 @@ async function publish(to: string, v: object, firstComment?: string) {
   return async () => ok(await me.web("GET", `/versions/${made.id}`));
 }
 
-it("offers all 38 channels, and says which ones need an app registered first", async () => {
-  expect(PLATFORMS).toHaveLength(38);
-  const listed = ok(await me.web("GET", "/platforms"));
-  const list = (listed.platforms ?? listed) as { id: string; group: string; connected: boolean; connect: { available: boolean } }[];
-  // Everything else works with nothing from whoever runs the server.
-  expect(list.filter((p) => !p.connect.available).map((p) => p.id).sort()).toEqual(["dribbble", "facebook", "googlebusiness", "instagram", "kick", "linkedin", "linkedinpages", "pinterest", "threads", "tiktok", "tumblr", "twitch", "youtube"]); // X can always go through an app of your own
-  expect(new Set(list.map((p) => p.group))).toEqual(new Set(["social", "blog", "community", "other"]));
+it("offers the 10 channels and the blogs, and says which ones need an app registered first", async () => {
+  const get = async () => ok(await me.web("GET", "/platforms")).platforms as { id: string; main: boolean; connected: boolean; connect: { available: boolean } }[];
+  const list = await get();
+  expect(PLATFORMS.map((p) => p.id)).toEqual(["linkedin", "x", "instagram", "youtube", "tiktok", "facebook", "threads", "reddit", "googlebusiness", "pinterest"]);
+  expect(list.map((p) => p.id)).toEqual([...PLATFORMS, ...BLOGS].map((p) => p.id));
+  expect(list.filter((p) => p.main)).toHaveLength(10);
+  expect(list.filter((p) => !p.connect.available).map((p) => p.id).sort()).toEqual(["facebook", "googlebusiness", "instagram", "linkedin", "pinterest", "threads", "tiktok", "youtube"]); // X can always go through an app of your own
   expect(list.some((p) => p.connected)).toBe(false);
+  // One that isn't offered any more stays in sight for whoever connected it earlier.
+  expect(ADAPTERS).toHaveLength(38);
+  const old = ok(await me.web("POST", "/accounts/sandbox", { platform: "telegram" }));
+  expect((await get()).find((p) => p.id === "telegram")).toMatchObject({ main: false, connected: true });
+  ok(await me.web("DELETE", `/accounts/${old.id}`));
+  expect((await get()).some((p) => p.id === "telegram")).toBe(false);
 });
 
 describe("Bluesky", () => {
@@ -230,14 +236,13 @@ describe("Webhook", () => {
   });
 });
 
-it("puts the 20 main channels first, in their order, everywhere channels are listed", async () => {
-  expect(MAIN_IDS).toHaveLength(20);
-  expect(PLATFORMS.slice(0, 20).map((p) => p.id)).toEqual(MAIN_IDS);
+it("shows the 10 channels in the same order on the front page and in the guide", async () => {
+  const ids = PLATFORMS.map((p) => p.id);
   const { readFileSync } = await import("node:fs");
   const landing = readFileSync("public/landing.html", "utf8");
   const top = landing.match(/<div class="all" id="channels">[\s\S]*?<ul>(.*?)<\/ul>/)![1];
-  expect([...top.matchAll(/platforms\/(\w+)\.svg/g)].map((m) => m[1])).toEqual(PLATFORMS.map((p) => p.id));
-  expect([...landing.matchAll(/<tr id="for-(\w+)">/g)].map((m) => m[1])).toEqual(PLATFORMS.map((p) => p.id));
+  expect([...top.matchAll(/platforms\/(\w+)\.svg/g)].map((m) => m[1])).toEqual(ids);
+  expect([...landing.matchAll(/<tr id="for-(\w+)">/g)].map((m) => m[1])).toEqual(ids);
   const numbered = [...readFileSync("docs/CHANNELS.md", "utf8").matchAll(/^\d+\. (.+?)\r?$/gm)].map((m) => m[1]);
-  expect(numbered).toEqual(PLATFORMS.slice(0, 20).map((p) => p.name));
+  expect(numbered).toEqual(PLATFORMS.map((p) => p.name));
 });

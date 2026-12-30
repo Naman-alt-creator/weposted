@@ -28,7 +28,7 @@ export function ContextPage({ workspace, brand, strategy, files, channels }: { w
             {strategy && <Link className="tag plain" href="/strategy">{plural(strategy.perWeek, "post")} a week</Link>}
             <Link className="tag plain" href="/channels">{channels ? plural(channels, "channel") : "No channels yet"}</Link>
           </div>
-          <p className="muted read">{about || "Nothing here yet. Share a link or a few words and WePosted writes the first version of these files."}</p>
+          <p className="muted read">{about || "Nothing here yet. Add your website and WePosted writes the first version of these files."}</p>
         </section>
         <section className="section">
           <h2>Topics <span className="meta num">{workspace.pillars.length || ""}</span></h2>

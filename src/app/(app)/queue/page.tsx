@@ -9,7 +9,7 @@ import { Attention, QueueRow } from "@/ui/queue";
 import type { Counts, Platforms, Version, Workspace } from "@/ui/types";
 
 export const metadata: Metadata = { title: "Queue" };
-const TABS = [["scheduled", "Scheduled"], ["published", "Published"], ["attention", "Needs you"]] as const;
+const TABS = [["scheduled", "Coming up"], ["published", "Published"], ["attention", "Needs you"]] as const;
 
 export default async function QueuePage({ searchParams }: { searchParams: Promise<{ list?: string; platform?: string }> }) {
   const [q, { timezone }, { platforms }, counts] = await Promise.all([searchParams, load<Workspace>("workspace.get"), load<Platforms>("platforms.list"), load<Counts>("home.counts")]);
@@ -46,7 +46,7 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
               <tbody>{[...rows].map(([key, vs]) => <QueueRow key={key} list={vs} timezone={timezone} />)}</tbody>
             </table></div></section>
         ))}
-        {!items.length && <div className="empty"><b>{list === "attention" ? "Nothing needs you" : list === "published" ? "Nothing published yet" : "Nothing is scheduled"}</b><p>{list === "attention" ? "If a post fails, or a channel needs you to publish by hand, it shows up here." : list === "published" ? "Posts move here once they're live." : "Write a post and pick a time, or add it to your queue."}</p>{list !== "attention" && <Link className="btn primary" href="/compose">Write a post</Link>}</div>}
+        {!items.length && <div className="empty"><b>{list === "attention" ? "Nothing needs you" : list === "published" ? "Nothing published yet" : "Nothing is coming up"}</b><p>{list === "attention" ? "If a post fails, or a channel needs you to publish by hand, it shows up here." : list === "published" ? "Posts move here once they're live." : "Write a post and pick a time, or add it to your queue."}</p>{list !== "attention" && <Link className="btn primary" href="/compose">Write a post</Link>}</div>}
         <p className="meta">Times are in {timezone.replaceAll("_", " ")}. &ldquo;Needs you&rdquo; means the channel can&apos;t publish by itself. You get a reminder with the text ready to paste.</p>
       </div>
     </>

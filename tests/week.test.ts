@@ -174,7 +174,7 @@ describe("approving a week", () => {
     const saturday = done.week.posts[1];
     expect(saturday.versions.map((v: any) => [v.status, v.scheduledAt])).toEqual([["scheduled", saturday.at], ["scheduled", saturday.at]]);
     expect((await web("POST", "/week/approve", { week: next() })).data.error.message).toMatch(/nothing left to approve/);
-    for (const [method, body] of [["PATCH", { at: `${addDays(next(), 6)}T09:00` }], ["DELETE"]] as const) expect((await web(method, `/week/posts/${saturday.id}`, body)).data.error.message).toMatch(/already scheduled/);
+    for (const [method, body] of [["PATCH", { at: `${addDays(next(), 6)}T09:00` }], ["DELETE"]] as const) expect((await web(method, `/week/posts/${saturday.id}`, body)).data.error.message).toMatch(/already approved/);
   });
 
   it("reports what can't go out and schedules the rest", async () => {

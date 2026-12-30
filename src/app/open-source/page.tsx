@@ -12,7 +12,7 @@ npm run dev`;
 const CLI = `node cli/weposted.mjs login
 node cli/weposted.mjs posts create --title "Shorter onboarding" --body-file post.md
 node cli/weposted.mjs posts adapt <id> --platforms linkedin,x
-node cli/weposted.mjs posts schedule <id> --mode queue`;
+node cli/weposted.mjs posts approve <id> --mode queue`;
 const MCP = `claude mcp add --transport http weposted http://localhost:3000/api/mcp`;
 const Win = ({ d }: { d: string }) => <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" aria-hidden="true"><path d={d} /></svg>;
 /** A terminal window. The prompts are drawn by the stylesheet, so copying gives only the commands. */

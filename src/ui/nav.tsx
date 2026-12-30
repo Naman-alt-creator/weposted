@@ -8,17 +8,16 @@ import { date } from "./format";
 import { Glyph, Icon, type IconName } from "./icons";
 import { Instructions } from "./instructions";
 import { Menu } from "./menu";
-import { ThemePick } from "./theme";
 import type { AgentRow, BrandRow, Counts, Notice } from "./types";
 
-type Props = { brands: BrandRow[]; workspace: string; website: string | null; timezone: string; user: string; plan: string; counts: Counts; agents: AgentRow[]; unread: number; notices: Notice[]; more?: React.ReactNode; signOut: () => Promise<void> };
+type Props = { brands: BrandRow[]; workspace: string; website: string | null; timezone: string; user: string; plan: string; counts: Counts; agents: AgentRow[]; /** Agents that work without a connected account. */ always: { id: string; name: string }[]; unread: number; notices: Notice[]; more?: React.ReactNode; signOut: () => Promise<void> };
 /** The files read most. The rest are on the Context page. */
 const CONTEXT = [["/context/product-information", "Product information"], ["/context/positioning", "Positioning"], ["/context/content-strategy", "Content strategy"], ["/context/brand-voice", "Brand voice"], ["/context/content-pillars", "Content pillars"]] as const;
 /** Where a file is edited still counts as being in that file. */
 const EDITS: Record<string, string> = { "/strategy": "/context/content-strategy", "/settings/brand-voice": "/context/brand-voice", "/settings/pillars": "/context/content-pillars", "/settings/signatures": "/context" };
 const LIBRARY = [["/drafts", "Drafts"], ["/media", "Media"], ["/templates", "Templates"]] as const;
 
-export function Sidebar({ brands, workspace, website, timezone, user, plan, counts, agents, unread, notices, more, signOut }: Props) {
+export function Sidebar({ brands, workspace, website, timezone, user, plan, counts, agents, always, unread, notices, more, signOut }: Props) {
   const at = usePathname(), path = EDITS[at] ?? at;
   const [open, setOpen] = useState(false);
   const [telling, setTelling] = useState<AgentRow | null>(null);
@@ -52,13 +51,17 @@ export function Sidebar({ brands, workspace, website, timezone, user, plan, coun
           <nav aria-label="Channels">
             <Link href="/channels" className="label"><span>Channels</span><span>Manage</span></Link>
             {agents.map((a) => <div key={a.platform} className="with-more"><Link className="item" href={`/agents/${a.platform}`} aria-current={here(`/agents/${a.platform}`)} title={a.accounts.map((x) => x.handle).join(", ")}><Glyph id={a.platform} name={a.platformName} size="s" /><span className="clip grow">{a.name}</span>{a.accounts.some((x) => x.status === "expired") && <span className="err meta">Reconnect</span>}</Link><button type="button" className="more" aria-label={`Instructions for the ${a.name}`} title="Give it instructions" onClick={() => setTelling(a)}><Icon name="more" size={16} /></button></div>)}
+            {always.filter((x) => !agents.some((a) => a.platform === x.id)).map((x) => <Link key={x.id} className="item" href={`/agents/${x.id}`} aria-current={here(`/agents/${x.id}`)}><Glyph id={x.id} name={x.name} size="s" /><span className="clip grow">{x.name} agent</span></Link>)}
             <Link className="item muted" href="/channels"><Icon name="plus" size={16} /><span>{agents.length ? "Add a channel" : "Connect your first channel"}</span></Link>
+          </nav>
+          <nav aria-label="Organic">
+            <span className="label">Organic</span>
+            {item("/agents/seo", "SEO agent", "globe")}{item("/agents/geo", "GEO agent", "chat")}{item("/agents/writer", "Writer agent", "pen")}
           </nav>
           <div className="set end">
             <Notifications unread={unread} notices={notices} timezone={timezone} />
             <Menu className="item user" up name={`${user}. Account`} label={<><span className="tile-mark face" aria-hidden>{user.slice(0, 1).toUpperCase()}</span><span className="grow two-lines"><span className="clip">{user}</span>{plan && <span className="meta clip">{plan}</span>}</span><Icon name="updown" size={14} /></>}>
               <Link className="opt" href="/settings">Settings</Link>{more}
-              <ThemePick />
               <form action={signOut}><button className="opt">Sign out</button></form>
             </Menu>
           </div>
@@ -97,7 +100,7 @@ function Brands({ brands, name, website }: { brands: BrandRow[]; name: string; w
   );
 }
 
-const target = (n: Notice) => (n.type.startsWith("week_") ? "/week" : n.type === "summary_ready" ? "/week?week=last" : n.type === "learned" ? "/settings/brand-voice#learned" : n.postId ? `/compose/${n.postId}` : "/channels");
+const target = (n: Notice) => (n.type.startsWith("agent:") ? `/agents/${n.type.slice(6)}` : n.type.startsWith("week_") ? "/week" : n.type === "summary_ready" ? "/week?week=last" : n.type === "learned" ? "/settings/brand-voice#learned" : n.postId ? `/compose/${n.postId}` : "/channels");
 
 function Notifications({ unread, notices, timezone }: { unread: number; notices: Notice[]; timezone: string }) {
   const router = useRouter();

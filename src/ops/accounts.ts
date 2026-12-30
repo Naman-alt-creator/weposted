@@ -5,7 +5,7 @@ import { connectedPlatforms } from "@/core/adapt";
 import { AppError } from "@/core/errors";
 import { accessOf, billingOn } from "@/core/plans";
 import { getDb, schema } from "@/db";
-import { isConfigured, MAIN_IDS, PLATFORMS } from "@/platforms";
+import { ADAPTERS, BLOGS, isConfigured, PLATFORMS } from "@/platforms";
 import { sandboxEnabled } from "@/platforms/sandbox";
 import { op } from "./define";
 
@@ -17,15 +17,15 @@ async function owned(workspaceId: string, id: string) {
 
 export const accountOps = [
   op({
-    name: "platforms.list", summary: "List supported platforms, the most important first, with their formats, limits, media rules, post settings and how each one is connected.", scope: "read", method: "GET", path: "/platforms",
+    name: "platforms.list", summary: "List the channels, the most important first, then the blogs articles can go to, with their formats, limits, media rules, post settings and how each one is connected.", scope: "read", method: "GET", path: "/platforms",
     input: z.object({}),
     run: async (ctx) => {
       const connected = await connectedPlatforms(ctx.workspaceId);
       const { plan } = billingOn() ? await accessOf(ctx.workspaceId) : { plan: null };
       return {
       sandbox: sandboxEnabled(),
-      platforms: PLATFORMS.map((p) => ({
-        id: p.id, name: p.name, group: p.group ?? "social", main: MAIN_IDS.includes(p.id), connected: connected.includes(p.id), publishing: p.publishing, maxText: p.maxText, maxHashtags: p.maxHashtags ?? null, formats: p.formats.map((f) => ({ ...f, needsTitle: p.titleRequired?.includes(f.id) ?? false })), mediaRules: p.mediaRules, metrics: p.metrics, tracksFollowers: p.tracksFollowers, firstComment: p.firstComment ?? false,
+      platforms: [...PLATFORMS, ...BLOGS, ...ADAPTERS.filter((p) => connected.includes(p.id) && !PLATFORMS.includes(p) && !BLOGS.includes(p))].map((p) => ({
+        id: p.id, name: p.name, group: p.group ?? "social", main: PLATFORMS.includes(p), connected: connected.includes(p.id), publishing: p.publishing, maxText: p.maxText, maxHashtags: p.maxHashtags ?? null, formats: p.formats.map((f) => ({ ...f, needsTitle: p.titleRequired?.includes(f.id) ?? false })), mediaRules: p.mediaRules, metrics: p.metrics, tracksFollowers: p.tracksFollowers, firstComment: p.firstComment ?? false,
         settings: p.settings ? z.toJSONSchema(p.settings, { io: "input" }) : null, settingsWithChoices: Object.keys(p.choices ?? {}),
         connect: { type: p.connect.type === "oauth" ? "sign_in" : "fields", fields: p.connect.type === "fields" ? p.connect.fields : (p.connect.perServer?.fields ?? []), available: isConfigured(p) || Boolean(p.charges),
           /** For a network that charges per post: connect through an app of your own. Its callback address goes in that app's settings. */
@@ -64,7 +64,7 @@ export const accountOps = [
     run: async (ctx, i) => settingChoices((await owned(ctx.workspaceId, i.id)).id, i.setting),
   }),
   op({
-    name: "accounts.disconnect", summary: "Disconnect an account and delete its stored access. Its scheduled posts go back to drafts.", scope: "account", method: "DELETE", path: "/accounts/{id}", destructive: true,
+    name: "accounts.disconnect", summary: "Disconnect an account and delete its stored access. Its approved posts go back to drafts.", scope: "account", method: "DELETE", path: "/accounts/{id}", destructive: true,
     input: z.object({ id: z.string() }),
     async run(ctx, i) {
       const a = await owned(ctx.workspaceId, i.id);

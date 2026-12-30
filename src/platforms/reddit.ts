@@ -15,6 +15,7 @@ export const reddit: Platform = {
   mediaRules: {
     imageMimes: ["image/jpeg", "image/png", "image/gif", "image/webp"], videoMimes: ["video/mp4", "video/quicktime"], maxImageBytes: 20_000_000, maxVideoBytes: 1_000_000_000, videoAlone: true,
   },
+  threads: true,
   advice: [
     { text: "Reddit treats repeated or unrelated promotion as spam. Post once, where the subject belongs.", from: "https://support.reddithelp.com/hc/en-us/articles/360043504051-Spam" },
     { text: "Every community has its own rules. Read them before you post." },

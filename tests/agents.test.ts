@@ -23,7 +23,7 @@ const { channelGuide } = await import("@/ai/writer");
 const { chatSystem } = await import("@/ai/chat");
 const { getBrand } = await import("@/core/versions");
 const { getDb, schema } = await import("@/db");
-const { PLATFORMS, platform } = await import("@/platforms");
+const { ADAPTERS, platform } = await import("@/platforms");
 const { asKey, ok, person } = await import("./helpers");
 
 const before = { ...process.env };
@@ -38,7 +38,7 @@ const reply = (over: object = {}) => ({ reply: "Here you go.", drafts: [], rules
 
 describe("channel agents", () => {
   it("know something about every platform, and name the platform's own page where they claim how it ranks posts", () => {
-    for (const p of PLATFORMS) {
+    for (const p of ADAPTERS) {
       expect(p.advice?.length, p.id).toBeGreaterThanOrEqual(2);
       for (const a of p.advice!) {
         expect(a.text.length, a.text).toBeLessThan(200);

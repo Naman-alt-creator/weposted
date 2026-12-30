@@ -15,7 +15,7 @@ export const chatOps = [
     run: (ctx, i) => sendMessage(ctx, i),
   }),
   op({
-    name: "chats.accept", summary: "Keep a suggestion from a chat: save its post as a draft, or save its rule with that channel's agent. Schedules nothing.", scope: "write", method: "POST", path: "/chats/messages/{id}/accept",
+    name: "chats.accept", summary: "Keep a suggestion from a chat: save its post as a draft, or save its rule with that channel's agent. Publishes nothing.", scope: "write", method: "POST", path: "/chats/messages/{id}/accept",
     input: z.object({ id: id.describe("The message with the suggestion"), draft: z.int().min(0).optional().describe("Which post, counting from 0"), rule: z.int().min(0).optional().describe("Which rule, counting from 0") }),
     async run(ctx, i) {
       const { drafts, rules, save } = await suggestion(ctx, i.id);

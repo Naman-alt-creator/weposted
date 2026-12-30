@@ -1,12 +1,12 @@
 # Adding a platform
 
-A platform is one file in `src/platforms/` that describes its rules and how to connect, publish and read numbers. Add it to the list in `src/platforms/index.ts` and it works everywhere: adaptation, checks, scheduling, calendar, analytics, the API, MCP and CLI. No database change is needed.
+A platform is one file in `src/platforms/` that describes its rules and how to connect, publish and read numbers. Add it to the list in `src/platforms/index.ts` and it works everywhere: adaptation, checks, publishing, calendar, analytics, the API, MCP and CLI. No database change is needed.
 
 ## The adapter
 
 See `Platform` in `src/platforms/types.ts`. `src/platforms/x.ts` is a good example.
 
-- **Rules:** formats, `maxText` (a format can have its own), how text is counted, media types and sizes. WePosted checks these before anything is scheduled.
+- **Rules:** formats, `maxText` (a format can have its own), how text is counted, media types and sizes. WePosted checks these before anything goes out.
 - **`brief`:** what a good post looks like there, for the AI writer.
 - **`advice`:** what the channel's agent knows beyond the limits: how the feed works and what does well. Put the platform's own page in `from` when it says so itself, and leave `from` out when it's only common practice. People see both on the agent's page.
 - **`connect`:** see the patterns below.

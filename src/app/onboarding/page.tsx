@@ -15,9 +15,9 @@ import type { Account, Brand, Platforms, Strategy } from "@/ui/types";
 export const metadata: Metadata = { title: "Set up", robots: { index: false } };
 
 const STEPS = {
-  goals: { n: 2, title: "What do you want from posting?", text: "Pick as many as you like. WePosted plans your posts around them." },
+  goals: { n: 2, title: "What do you want from your marketing?", text: "Pick as many as you like. WePosted plans your posts around them." },
   content: { n: 3, title: "What do you want to post?", text: "Pick the kinds of posts you'd be happy to see under your name." },
-  link: { n: 4, title: "Paste a link that says who you are", text: "Your website, a profile, a GitHub page, a blog. WePosted reads it and works out who you're for, how you sound and what to post about." },
+  link: { n: 4, title: "What’s your website?", text: "WePosted reads it and works out who you're for, how you sound and what to post about." },
   check: { n: 5, title: "Here's what it understood", text: "Every post starts from this, so fix what's off." },
   channels: { n: 6, title: "Connect where you post", text: "Each channel gets its own agent. Start with one and add the rest any time." },
 } as const;
