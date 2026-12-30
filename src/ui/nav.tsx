@@ -6,6 +6,7 @@ import { api } from "./api";
 import { Dialog, useAction } from "./feedback";
 import { date } from "./format";
 import { Glyph, Icon, type IconName } from "./icons";
+import { Instructions } from "./instructions";
 import { Menu } from "./menu";
 import { ThemePick } from "./theme";
 import type { AgentRow, BrandRow, Counts, Notice } from "./types";
@@ -20,6 +21,7 @@ const LIBRARY = [["/drafts", "Drafts"], ["/media", "Media"], ["/templates", "Tem
 export function Sidebar({ brands, workspace, website, timezone, user, plan, counts, agents, unread, notices, more, signOut }: Props) {
   const at = usePathname(), path = EDITS[at] ?? at;
   const [open, setOpen] = useState(false);
+  const [telling, setTelling] = useState<AgentRow | null>(null);
   useEffect(() => setOpen(false), [at]);
   const here = (href: string) => (path === href || path.startsWith(`${href}/`) ? "page" as const : undefined);
   const item = (href: string, label: string, icon: IconName | null, count?: number) => (
@@ -49,7 +51,7 @@ export function Sidebar({ brands, workspace, website, timezone, user, plan, coun
           </nav>
           <nav aria-label="Channels">
             <Link href="/channels" className="label"><span>Channels</span><span>Manage</span></Link>
-            {agents.map((a) => <Link key={a.platform} className="item" href={`/agents/${a.platform}`} aria-current={here(`/agents/${a.platform}`)} title={a.accounts.map((x) => x.handle).join(", ")}><Glyph id={a.platform} name={a.platformName} size="s" /><span className="clip grow">{a.name}</span>{a.accounts.some((x) => x.status === "expired") && <span className="err meta">Reconnect</span>}</Link>)}
+            {agents.map((a) => <div key={a.platform} className="with-more"><Link className="item" href={`/agents/${a.platform}`} aria-current={here(`/agents/${a.platform}`)} title={a.accounts.map((x) => x.handle).join(", ")}><Glyph id={a.platform} name={a.platformName} size="s" /><span className="clip grow">{a.name}</span>{a.accounts.some((x) => x.status === "expired") && <span className="err meta">Reconnect</span>}</Link><button type="button" className="more" aria-label={`Instructions for the ${a.name}`} title="Give it instructions" onClick={() => setTelling(a)}><Icon name="more" size={16} /></button></div>)}
             <Link className="item muted" href="/channels"><Icon name="plus" size={16} /><span>{agents.length ? "Add a channel" : "Connect your first channel"}</span></Link>
           </nav>
           <div className="set end">
@@ -62,6 +64,7 @@ export function Sidebar({ brands, workspace, website, timezone, user, plan, coun
           </div>
         </div>
       </div>
+      {telling && <Instructions key={telling.platform} platform={telling.platform} platformName={telling.platformName} onClose={() => setTelling(null)} />}
     </aside>
   );
 }
@@ -85,7 +88,7 @@ function Brands({ brands, name, website }: { brands: BrandRow[]; name: string; w
         <button type="button" className="opt" onClick={() => setAdding(true)}><Icon name="plus" size={16} />Add a brand</button>
       </Menu>
       {adding && <Dialog title="Add a brand" onClose={() => setAdding(false)}>
-        <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); run("add", async () => { await api("POST", "/workspace", { name: title, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" }); await go("/onboarding?step=link"); }); }}>
+        <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); run("add", async () => { await api("POST", "/workspace", { name: title, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" }); await go("/onboarding?step=goals"); }); }}>
           <div className="field"><label htmlFor="brand-name">Its name</label><input id="brand-name" autoFocus required maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} /><span className="help">It gets its own strategy, voice, channels and posts.</span></div>
           <div className="foot"><button type="button" className="btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Cancel</button><button className="btn primary" disabled={!!busy || !title.trim()}>{busy ? "Adding…" : "Add brand"}</button></div>
         </form>

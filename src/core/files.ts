@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { hasPlatform, platform } from "@/platforms";
 import { AppError } from "./errors";
+import { spelledOut } from "./rules";
 import { getBrand } from "./versions";
 
 type Section = [heading: string, body: string | string[] | undefined];
@@ -28,12 +29,14 @@ export async function contextFiles(workspaceId: string): Promise<ContextFile[]> 
   // Until a strategy is approved, the agents follow what the person wrote. Its own words only fill the gaps, marked as waiting.
   const [about, audience, tone] = [brand.about || plan?.about, brand.audience || plan?.audience, brand.tone || plan?.tone];
   const message = brand.message || plan?.message;
-  const rules = Object.entries(brand.channelRules).filter(([id, r]) => hasPlatform(id) && r.trim());
+  const rules = Object.keys(brand.channelRules).filter(hasPlatform).map((id) => [id, spelledOut(brand, id)] as const).filter(([, r]) => r);
   const [voice, own] = ["/settings/brand-voice", "/strategy"];
   return [
     file("product-information", "Product information", "Who you are and what you do", open && !brand.about ? own : `${voice}#about`, [["", about], ["Website", brand.website ?? undefined], ["Pages it was drafted from", strategy?.pages]], open && !brand.about && !!about),
     file("positioning", "Positioning", "What to be known for, and by whom", own, [["What to be known for", message], ["Who it's for", audience]], open && ((!!message && !brand.message) || (!!audience && !brand.audience))),
-    file("content-strategy", "Content strategy", "Topics, ideas and how often to post", own, [
+    file("content-strategy", "Content strategy", "Goals, topics, ideas and how often to post", plan ? own : `${voice}#goals`, [
+      ["What posting is for", brand.goals],
+      ["Kinds of posts", brand.contentTypes],
       ["How often", plan && `${plan.perWeek} ${plan.perWeek === 1 ? "post" : "posts"} a week`],
       ["Topics", plan?.topics.map((t) => (t.why ? `**${t.name}** ${t.why}` : `**${t.name}**`))],
       ["Post ideas, best first", plan?.ideas.map((i) => `${i.title}${i.postId ? " (written)" : ""}`)],

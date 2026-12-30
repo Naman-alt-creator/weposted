@@ -41,7 +41,7 @@ export function SourceForm({ initial = "", button = "Draft my strategy", ask, be
           : `Up to ${MAX_LINKS} links, and only what's public there is read. No link? A line or two about what you do works too.`}</span></div>
       {wrong && <div className="banner failed" role="alert"><span>{wrong}</span></div>}
       {busy && <p className="note" role="status"><b>{readable.length ? `Reading ${and(readable.map((l) => (short(l).length > 40 ? `${short(l).slice(0, 40)}…` : short(l))))}` : "Reading what you wrote"}</b>Then it works out who you&apos;re for and what to post about. This can take a minute.</p>}
-      <div className="actions"><button className="btn primary" disabled={!!busy || stuck || text.trim().length < 3}>{busy ? "Working…" : button}</button>{!busy && children}</div>
+      <div className="actions">{!busy && children}<button className="btn primary" disabled={!!busy || stuck || text.trim().length < 3}>{busy ? "Working…" : button}</button></div>
     </form>
   );
 }

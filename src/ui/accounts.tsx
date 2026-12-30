@@ -6,6 +6,7 @@ import { Confirm, CopyButton, Dialog, useAction, useToast } from "./feedback";
 import { plural } from "./format";
 import { Head } from "./head";
 import { Glyph, Icon } from "./icons";
+import { Instructions } from "./instructions";
 import { Menu } from "./menu";
 import type { Account, PlatformInfo, Platforms } from "./types";
 
@@ -65,32 +66,29 @@ function useConnect(setup = false) {
   return { start, startOwn, dialog, busy, run };
 }
 
-const GROUPS = [["social", "Social networks"], ["blog", "Blogs and newsletters"], ["community", "Communities and chat"], ["other", "Anything else"]] as const;
 const how = (p: PlatformInfo) => (p.publishing === "assisted" ? "You paste it" : p.connect.type === "sign_in" ? "Sign in" : "Key or address");
 
-/** Every channel WePosted knows, by kind. The ones this server can't offer yet are kept apart and closed. */
+/** Every channel WePosted knows: the main ones in order, the rest behind them. The ones this server can't offer yet are kept apart and closed. */
 function ChannelList({ accounts, platforms, sandbox, busy, start, startOwn, run, search }: { accounts: Account[]; busy: string | null; search?: React.Ref<HTMLInputElement> } & Platforms & Pick<ReturnType<typeof useConnect>, "start" | "startOwn" | "run">) {
   const [find, setFind] = useState("");
   const router = useRouter();
   const wanted = find.trim().toLowerCase();
   const found = platforms.filter((p) => p.name.toLowerCase().includes(wanted));
   const ready = found.filter((p) => p.connect.available), later = found.filter((p) => !p.connect.available);
+  // One of the others that is already in use stays in sight.
+  const near = ready.filter((p) => p.main || p.connected), far = ready.filter((p) => !p.main && !p.connected);
   const test = (p: PlatformInfo) => sandbox && <button type="button" className="btn ghost small" disabled={!!busy} onClick={() => run(`s-${p.id}`, async () => { await api("POST", "/accounts/sandbox", { platform: p.id }); router.refresh(); })}>Test</button>;
+  const list = (some: PlatformInfo[]) => <ul className="channels">{some.map((p) => {
+    const mine = accounts.filter((a) => a.platform === p.id);
+    return <li key={p.id}><Glyph id={p.id} name={p.name} size="l" /><span className="grow"><span className="name">{p.name}</span><span className={mine.length ? "meta ok" : "meta"}>{mine.length ? "✓ Connected" : how(p)}</span>
+    {p.connect.ownApp && !p.connect.ownApp.needed && <button type="button" className="link quiet" disabled={!!busy} onClick={() => startOwn(p)}>Use your own app</button>}</span>
+    {test(p)}<button type="button" className="btn small" aria-label={`${mine.length ? "Add another" : "Connect"} ${p.name}`} disabled={!!busy} onClick={() => start(p)}>{busy === p.id ? "Opening…" : mine.length ? "Add" : "Connect"}</button></li>;
+  })}</ul>;
   return (
     <div className="section" style={{ gap: 20 }}>
       <input ref={search} type="search" aria-label="Find a channel" placeholder="Find a channel" value={find} onChange={(e) => setFind(e.target.value)} />
-      {GROUPS.map(([id, label]) => {
-        const list = ready.filter((p) => p.group === id);
-        return list.length > 0 && (
-          <section className="section" style={{ gap: 8 }} key={id}><h3>{label}</h3>
-            <ul className="channels">{list.map((p) => {
-              const mine = accounts.filter((a) => a.platform === p.id);
-              return <li key={p.id}><Glyph id={p.id} name={p.name} size="l" /><span className="grow"><span className="name">{p.name}</span><span className={mine.length ? "meta ok" : "meta"}>{mine.length ? "✓ Connected" : how(p)}</span>
-                {p.connect.ownApp && !p.connect.ownApp.needed && <button type="button" className="link quiet" disabled={!!busy} onClick={() => startOwn(p)}>Use your own app</button>}</span>
-                {test(p)}<button type="button" className="btn small" aria-label={`${mine.length ? "Add another" : "Connect"} ${p.name}`} disabled={!!busy} onClick={() => start(p)}>{busy === p.id ? "Opening…" : mine.length ? "Add" : "Connect"}</button></li>;
-            })}</ul></section>
-        );
-      })}
+      {near.length > 0 && list(near)}
+      {far.length > 0 && <details open={Boolean(wanted) || undefined} className="later"><summary>{plural(far.length, "more channel")}</summary>{list(far)}</details>}
       {!found.length && <p className="muted">No channel matches &quot;{find.trim()}&quot;. A webhook can send your posts to any other app.</p>}
       {later.length > 0 && <details open={Boolean(wanted) || undefined} className="later"><summary>{plural(later.length, "channel")} not set up yet</summary>
         <p className="meta">These networks want whoever runs WePosted to register an app with them first, and some review it. Until then nobody can connect here.</p>
@@ -106,6 +104,7 @@ export function Connect({ accounts, platforms, sandbox }: { accounts: Account[] 
 }
 
 export function Accounts({ accounts, platforms, sandbox, returning, children }: { accounts: Account[]; returning: boolean; children?: React.ReactNode } & Platforms) {
+  const [telling, setTelling] = useState<string | null>(null);
   const [leaving, setLeaving] = useState<Account | null>(null);
   const { start, startOwn, dialog, busy, run } = useConnect();
   const router = useRouter();
@@ -138,6 +137,7 @@ export function Accounts({ accounts, platforms, sandbox, returning, children }: 
                   <td>{a.status === "expired" ? <span className="err state">● Reconnect</span> : a.endsAt && daysLeft(a.endsAt) <= 7 ? <span className="warn state">◐ Ends {inDays(a.endsAt)}</span> : <span className="ok state">● Connected</span>}</td>
                   <td data-label="Publishing">{p?.publishing === "assisted" ? "Reminder + copy" : "Automatic"}</td><td data-label="First comment">{p?.firstComment ? "Yes" : <span className="muted">No</span>}</td><td data-label="Analytics">{p?.metrics.length ? "Yes" : <span className="muted">Not shared</span>}</td>
                   <td className="n"><Menu className="btn icon ghost small" align="end" name={`Actions for ${a.handle}`} label={<Icon name="more" />}>
+                    <button type="button" className="opt" onClick={() => setTelling(a.platform)}>Give instructions</button>
                     {p?.connect.available && <button type="button" className="opt" onClick={() => start(p)}>Reconnect</button>}
                     <button type="button" className="opt err" onClick={() => setLeaving(a)}>Disconnect…</button>
                   </Menu></td>
@@ -151,6 +151,7 @@ export function Accounts({ accounts, platforms, sandbox, returning, children }: 
           <ChannelList {...{ accounts, platforms, sandbox, busy, start, startOwn, run, search }} />
         </section>
       </div>
+      {telling && <Instructions key={telling} platform={telling} platformName={info(telling)?.name ?? telling} onClose={() => setTelling(null)} />}
       {leaving && <Confirm title={`Disconnect ${leaving.handle}?`} body={`WePosted deletes its access to this ${info(leaving.platform)?.name} account. Posts scheduled for it go back to drafts. Anything already published stays up.`} confirm="Disconnect" onClose={() => setLeaving(null)} action={async () => { await api("DELETE", `/accounts/${leaving.id}`); router.refresh(); }} />}
       {dialog}
     </>

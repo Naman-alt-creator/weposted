@@ -13,7 +13,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
   if (await currentUser()) redirect("/home");
   const { error } = await searchParams;
   return (
-    <div className="door">
+    <div className="door setup">
       <KeepIdea />
       <header><a href="/" className="brand"><Mark />WePosted</a>{!billingOn() && <Trail at={1} />}</header>
       <main className="arrive">
@@ -25,7 +25,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
           {!googleEnabled && !devLoginEnabled && <p className="muted">No sign-in method is set up on this server. Add AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET.</p>}
         </div>
         <section className="section" style={{ gap: 16 }}><h2>What happens next</h2>
-          {billingOn() ? <ol className="next"><li><b>Paste a link</b><span className="muted">WePosted reads it and drafts a strategy. You see it before you pay.</span></li><li><b>Choose a plan</b><span className="muted">Full refund within 7 days of your first payment.</span></li><li><b>Connect your channels</b><span className="muted">It writes your week for them, and you approve it.</span></li></ol> : <ol className="next"><li><b>Paste a link</b><span className="muted">Your website, a profile, a GitHub page or a blog.</span></li><li><b>Check what it understood</b><span className="muted">Who you&apos;re for, how you sound and what to post about. You fix what&apos;s off.</span></li><li><b>Connect a channel</b><span className="muted">Its agent writes your first week, and you approve it.</span></li></ol>}</section>
+          {billingOn() ? <ol className="next"><li><b>Paste a link</b><span className="muted">Say what you want from posting, and WePosted drafts a strategy. You see it before you pay.</span></li><li><b>Choose a plan</b><span className="muted">Full refund within 7 days of your first payment.</span></li><li><b>Connect your channels</b><span className="muted">It writes your week for them, and you approve it.</span></li></ol> : <ol className="next"><li><b>Say what you want</b><span className="muted">What posting is for, and the kinds of posts you like.</span></li><li><b>Paste a link</b><span className="muted">Your website, a profile or a blog. WePosted drafts a strategy and you fix what&apos;s off.</span></li><li><b>Connect a channel</b><span className="muted">Its agent writes your first week, and you approve it.</span></li></ol>}</section>
         <p className="meta">WePosted only publishes what you approve. It never sends messages or comments for you. By signing in you agree to the <Link className="link" href="/terms">terms</Link> and <Link className="link" href="/privacy">privacy policy</Link>.</p>
       </main>
     </div>

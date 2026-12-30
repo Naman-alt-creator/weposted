@@ -1,5 +1,6 @@
 // What the API sends to the screens: the server's own types after a trip through JSON.
 import type { getAgent, listAgents } from "@/core/agents";
+import type { samplePost } from "@/core/sample";
 import type { getChat, listChats } from "@/core/chat";
 import type { Todo as TodoItem } from "@/core/home";
 import type { bestTimes, overview, topPosts } from "@/core/analytics";
@@ -45,12 +46,13 @@ export type Post = { id: string; title: string; body: string; mediaIds: string[]
 export type PostSummary = { id: string; title: string; body: string; pillar: string; mediaIds: string[]; updatedAt: string; versions: { id: string; platform: string; status: Version["status"]; scheduledAt: string | null }[] };
 export type SettingSchema = { properties?: Record<string, { type?: string; enum?: string[]; title?: string; description?: string; default?: unknown }>; required?: string[] };
 export type PlatformInfo = {
-  id: string; name: string; group: "social" | "blog" | "community" | "other"; connected: boolean; publishing: "api" | "assisted"; maxText: number; formats: (Format & { needsTitle: boolean })[]; metrics: string[]; tracksFollowers: boolean; firstComment: boolean;
+  id: string; name: string; group: "social" | "blog" | "community" | "other"; main: boolean; connected: boolean; publishing: "api" | "assisted"; maxText: number; formats: (Format & { needsTitle: boolean })[]; metrics: string[]; tracksFollowers: boolean; firstComment: boolean;
   settings: SettingSchema | null; settingsWithChoices: string[]; connect: { type: "sign_in" | "fields"; fields: Field[]; available: boolean; ownApp: { needed: boolean; callback: string; help: string; url: string } | null };
 };
 export type Platforms = { sandbox: boolean; platforms: PlatformInfo[] };
 export type Workspace = { id: string; name: string; timezone: string; pillars: string[]; signatures: { name: string; text: string }[] };
 export type Agent = Out<typeof getAgent>;
+export type Sample = Out<typeof samplePost>;
 export type AgentRow = Out<typeof listAgents>[number];
 export type Chat = Out<typeof getChat>;
 export type ChatRow = Out<typeof listChats>[number];

@@ -41,12 +41,12 @@ export function useAction() {
   return { busy, run };
 }
 
-export function Dialog({ title, onClose, large, children }: { title: string; onClose: () => void; large?: boolean; children: React.ReactNode }) {
+export function Dialog({ title, mark, closable, onClose, large, children }: { title: string; mark?: React.ReactNode; /** Shows a close button, for one with a lot in it. */ closable?: boolean; onClose: () => void; large?: boolean; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); }, []);
   return (
-    <dialog ref={ref} className={large ? "large" : undefined} aria-label={title} onClose={() => { setTimeout(onClose, 150); /* let it fade out first */ }} onClick={(e) => { if (e.target === ref.current || (!e.metaKey && !e.ctrlKey && !e.shiftKey && (e.target as Element).closest("a[href^='/']:not([target])"))) ref.current?.close(); /* the edge, or a link to somewhere else in the app */ }}>
-      <div><h2>{title}</h2>{children}</div>
+    <dialog ref={ref} className={large ? "large" : closable ? "roomy" : undefined} aria-label={title} onClose={() => { setTimeout(onClose, 150); /* let it fade out first */ }} onClick={(e) => { if (e.target === ref.current || (!e.metaKey && !e.ctrlKey && !e.shiftKey && (e.target as Element).closest("a[href^='/']:not([target])"))) ref.current?.close(); /* the edge, or a link to somewhere else in the app */ }}>
+      <div>{closable ? <div className="between"><h2 className="actions">{mark}{title}</h2><button type="button" className="btn icon ghost" aria-label="Close" onClick={() => ref.current?.close()}><Icon name="close" /></button></div> : <h2>{title}</h2>}{children}</div>
     </dialog>
   );
 }

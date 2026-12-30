@@ -45,9 +45,9 @@ Give it a link that says who you are and it drafts a strategy. Once you approve 
 
 Newer, and tested only against pretend servers:
 
-- **With a key or an address:** Dev.to, Hashnode, Ghost, WordPress, Beehiiv, Lemmy, Discord, Slack, Telegram, GitHub Discussions, Nostr
-- **With an app of your own:** LinkedIn Pages, Instagram, Facebook Pages, TikTok, YouTube Shorts, Google Business Profile, Pinterest, Tumblr, Dribbble
-- **WePosted writes it, you paste it:** Medium, Reddit, Product Hunt, Substack
+- **With a key or an address:** Telegram, Discord, GitHub Discussions, Dev.to, Hashnode, Ghost, WordPress, Beehiiv, Lemmy, Slack, Nostr
+- **With an app of your own:** Instagram, YouTube Shorts, TikTok, Facebook Pages, Google Business Profile, Pinterest, LinkedIn Pages, Tumblr, Dribbble
+- **WePosted writes it, you paste it:** Reddit, Substack, Medium, Product Hunt
 
 Bluesky, Mastodon and the webhook work on a new server straight away. LinkedIn, X and Threads need an app of your own with each platform. [Channels](docs/CHANNELS.md) says what each one asks for and what it has been tried with.
 

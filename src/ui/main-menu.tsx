@@ -4,10 +4,10 @@ import type { ReactNode } from "react";
 import { agentPath, AGENTS } from "@/core/ai-agents";
 import { pathOf, RIVALS } from "@/core/rivals";
 import { REPO } from "@/core/site";
-import { PLATFORMS } from "@/platforms";
+import { MAIN_IDS, PLATFORMS } from "@/platforms";
 import { Icon, type IconName } from "./icons";
 
-const FIRST = ["linkedin", "x", "instagram", "threads", "tiktok", "youtube", "facebook", "reddit", "pinterest", "bluesky", "mastodon", "medium"];
+const FIRST = MAIN_IDS.slice(0, 12);
 const NEXT_TO = ["postiz", "buffer", "metricool", "feedhive", "hootsuite", "later", "typefully", "taplio", "chatgpt", "canva", "freelancer", "agency"];
 const LINE: Record<string, IconName> = { freelancer: "person", agency: "people" };
 

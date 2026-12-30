@@ -4,6 +4,31 @@ WePosted has 38 channels. LinkedIn is the only one that has published a real pos
 
 To add another, see [Adding a platform](ADDING_A_PLATFORM.md). For an app that isn't here, a [webhook](WEBHOOK.md) can send it your posts through Zapier, Make or n8n.
 
+## Main channels
+
+These 20 come first, in the app and in the work: fixes, new formats and trials with real accounts. The other 18 keep working and sit behind them. The order is `MAIN` in `src/platforms/index.ts`.
+
+1. LinkedIn
+2. X
+3. Instagram
+4. YouTube Shorts
+5. TikTok
+6. Facebook Pages
+7. Threads
+8. Reddit
+9. Google Business Profile
+10. Pinterest
+11. Telegram
+12. Discord
+13. Substack
+14. Medium
+15. Product Hunt
+16. GitHub Discussions
+17. Dev.to
+18. Hashnode
+19. Bluesky
+20. Mastodon
+
 ## Works with a key or an address
 
 Nothing to set up on the server.

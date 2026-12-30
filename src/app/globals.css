@@ -147,6 +147,7 @@ input[type=checkbox], input[type=radio] { width: 14px; height: 14px; margin: 0; 
 .side .label { display: flex; justify-content: space-between; padding: 0 10px 6px; font-size: var(--t-meta); color: var(--text-secondary); }
 .side .end { margin-top: auto; position: sticky; bottom: -12px; margin-bottom: -12px; padding: 8px 0 12px; background: var(--bg-sidebar); border-top: 1px solid var(--divider); }
 .side .item > .glyph { margin-inline: -2px; }
+.with-more { position: relative; } .with-more .item { padding-right: 36px; } .with-more .more { position: absolute; right: 4px; top: 50%; translate: 0 -50%; width: 28px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--text-secondary); cursor: pointer; }
 /* The sidebar scrolls, so its panels are placed beside it instead of inside it. */
 .side .pop.up { position: fixed; left: 256px; bottom: 16px; top: auto; }
 .menu-btn { display: none; }
@@ -196,6 +197,12 @@ dialog { border: 1px solid var(--border); border-radius: 14px; padding: 24px; wi
 dialog[open] { opacity: 1; transform: none; transition-duration: 220ms; }
 @starting-style { dialog[open] { opacity: 0; transform: scale(.97); } }
 dialog.large { width: min(760px, calc(100vw - 32px)); }
+dialog.roomy { width: min(640px, calc(100vw - 32px)); } dialog.roomy[open] { display: flex; overflow: hidden; } dialog.roomy > div { flex: 1; min-width: 0; grid-template-rows: auto minmax(0, 1fr) auto; } dialog.roomy .foot { align-items: center; }
+/* What one agent should do: a box to write in, then what it already follows. */
+.tell-body { display: grid; gap: 24px; align-content: start; overflow-y: auto; margin-inline: -24px; padding: 2px 24px; } .tell-body section { display: grid; gap: 6px; }
+.tell { display: grid; gap: 8px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-surface); padding: 14px 16px; transition: border-color 150ms ease; } .tell:focus-within { border-color: var(--text-secondary); }
+.tell textarea { border: 0; border-radius: 0; padding: 0; background: none; outline: none; resize: none; min-height: 48px; } .tell .between, .tell-body .edit .between { flex-wrap: wrap; gap: 8px; }
+.tell-body .actions input[type=date] { width: auto; min-height: 36px; padding-block: 4px; } .tell-body .row.edit { display: grid; gap: 10px; } .tell-body .row.edit textarea { min-height: 60px; }
 dialog::backdrop { background: var(--scrim); }
 dialog > div { display: grid; gap: 20px; } dialog h2 { font-size: var(--t-lead); }
 dialog .foot { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
@@ -453,6 +460,10 @@ th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .door .foot.stay { position: sticky; bottom: 0; padding: 14px 0; background: var(--bg-base); border-top: 1px solid var(--divider); } /* below a long list, but always in reach */
 .door .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .trail { display: flex; gap: 20px; font-size: var(--t-small); color: var(--text-secondary); } .trail li { display: inline-flex; gap: 6px; } .trail [aria-current] { color: var(--text-primary); font-weight: 500; } .trail .done span { color: var(--success); }
+/* Setup: one question at a time, in the middle of the screen. A long step starts at the top and scrolls. */
+.setup > header { display: grid; grid-template-columns: 1fr auto 1fr; } .setup .trail { grid-column: 2; }
+.setup main { max-width: 640px; align-content: safe center; padding-block: 48px 72px; } .setup main > :first-child { text-align: center; } .setup h1 + p { margin-inline: auto; } .setup .actions, .setup .foot { justify-content: center; } .setup .foot.stay { margin-inline: -4px; } .setup .foot .meta { flex-basis: 100%; text-align: center; } .setup main > .meta { text-align: center; text-wrap: balance; } .setup main > section > h2 { text-align: center; }
+.picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .picks .card.pick { align-content: start; gap: 4px; } .picks .card.pick:disabled { opacity: .5; cursor: not-allowed; } .picks .card.pick { position: relative; padding-right: 40px; } .picks [aria-pressed=true] { background: var(--bg-card); } .picks [aria-pressed=true]::after { content: "✓" / ""; position: absolute; top: 14px; right: 16px; font-weight: 600; }
 .door h1 + p { text-wrap: pretty; } .door .pick-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-top: 1px solid var(--divider); } .door .pick-row:first-child { border-top: 0; }
 .strip { padding: 10px 40px; font-size: var(--t-small); background: var(--bg-card); border-bottom: 1px solid var(--divider); color: var(--text-secondary); }
 .door ol.next { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; counter-reset: n; } .next li { counter-increment: n; display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 4px; align-content: start; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-surface); } .next li::before { content: counter(n); margin-bottom: 8px; width: 24px; height: 24px; border-radius: 6px; background: var(--bg-card); display: grid; place-items: center; font-size: var(--t-meta); font-weight: 600; } .next b { font-weight: 500; }
@@ -467,7 +478,7 @@ th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; }
 @starting-style { .arrive > * { opacity: 0; transform: translateY(8px); } }
 
 @media (hover: hover) and (pointer: fine) {
-  .btn:not(.primary):hover:not(:disabled), .chip:hover:not(:disabled), .side .item:hover, .pop .opt:hover:not(:disabled), .settings .subnav a:hover, .folders .item:hover, .slot button:hover, .tag button:hover, .day .plus:hover { background: var(--bg-card); }
+  .btn:not(.primary):hover:not(:disabled), .chip:hover:not(:disabled), .side .item:hover, .pop .opt:hover:not(:disabled), .settings .subnav a:hover, .folders .item:hover, .with-more .more:hover, .slot button:hover, .tag button:hover, .day .plus:hover { background: var(--bg-card); }
   .side .item[aria-current]:hover, .chip.on:hover, .chip[aria-pressed=true]:hover { background: var(--nav-active); }
   .btn.primary:hover:not(:disabled), .chat-open:hover { background: var(--accent-hover); }
   .link:hover { text-decoration-color: currentColor; }
@@ -521,7 +532,7 @@ th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; }
   .files { grid-template-columns: repeat(2, minmax(0, 1fr)); } .file { min-height: 44px; } .file .clip { white-space: normal; line-height: 1.35; }
   .week-grid, .month-grid { display: none; } .agenda { display: grid; gap: 24px; } .agenda ul { display: grid; gap: 8px; }
   .slots { grid-template-columns: 1fr; }
-  .door > header { padding: 14px 16px; } .trail li:not([aria-current]) { display: none; } .door main { padding: 32px 16px 64px; }
+  .door > header { padding: 14px 16px; } .trail li:not([aria-current]) { display: none; } dialog.roomy .foot .meta { flex-basis: 100%; } .picks { grid-template-columns: minmax(0, 1fr); gap: 8px; } .picks .card.pick { padding-block: 12px; } .setup > header { grid-template-columns: auto 1fr; } .setup .trail { justify-self: end; } .door main { padding: 32px 16px 64px; }
 }
 /* Fingers need 44px. */
 @media (max-width: 480px) { .cx-dim { display: none; } .cx.roomy .cx-tools { gap: 10px 12px; } }

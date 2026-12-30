@@ -39,11 +39,19 @@ import { x } from "./x";
 import { youtube } from "./youtube";
 import type { OAuthApp, Platform } from "./types";
 
+/** The channels that matter most, best first. They get the attention, and come first wherever channels are listed. */
+const MAIN: Platform[] = [
+  linkedin, x, instagram, youtube, tiktok, facebook, threads, reddit, googlebusiness, pinterest,
+  telegram, discord, substack, medium, producthunt, github, devto, hashnode, bluesky, mastodon,
+];
+export const MAIN_IDS = MAIN.map((p) => p.id);
+
 /** Every supported platform, in display order. Adding one here is all the wiring it needs. */
 export const PLATFORMS: Platform[] = [
-  linkedin, x, threads, bluesky, mastodon, linkedinpages, instagram, facebook, tiktok, youtube, pinterest, tumblr, farcaster, nostr, vk, mewe, dribbble, googlebusiness,
-  devto, hashnode, medium, ghost, wordpress, substack, beehiiv, listmonk,
-  skool, whop, twitch, kick, reddit, lemmy, producthunt, github, discord, slack, telegram,
+  ...MAIN,
+  linkedinpages, tumblr, farcaster, nostr, vk, mewe, dribbble,
+  ghost, wordpress, beehiiv, listmonk,
+  skool, whop, twitch, kick, lemmy, slack,
   webhook,
 ];
 const byId = new Map(PLATFORMS.map((p) => [p.id, p]));

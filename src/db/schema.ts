@@ -1,3 +1,4 @@
+import type { RuleNote } from "@/core/rules";
 import { pgTable, text, integer, jsonb, timestamp, primaryKey, boolean, date, bigint } from "drizzle-orm/pg-core";
 
 // Keep this file in step with migrations/*.sql (the migrations are the source of truth for the database).
@@ -54,7 +55,10 @@ export const brandVoices = pgTable("brand_voices", {
   tones: jsonb("tones").$type<string[]>().notNull().default([]),
   useWords: jsonb("use_words").$type<string[]>().notNull().default([]),
   channelRules: jsonb("channel_rules").$type<Record<string, string>>().notNull().default({}), // platform id -> extra writing rules
+  ruleNotes: jsonb("rule_notes").$type<Record<string, RuleNote[]>>().notNull().default({}), // how long each of those applies, and what it replaces
   instructions: text("instructions").notNull().default(""), // rules for every channel
+  goals: jsonb("goals").$type<string[]>().notNull().default([]), // what they want from posting
+  contentTypes: jsonb("content_types").$type<string[]>().notNull().default([]), // kinds of posts they want to publish
   updatedAt: updated(),
 });
 

@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { getDb, schema } from "@/db";
 import { finishConnect } from "@/core/accounts";
 import { publicRequest } from "@/core/safe-fetch";
-import { PLATFORMS, platform } from "@/platforms";
+import { MAIN_IDS, PLATFORMS, platform } from "@/platforms";
 import { countMastodon } from "@/platforms/text";
 import { mockNetwork, ok, person, png, skipWaits, upload, work, type Sent } from "./helpers";
 
@@ -228,4 +228,16 @@ describe("Webhook", () => {
     expect(calls).toHaveLength(2);
     expect(await get()).toMatchObject({ status: "failed", error: { code: "uncertain" } });
   });
+});
+
+it("puts the 20 main channels first, in their order, everywhere channels are listed", async () => {
+  expect(MAIN_IDS).toHaveLength(20);
+  expect(PLATFORMS.slice(0, 20).map((p) => p.id)).toEqual(MAIN_IDS);
+  const { readFileSync } = await import("node:fs");
+  const landing = readFileSync("public/landing.html", "utf8");
+  const top = landing.match(/<div class="all" id="channels">[\s\S]*?<ul>(.*?)<\/ul>/)![1];
+  expect([...top.matchAll(/platforms\/(\w+)\.svg/g)].map((m) => m[1])).toEqual(PLATFORMS.map((p) => p.id));
+  expect([...landing.matchAll(/<tr id="for-(\w+)">/g)].map((m) => m[1])).toEqual(PLATFORMS.map((p) => p.id));
+  const numbered = [...readFileSync("docs/CHANNELS.md", "utf8").matchAll(/^\d+\. (.+?)\r?$/gm)].map((m) => m[1]);
+  expect(numbered).toEqual(PLATFORMS.slice(0, 20).map((p) => p.name));
 });

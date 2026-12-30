@@ -1,13 +1,15 @@
 import { and, asc, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { learnVoice } from "@/ai/writer";
+import { MAX_AIMS } from "@/core/aims";
 import { sha256, token } from "@/core/crypto";
 import { AppError } from "@/core/errors";
 import { assertRoomForBrand, lockOwner, ownedBrands } from "@/core/plans";
 import { htmlToText, safeFetch } from "@/core/safe-fetch";
 import { walled } from "@/core/links";
 import { isTimeZone, upcomingSlots } from "@/core/time";
-import { MAX_RULES } from "@/core/agents";
+import { MAX_RULES, todayFor } from "@/core/agents";
+import { keepNotes } from "@/core/rules";
 import { todo } from "@/core/home";
 import { getBrand, present } from "@/core/versions";
 import { DEFAULT_SLOTS } from "@/core/week";
@@ -27,6 +29,8 @@ const voiceFields = {
   tones: z.array(z.string().trim().min(1).max(40)).max(12).describe("Tone words, e.g. candid, warm"),
   useWords: z.array(z.string().trim().min(1).max(60)).max(100).describe("Words you like to use"),
   instructions: z.string().max(2000).describe("General instructions every agent follows, on every channel"),
+  goals: z.array(z.string().trim().min(1).max(120)).max(MAX_AIMS).describe("What you want from posting, e.g. Get more customers"),
+  contentTypes: z.array(z.string().trim().min(1).max(120)).max(MAX_AIMS).describe("Kinds of posts you want to publish, e.g. How-tos and tips"),
   channelRules: z.record(z.string(), z.string().max(MAX_RULES)).describe("Extra writing rules for a platform, by platform id. Replaces all of them; agents.update changes one"),
 };
 
@@ -101,7 +105,9 @@ export const workspaceOps = [
     input: z.object(voiceFields).partial(),
     async run(ctx, i) {
       for (const p of Object.keys(i.channelRules ?? {})) platform(p);
-      await (await getDb()).update(schema.brandVoices).set({ ...i, updatedAt: new Date() }).where(eq(schema.brandVoices.workspaceId, ctx.workspaceId));
+      const had = i.channelRules && (await getBrand(ctx.workspaceId));
+      const ruleNotes = had && keepNotes(had, i.channelRules!, await todayFor(ctx.workspaceId));
+      await (await getDb()).update(schema.brandVoices).set({ ...i, ...(ruleNotes && { ruleNotes }), updatedAt: new Date() }).where(eq(schema.brandVoices.workspaceId, ctx.workspaceId));
       return getBrand(ctx.workspaceId);
     },
   }),

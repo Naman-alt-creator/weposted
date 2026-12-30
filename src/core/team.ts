@@ -138,7 +138,7 @@ async function openLink(token: string) {
   const [row] = id ? await (await getDb()).select({ link: al, brand: w.name, timezone: w.timezone }).from(al).innerJoin(w, eq(w.id, al.workspaceId)).where(and(eq(al.id, id), gt(al.expiresAt, new Date()))) : [];
   return row && (await mayWorkIn(row.link.workspaceId, "member")) ? row : null;
 }
-const lookOf = (id: string, format: string) => {
+export const lookOf = (id: string, format: string) => {
   const [p, f] = [platform(id), formatOf(platform(id), format)];
   return { folds: (f.maxText ?? p.maxText) > 500, mediaFirst: f.media.min > 0, article: Boolean(p.titleRequired?.includes(f.id)) && f.body === "single" };
 };

@@ -67,6 +67,50 @@ describe("channel agents", () => {
     // A platform without an account has an agent ready.
     expect(ok(await web("GET", "/agents/tiktok"))).toMatchObject({ name: "TikTok agent", accounts: [] });
   });
+
+  it("follow an instruction until its last day, and in place of one for every channel", async () => {
+    const { web, workspaceId } = await person("instructions");
+    const tell = (body: object) => web("PATCH", "/agents/linkedin", body);
+    ok(await web("PATCH", "/brand", { instructions: "Never use hashtags\nBe brief" }));
+    ok(await tell({ add: "Mention the new\n scheduler", until: "2099-12-31" }));
+    const agent = ok(await tell({ add: "Two hashtags at the end", instead: "Never use hashtags" }));
+    expect(agent.own).toMatchObject([{ text: "Mention the new scheduler", until: "2099-12-31", over: false }, { text: "Two hashtags at the end", until: null, instead: "Never use hashtags" }]);
+    expect(agent.own[0].added).toMatch(/^\d{4}-/);
+    expect(agent.shared).toEqual([{ text: "Never use hashtags", replaced: true }, { text: "Be brief", replaced: false }]);
+    const guide = async (id = "linkedin") => channelGuide(await getBrand(workspaceId), platform(id));
+    expect(await guide()).toContain('Two hashtags at the end (on this channel, instead of "Never use hashtags")');
+    expect(await guide("x")).not.toContain("Two hashtags");
+    expect((await tell({ add: "Late", until: "2020-01-01" })).status).toBe(400);
+    expect((await tell({ add: "Late", until: "soon" })).status).toBe(400);
+    expect((await tell({ until: "2099-01-01" })).status).toBe(400);
+
+    // Its last day passes: nothing written follows it, but it is still there to bring back.
+    const db = await getDb();
+    const notes = (await getBrand(workspaceId)).ruleNotes;
+    await db.update(schema.brandVoices).set({ ruleNotes: { linkedin: notes.linkedin.map((n) => (n.until ? { ...n, until: "2020-01-01" } : n)) } }).where(eq(schema.brandVoices.workspaceId, workspaceId));
+    expect(await guide()).not.toContain("scheduler");
+    expect(ok(await web("GET", "/agents/linkedin"))).toMatchObject({ rules: "Two hashtags at the end", own: [{ over: true }, { over: false }] });
+    ok(await tell({ replace: "Mention the new scheduler", add: "Mention the scheduler", until: null }));
+    expect(await guide()).toContain("Mention the scheduler\nTwo hashtags");
+
+    // Changing the words keeps what it replaces. Removing it brings the shared one back.
+    expect(ok(await tell({ replace: "two hashtags at the end", add: "One hashtag at the end" })).own[1]).toMatchObject({ text: "One hashtag at the end", instead: "Never use hashtags" });
+    const after = ok(await tell({ remove: "One hashtag at the end" }));
+    expect(after.own).toHaveLength(1);
+    expect(after.shared[0].replaced).toBe(false);
+    expect((await tell({ remove: "One hashtag at the end" })).status).toBe(404);
+  });
+
+  it("write a sample under their instructions, and save nothing", async () => {
+    const { web, workspaceId } = await person("sampler");
+    expect((await web("POST", "/agents/linkedin/sample")).status).toBe(400); // nothing to write from
+    ok(await web("POST", "/posts", { title: "Fewer steps", body: "We cut onboarding to 3 steps." }));
+    ok(await web("PATCH", "/agents/linkedin", { add: "End with a question" }));
+    answers.push({ format: "post", title: "", text: "We cut onboarding to 3 steps. Which would you drop?", parts: [] }, clean);
+    expect(ok(await web("POST", "/agents/linkedin/sample"))).toMatchObject({ from: "post", title: "Fewer steps", content: { text: "We cut onboarding to 3 steps. Which would you drop?" } });
+    expect(all(asked[0])).toContain("End with a question");
+    expect(await (await getDb()).select().from(schema.versions).where(eq(schema.versions.workspaceId, workspaceId))).toHaveLength(0);
+  });
 });
 
 describe("chat", () => {

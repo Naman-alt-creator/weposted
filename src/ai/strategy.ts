@@ -30,6 +30,11 @@ const clip = (t: string, max: number) => t.trim().slice(0, max);
 const IDEA_RULES = `- Each idea is about one thing and rests on something specific in the pages: a decision, a problem they solve, a trade-off, a detail others skip. No product announcements in disguise, and no idea that would fit any other company.
 - Titles, angles and reasons must not claim anything the pages don't say. Don't predict results.
 - Put the strongest idea first.`;
+/** Only said when they answered, so it never sends the AI looking for answers that aren't there. */
+const aimRules = (b: Brand) => [
+  b.goals.length && "- Choose topics and ideas that serve what they want from posting.",
+  b.contentTypes.length && "- Spread the ideas over the kinds of posts they want to publish, as far as the pages support it. A kind the pages say nothing about gets no idea.",
+].filter(Boolean).map((l) => `\n${l}`).join("");
 const asPages = (pages: { url: string; text: string }[]) => pages.map((p) => (p.url ? `<page url=${JSON.stringify(p.url)}>\n${p.text}\n</page>` : `<page from="their own words, written for you">\n${p.text}\n</page>`)).join("\n");
 
 /** The ideas whose quoted lines are really on the pages, filed under a topic that exists. */
@@ -52,7 +57,7 @@ export async function moreIdeas(b: Brand, plan: Plan, pages: { url: string; text
     system: `You plan social media content for one person or company, using only their own public pages.\n${writerSystem(b)}`,
     prompt: `Find up to ${want} new post ideas for next week in these pages. Fewer strong ideas are better than weak ones, and none is a fine answer.
 ${IDEA_RULES}
-- Don't repeat what they already wrote about, not even from another angle: another point has to carry the post.${better.length ? `\n- Their readers engaged most with: ${better.join(", ")}. Where ideas are equally strong, prefer these, but don't give up the other topics.` : ""}
+- Don't repeat what they already wrote about, not even from another angle: another point has to carry the post.${aimRules(b)}${better.length ? `\n- Their readers engaged most with: ${better.join(", ")}. Where ideas are equally strong, prefer these, but don't give up the other topics.` : ""}
 <topics>\n${plan.topics.map((t) => `${t.name}: ${t.why}`).join("\n")}\n</topics>
 <already_written>\n${past.slice(0, 80).map((t) => `- ${t}`).join("\n") || "Nothing yet."}\n</already_written>
 ${asPages(pages)}`,
@@ -74,7 +79,7 @@ ${writerSystem({ ...b, about: "", audience: "", tone: "", message: "" })}`,
 - Describe who they are, who they want to reach and how they sound. Leave a field empty if the pages don't show it. Where their own words and a page disagree, their own words win.
 - Some pages may be a profile with their latest posts. Judge how they sound from the posts they wrote, and ignore posts by others.
 - Pick 3 or 4 topics they can speak about from real work, not broad themes any company could pick.
-${IDEA_RULES}
+${IDEA_RULES}${aimRules(b)}
 ${asPages(pages)}`,
   });
   const topics = d.topics.map((t) => ({ name: clip(t.name, 60), why: clip(t.why, 400) })).filter((t) => t.name);

@@ -3,12 +3,12 @@ import type { ReactNode } from "react";
 import { AGENTS } from "@/core/ai-agents";
 import { PLANS, type Plan } from "@/core/plans";
 import { REPO } from "@/core/site";
-import { PLATFORMS } from "@/platforms";
+import { MAIN_IDS, PLATFORMS } from "@/platforms";
 import { Icon, type IconName } from "./icons";
 import s from "./site.module.css";
 
 const WHOM: Record<string, string> = { starter: "For one person and one brand", pro: "For a few brands and more channels", agency: "For teams and their clients" };
-const FIRST = ["linkedin", "x", "instagram", "threads", "reddit", "tiktok", "youtube", "bluesky"];
+const FIRST = MAIN_IDS.slice(0, 8);
 const icon = (id: string, size: number) => { const p = PLATFORMS.find((x) => x.id === id)!; return <img key={id} src={`/platforms/${id}.svg`} width={size} height={size} loading="lazy" alt={p.name} title={p.name} />; };
 
 const Point = ({ name, ink, children }: { name: IconName; ink: string; children: ReactNode }) => <li><span data-ink={ink} style={{ display: "contents" }}><Icon name={name} size={20} /></span><span>{children}</span></li>;

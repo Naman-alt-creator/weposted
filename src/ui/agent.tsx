@@ -1,22 +1,19 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { api, messageOf } from "./api";
 import { openChat } from "./chat";
-import { SAVE_TEXT, useAutosave } from "./editor/autosave";
-import { useToast } from "./feedback";
-import { compact, plural, when } from "./format";
+import { compact, dayText, plural, when } from "./format";
 import { Head } from "./head";
 import { Glyph } from "./icons";
+import { Instructions } from "./instructions";
 import type { Agent } from "./types";
 
 const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 
 /** One channel's agent: what it goes by, what you told it, and what it has lined up. */
 export function AgentPage({ agent: a, timezone }: { agent: Agent; timezone: string }) {
-  const [rules, setRules] = useState(a.rules);
-  const save = useAutosave<{ rules: string }>(async (patch) => { await api("PATCH", `/agents/${a.platform}`, patch); });
-  const toast = useToast();
+  const [telling, setTelling] = useState(false);
+  const on = a.own.filter((r) => !r.over);
   return (
     <>
       <Head title={<span className="actions"><Glyph id={a.platform} name={a.platformName} />{a.name}</span>} meta={a.accounts.map((x) => x.handle).join(", ") || "Not connected"}>
@@ -26,8 +23,8 @@ export function AgentPage({ agent: a, timezone }: { agent: Agent; timezone: stri
       <div className="page mid agent-page">
         <div className="stack">
           <section className="section">
-            <div className="between"><label htmlFor="rules"><h2>Your rules</h2></label>{save.state === "failed" ? <button type="button" className="link err" onClick={() => save.flush().catch((e) => toast(messageOf(e), true))}>Not saved. Try again</button> : save.state !== "saved" && <span className="meta" role="status">{SAVE_TEXT[save.state]}</span>}</div>
-            <textarea id="rules" maxLength={1000} style={{ minHeight: 120 }} value={rules} placeholder={"One per line, such as:\nNo hashtags\nAlways mention that it's open source"} onChange={(e) => { setRules(e.target.value); save.change({ rules: e.target.value }); }} />
+            <div className="between"><h2>Your instructions</h2><button type="button" className="btn small" onClick={() => setTelling(true)}>{on.length ? "Change" : "Add"}</button></div>
+            {on.length ? <ul className="rows">{on.map((r) => <li key={r.text} className="row"><p className="grow">{r.text}</p>{r.until && <span className="meta">Until {dayText(r.until)}</span>}</li>)}</ul> : <p className="muted">Nothing for {a.platformName} yet.{a.shared.length > 0 && " It follows the ones you gave for every channel."}</p>}
             <p className="meta">It follows these in everything it writes for {a.platformName}. They win over what it knows below, except for the length limit.</p>
           </section>
           <section className="section">
@@ -48,6 +45,7 @@ export function AgentPage({ agent: a, timezone }: { agent: Agent; timezone: stri
           </section>}
         </div>
       </div>
+      {telling && <Instructions platform={a.platform} platformName={a.platformName} onClose={() => setTelling(false)} />}
     </>
   );
 }
