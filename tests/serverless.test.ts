@@ -1,5 +1,5 @@
 import { beforeAll, expect, it, vi } from "vitest";
-import { getDb } from "@/db";
+import { getDb, rowsOf } from "@/db";
 import { drain, nextDue, planWake, TOPIC, wake } from "@/worker/serverless";
 import { sql } from "drizzle-orm";
 import { ok, person } from "./helpers";
@@ -68,6 +68,6 @@ it("leaves work it doesn't know to a version that does", async () => {
   const db = await getDb();
   await db.execute(sql`INSERT INTO jobs (id, workspace_id, type, payload) SELECT 'later', id, 'from_the_future', '{}' FROM workspaces LIMIT 1`);
   await drain();
-  const [job] = ((await db.execute(sql`SELECT status, attempts FROM jobs WHERE id = 'later'`)) as unknown as { rows: unknown[] }).rows;
+  const [job] = rowsOf(await db.execute(sql`SELECT status, attempts FROM jobs WHERE id = 'later'`));
   expect(job).toEqual({ status: "queued", attempts: 0 });
 });
