@@ -12,6 +12,7 @@ const ROWS: [name: string, self: string, paid: (p: Plan) => string][] = [
   ["Brands", "No limit", (p) => String(p.brands)],
   ["Connected channels", "No limit", (p) => (p.channels === Infinity ? "No limit" : `Up to ${p.channels}`)],
   ["AI drafts a month", "No limit, with your own AI key", (p) => String(p.drafts)],
+  ["AI pictures a month", "No limit, with your own OpenAI key", (p) => String(p.extras.picture)],
   ["Articles for your site a month", "No limit, with your own AI key", (p) => String(p.extras.article)],
   ["Reddit replies a month", "No limit, with your own AI key", (p) => String(p.extras.reply)],
   ["Searches for Reddit threads a month", "No limit, with your own AI key", (p) => String(p.extras.search)],
@@ -28,7 +29,8 @@ const ROWS: [name: string, self: string, paid: (p: Plan) => string][] = [
 
 /** Shown on the page and told to search engines, word for word the same. */
 const QUESTIONS: [string, string][] = [
-  ["What counts as one AI draft?", `One post, with its versions for up to ${CHANNELS_PER_DRAFT} channels. Rewriting it doesn’t use another one. A picture counts as one too. Articles, Reddit replies and tracked questions have their own amounts, so they don’t use up your drafts, and SEO checks don’t count at all. In a very heavy month, extra rewrites and chat can pause until the next month, but the drafts in your plan always get written.`],
+  ["What counts as one AI draft?", `One post, with its versions for up to ${CHANNELS_PER_DRAFT} channels. Rewriting it doesn’t use another one. Pictures, articles, Reddit replies and tracked questions have their own amounts, so they don’t use up your drafts, and SEO checks don’t count at all. In a very heavy month, extra rewrites and chat can pause until the next month, but the drafts in your plan always get written.`],
+  ["What do the AI pictures look like?", "An illustration, a photo or simple shapes, made from your post or from what you describe. They have no words or logos in them and show no real people. Every one you make counts, including when you ask for a change, and they all stay in your files. WePosted doesn’t make video."],
   ["What happens when I’ve used all my drafts?", "You can still write posts yourself and publish them. Your drafts start again a month after your plan began, or right away if you move to a bigger plan."],
   ["Why is there a limit on X posts?", "X charges for every post an app sends, and much more for one with a link. Connect your own X app and our limit goes away: X then bills you directly."],
   ["What does running it myself cost?", "WePosted itself costs nothing. You pay for your server, your AI provider and any network that charges you, such as X."],

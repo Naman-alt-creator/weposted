@@ -14,7 +14,7 @@ export default function Page() {
       ))}
       <Part id="not-for-you" title="When to pick something else" items={[
         ["You need an inbox", "WePosted doesn’t show or answer comments and messages. Buffer, Metricool and Sendible do."],
-        ["You need pictures or video made", "WePosted writes words. Predis.ai and Ocoya make visuals, and Canva is where many people design theirs."],
+        ["You need video or designed pictures", "WePosted makes simple pictures and no video. Predis.ai and Ocoya make visuals, and Canva is where many people design theirs."],
         ["You want a free hosted plan", "Ours is free only on your own server. Buffer, Publer, Metricool and Typefully have free plans they host."],
         ["You send clients reports", "WePosted shows results in the app and makes no reports. Metricool, SocialPilot and Sendible do."],
         ["You want to answer or message people automatically", "WePosted never does. Taplio and Hypefury offer it."],

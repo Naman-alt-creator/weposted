@@ -42,7 +42,7 @@ async function imageSource(c: PublishContext) {
 }
 
 export const pinterest: Platform = {
-  id: "pinterest",
+  id: "pinterest", pictures: "tall",
   name: NAME,
   maxText: 800,
   measure: countChars,

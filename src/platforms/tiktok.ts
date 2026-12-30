@@ -51,7 +51,7 @@ async function sendVideo(c: PublishContext, info: object): Promise<string> {
 }
 
 export const tiktok: Platform = {
-  id: "tiktok",
+  id: "tiktok", pictures: "tall",
   name: NAME,
   maxText: 2200,
   measure: (t) => t.length,

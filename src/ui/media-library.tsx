@@ -8,6 +8,7 @@ import { date, nameOf } from "./format";
 import { Head } from "./head";
 import { Icon } from "./icons";
 import { Menu } from "./menu";
+import { MakePicture } from "./editor/picture";
 import type { Media, MediaDetails, MediaSummary } from "./types";
 
 const size = (bytes: number) => (bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : bytes < 1e9 ? `${(bytes / 1e6).toFixed(1)} MB` : `${(bytes / 1e9).toFixed(1)} GB`);
@@ -19,6 +20,7 @@ export function MediaLibrary({ files, summary, kind, folder, search, openId, tim
   const [folders, setFolders] = useState<string[]>([]); // made here, still empty
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
+  const [making, setMaking] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const { busy, run } = useAction();
   const router = useRouter();
@@ -35,6 +37,7 @@ export function MediaLibrary({ files, summary, kind, folder, search, openId, tim
       <Head title="Media">
         <form action="/media" role="search"><input name="search" type="search" aria-label="Search files" placeholder="Search files" defaultValue={search} /></form>
         <input ref={input} type="file" hidden multiple accept="image/*,video/mp4,video/quicktime,application/pdf" onChange={(e) => { upload([...(e.target.files ?? [])]); e.target.value = ""; }} />
+        <button type="button" className="btn" onClick={() => setMaking(true)}>Make a picture</button>
         <button type="button" className="btn primary" disabled={!!busy} onClick={() => input.current?.click()}>{busy === "upload" ? "Uploading…" : "Upload"}</button>
       </Head>
       <div className="page" onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }} onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); upload([...e.dataTransfer.files]); } }}>
@@ -56,6 +59,7 @@ export function MediaLibrary({ files, summary, kind, folder, search, openId, tim
               </button>
             ))}</div>
           ) : <div className="empty"><b>{search ? "No files match" : folder ? "This folder is empty" : "No files yet"}</b><p>{search ? "Try another word." : "Drop images, videos or PDFs here, or use Upload. They stay here to use again."}</p></div>}
+          {making && <MakePicture use="Done" onClose={() => { setMaking(false); router.refresh(); }} onUse={() => { setMaking(false); router.refresh(); }} />}
           {open && <Details key={open} id={open} folders={known} timezone={timezone} onClose={() => setOpen(null)} onOpen={setOpen} />}
         </div>
       </div>

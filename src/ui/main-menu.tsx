@@ -22,9 +22,9 @@ const DOES: Item[] = [
   { href: "/features#approving", name: "Approving", text: "Nothing goes out without your yes", tile: <Ink name="shield" ink="green" /> },
   { href: "/features#publishing", name: "Publishing", text: "At the times you agreed to", tile: <Ink name="calendar" ink="blue" /> },
   { href: "/features#results", name: "Results", text: "Next to your own average", tile: <Ink name="chart" ink="pink" /> },
-  { href: "/agent/seo", name: "SEO agent", text: "What to fix on your site first", tile: <Ink name="globe" ink="orange" /> },
-  { href: "/agent/geo", name: "GEO agent", text: "Whether AI names you", tile: <Ink name="chat" ink="teal" /> },
-  { href: "/agent/writer", name: "Writer agent", text: "Articles people search for", tile: <Ink name="write" ink="violet" /> },
+  { href: "/agent/seo", name: "SEO agent", text: "What to fix on your site first", tile: <Pic src="/agents/seo.svg" /> },
+  { href: "/agent/geo", name: "GEO agent", text: "Whether AI names you", tile: <Pic src="/agents/geo.svg" /> },
+  { href: "/agent/writer", name: "Writer agent", text: "Articles people search for", tile: <Pic src="/agents/writer.svg" /> },
 ];
 const CHANNELS: Item[] = PLATFORMS.map((p) => {
   const { id } = p, own = OUR_AGENTS.find((a) => a.channel === id);

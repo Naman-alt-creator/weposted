@@ -49,7 +49,7 @@ try {
     for (const v of versions) await api("PATCH", "/versions/" + v.id, { ...words[v.platform], format: format[v.platform] ?? "post" });
     return (await api("GET", "/posts/${id}")).versions.map((v) => [v.platform, v.lengths, v.ready]);`);
 
-  const open = async () => { await c.go(`${SITE}/compose/${id}`); await c.until(`document.querySelectorAll("[role=tab]").length === 5`); await c.run(TIDY); await sleep(600); };
+  const open = async () => { await c.go(`${SITE}/compose/${id}`); await c.until(`document.querySelectorAll("[role=tab]").length === ${Object.keys(VERSIONS).length}`); await c.run(TIDY); await sleep(600); };
   const tab = (name) => `[...document.querySelectorAll("[role=tab]")].find((t) => t.textContent.trim().startsWith("${name}"))`;
   await open();
   await c.run(`${tab("LinkedIn")}.click();`);
@@ -58,7 +58,7 @@ try {
   // Phones get the same steps photographed at phone size, while the post is still a draft.
   await c.size(390, 640, 2);
   await sleep(500);
-  const names = ["LinkedIn", "X", "Threads", "Facebook", "Reddit"];
+  const names = ["LinkedIn", "X", "Facebook", "Reddit"];
   await c.run(`document.querySelector(".window").scrollTo(0, 0);`);
   await shoot("phone-0");
   for (const [i, name] of names.entries()) {
@@ -79,7 +79,7 @@ try {
   for (const name of names.slice(1)) await step(name === "X" ? "The X version, as a thread" : `The ${name} version`, await click(tab(name)));
   await step("Check what goes out", await click(press(`(t, b) => t === "Approve" && !b.closest("dialog")`)));
   await step("Pick a time", await click(press(`(t) => t === "Pick a time"`)));
-  await step("All five approved", await click(press(`(t, b) => /^Approve 5/.test(t) && b.closest("dialog")`)));
+  await step("All four approved", await click(press(`(t, b) => /^Approve 4/.test(t) && b.closest("dialog")`)));
   await c.run(`document.querySelector(".toast button")?.click();`);
   // A click beside the post window only closes it, so it has to be gone before the menu can be used.
   await c.run(`document.querySelector(".window-head button[aria-label=Close], .window-head [aria-label=Close]")?.click();`);

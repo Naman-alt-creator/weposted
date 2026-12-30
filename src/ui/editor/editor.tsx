@@ -142,6 +142,8 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
       {workspace.pillars.length > 0 && <div className="group"><p className="lead">Content pillar</p>{["", ...workspace.pillars].map((x) => <button key={x} type="button" className="opt" aria-current={x === pillar || undefined} onClick={() => { setPillar(x); change({ pillar: x }); }}>{x || "None"}</button>)}</div>}
     </Menu>
   );
+  // One picture goes to every channel, so it only gets a special shape when all of them want it.
+  const wanted = new Set(targets.map((t) => info(t)?.pictures ?? "square")), shape = wanted.size === 1 ? [...wanted][0] : "square";
   const rewrite = version?.status === "draft" && <button type="button" className={`btn small${version.outdated ? "" : " ghost"}`} disabled={!!busy || !body.trim()} onClick={() => adapt([version.platform], version.edited)}>{writing.includes(version.platform) ? "Writing…" : version.edited ? "Write again, replacing my edits" : "Write again"}</button>;
   return (
     <>
@@ -152,7 +154,7 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
           <div className="sheet">
             {needsTitle && <input className="bare" aria-label="Title" placeholder="Title, for channels that show one" maxLength={300} value={title} onChange={(e) => { setTitle(e.target.value); change({ title: e.target.value }); }} />}
             <textarea aria-label="Your post" autoFocus={!post} placeholder="What do you want to say?" value={body} maxLength={100000} onChange={(e) => write(e.target.value)} />
-            <MediaPicker files={files} onChange={(f) => { setFiles(f as Media[]); if (f.map((x) => x.id).join() !== files.map((x) => x.id).join()) change({ mediaIds: f.map((x) => x.id) }); }}
+            <MediaPicker files={files} text={body} shape={shape} onChange={(f) => { setFiles(f as Media[]); if (f.map((x) => x.id).join() !== files.map((x) => x.id).join()) change({ mediaIds: f.map((x) => x.id) }); }}
               bar={(media) => <Assist text={body} tones={tones.length ? tones : undefined} onUse={write} start={<>{media}{add}</>} end={body.trim() && `${[...body].length.toLocaleString("en-US")} characters`} />} />
           </div>
           {pillar && <div><span className="tag">{pillar}<button type="button" aria-label={`Remove the pillar ${pillar}`} onClick={() => { setPillar(""); change({ pillar: "" }); }}><Icon name="close" size={14} /></button></span></div>}

@@ -1,6 +1,7 @@
 // The SEO agent: reads a site the way a search engine first sees it, and says what to fix. Fixed rules only, so it uses no AI.
 import type { GeoReader, Rival, SeoIssue, SeoResult } from "@/db/schema";
 import { AppError } from "./errors";
+import { CHECKS } from "./site-score";
 import { websiteOf } from "./links";
 import { mayRead, sitemapsIn } from "./robots";
 import { decode, htmlParts, meta, normalizeUrl, safeFetch } from "./safe-fetch";
@@ -48,8 +49,8 @@ type Site = { https: boolean; robots: string | null; sitemap: number | null; pag
 export function judge(site: Site): { issues: SeoIssue[]; passed: string[] } {
   const issues: SeoIssue[] = [];
   const passed: string[] = [];
-  const rule = (level: SeoIssue["level"], id: string, ok: string, title: string, why: string, how: string, pages: { url: string; found: string }[], code?: (url: string) => string) => {
-    if (pages.length) issues.push({ id, level, title, why, how, ...(code ? { code: code(pages[0].url) } : {}), pages }); else passed.push(ok);
+  const rule = (level: SeoIssue["level"], id: string, title: string, why: string, how: string, pages: { url: string; found: string }[], code?: (url: string) => string) => {
+    if (pages.length) issues.push({ id, level, title, why, how, ...(code ? { code: code(pages[0].url) } : {}), pages }); else passed.push(CHECKS[id][1]);
   };
   const on = (test: (p: Seen) => boolean, found: (p: Seen) => string) => site.pages.filter(test).map((p) => ({ url: p.url, found: found(p) }));
   // A page kept out of search on purpose needs none of the rest.
@@ -57,24 +58,24 @@ export function judge(site: Site): { issues: SeoIssue[]; passed: string[] } {
   const same = (of: (p: Seen) => string) => { const seen = new Map<string, number>(); for (const p of site.pages) if (!p.noindex && of(p)) seen.set(of(p).toLowerCase(), (seen.get(of(p).toLowerCase()) ?? 0) + 1); return open((p) => (seen.get(of(p).toLowerCase()) ?? 0) > 1); };
   const home = site.pages[0]?.url ?? "";
 
-  rule("fix", "blocked", "Search engines may read your pages", "Your robots.txt keeps Google out", "Google can't read these pages, so it has little to show for them.", "Remove the Disallow line that covers them from robots.txt.", site.robots ? site.pages.filter((p) => !mayRead(site.robots!, "Googlebot", new URL(p.url).pathname)).map((p) => ({ url: p.url, found: "Blocked for Googlebot" })) : [], () => "User-agent: Googlebot\nAllow: /");
-  rule("fix", "noindex", "No page asks to be left out of search", "Pages that ask not to be in search", "A noindex tag keeps a page out of results. That is right for sign-in or thank-you pages, and wrong for the rest.", "Remove the noindex tag from every page people should find.", on((p) => p.noindex, () => "noindex"));
-  rule("fix", "broken", "Every page it opened works", "Pages that don't open", "People and search engines reach a dead end.", "Bring the page back, or change the link to one that works.", site.broken);
-  rule("improve", "slow", "Pages answer quickly", "Pages that answer slowly", "People leave a page that keeps them waiting, and Google reads fewer pages of a slow site.", "Ask whoever hosts your site to turn on page caching, and check these pages first.", site.slow ?? []);
-  rule("fix", "https", "The site uses HTTPS", "The site isn't on HTTPS", "Browsers call it not secure, and Google prefers the secure address.", "Turn on HTTPS with your host, and send the old address to it.", site.https ? [] : [{ url: home, found: "http" }]);
-  rule("fix", "title", "Every page has a title", "Pages without a title", "The title is the blue line people press in results.", "Give each page a title that says what is on it.", on(open((p) => !p.title), () => "No title"));
-  rule("fix", "empty", "The text is in the page itself", "Almost no text without scripts", "The text appears only after a script runs. Some crawlers never run it, so they see an empty page.", "Send the text in the page's HTML, for example with server rendering.", on(open((p) => p.words < 50), (p) => `${p.words} words`));
-  rule("fix", "canonical", "Pages don't point search engines elsewhere", "Pages that point to another address", "The canonical link tells Google to show a different page instead of this one.", "Make each page's canonical link its own address, unless it is a copy.", on(open((p) => Boolean(p.canonical) && bare(p.canonical) !== bare(p.url)), (p) => `Points to ${p.canonical}`), (url) => `<link rel="canonical" href="${bare(url)}">`);
-  rule("fix", "description", "Every page has a description", "Pages without a description", "Google often shows it under the title. Without one it picks a sentence itself.", `Add a description of up to about ${DESCRIPTION} characters.`, on(open((p) => !p.description), () => "No description"));
-  rule("fix", "same-title", "Every title is different", "Pages with the same title", "People can't tell these pages apart in results.", "Name what is different about each one.", on(same((p) => p.title), (p) => p.title));
-  rule("improve", "h1", "Every page has a main heading", "Pages without a main heading", "The main heading (h1) tells readers and search engines what the page is about.", "Make the page's headline an h1.", on(open((p) => !p.h1.some(Boolean)), () => "No h1"));
-  rule("improve", "sitemap", "There is a sitemap", "No sitemap found", "A sitemap lists your pages, so new ones are found sooner.", "Add a sitemap.xml and name it in robots.txt.", site.sitemap === null ? [{ url: home, found: "Nothing at /sitemap.xml or in robots.txt" }] : [], (url) => `Sitemap: ${new URL("/sitemap.xml", url)}`);
-  rule("improve", "same-description", "Every description is different", "Pages with the same description", "It then says little about any of them.", "Write one for each page.", on(same((p) => p.description), (p) => p.description));
-  rule("improve", "long-title", "Titles are short enough to show in full", "Long titles", `Results usually cut a title after about ${TITLE} characters.`, "Put the words that matter first, and shorten the rest.", on(open((p) => p.title.length > TITLE), (p) => `${p.title.length} characters: ${p.title}`));
-  rule("improve", "share", "Links to your pages show a picture on social media", "No picture when shared", "A link to these pages looks bare on LinkedIn, X and Facebook.", "Add an og:image of 1200 by 630 pixels.", on(open((p) => !p.share), () => "No og:image"), (url) => `<meta property="og:image" content="${new URL("/share.png", url)}">`);
-  rule("improve", "phone", "Pages fit a phone", "Pages not set up for phones", "Google looks at the phone version of a page first.", "Add the viewport tag to the page's head.", on(open((p) => !p.phone), () => "No viewport tag"), () => `<meta name="viewport" content="width=device-width, initial-scale=1">`);
-  rule("improve", "alt", "Pictures are described", "Pictures without a description", "People who can't see them, and image search, don't know what they show.", "Add alt text. For a picture that is only decoration, leave it empty: alt=\"\".", on(open((p) => p.unlabelled > 0), (p) => `${p.unlabelled} of ${p.images} pictures`));
-  rule("improve", "structured", "The home page describes your business to search engines", "No structured data on the home page", "It helps Google connect your name, logo and profiles. Results work without it.", "Add Organization data with your name, address and logo.", site.pages[0] && !site.pages[0].noindex && !site.pages[0].structured ? [{ url: home, found: "No JSON-LD" }] : [], (url) => `<script type="application/ld+json">\n${JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "Your name", url: new URL("/", url).toString(), logo: new URL("/logo.png", url).toString() }, null, 2)}\n</script>`);
+  rule("fix", "blocked", "Your robots.txt keeps Google out", "Google can't read these pages, so it has little to show for them.", "Remove the Disallow line that covers them from robots.txt.", site.robots ? site.pages.filter((p) => !mayRead(site.robots!, "Googlebot", new URL(p.url).pathname)).map((p) => ({ url: p.url, found: "Blocked for Googlebot" })) : [], () => "User-agent: Googlebot\nAllow: /");
+  rule("fix", "noindex", "Pages that ask not to be in search", "A noindex tag keeps a page out of results. That is right for sign-in or thank-you pages, and wrong for the rest.", "Remove the noindex tag from every page people should find.", on((p) => p.noindex, () => "noindex"));
+  rule("fix", "broken", "Pages that don't open", "People and search engines reach a dead end.", "Bring the page back, or change the link to one that works.", site.broken);
+  rule("improve", "slow", "Pages that answer slowly", "People leave a page that keeps them waiting, and Google reads fewer pages of a slow site.", "Ask whoever hosts your site to turn on page caching, and check these pages first.", site.slow ?? []);
+  rule("fix", "https", "The site isn't on HTTPS", "Browsers call it not secure, and Google prefers the secure address.", "Turn on HTTPS with your host, and send the old address to it.", site.https ? [] : [{ url: home, found: "http" }]);
+  rule("fix", "title", "Pages without a title", "The title is the blue line people press in results.", "Give each page a title that says what is on it.", on(open((p) => !p.title), () => "No title"));
+  rule("fix", "empty", "Almost no text without scripts", "The text appears only after a script runs. Some crawlers never run it, so they see an empty page.", "Send the text in the page's HTML, for example with server rendering.", on(open((p) => p.words < 50), (p) => `${p.words} words`));
+  rule("fix", "canonical", "Pages that point to another address", "The canonical link tells Google to show a different page instead of this one.", "Make each page's canonical link its own address, unless it is a copy.", on(open((p) => Boolean(p.canonical) && bare(p.canonical) !== bare(p.url)), (p) => `Points to ${p.canonical}`), (url) => `<link rel="canonical" href="${bare(url)}">`);
+  rule("fix", "description", "Pages without a description", "Google often shows it under the title. Without one it picks a sentence itself.", `Add a description of up to about ${DESCRIPTION} characters.`, on(open((p) => !p.description), () => "No description"));
+  rule("fix", "same-title", "Pages with the same title", "People can't tell these pages apart in results.", "Name what is different about each one.", on(same((p) => p.title), (p) => p.title));
+  rule("improve", "h1", "Pages without a main heading", "The main heading (h1) tells readers and search engines what the page is about.", "Make the page's headline an h1.", on(open((p) => !p.h1.some(Boolean)), () => "No h1"));
+  rule("improve", "sitemap", "No sitemap found", "A sitemap lists your pages, so new ones are found sooner.", "Add a sitemap.xml and name it in robots.txt.", site.sitemap === null ? [{ url: home, found: "Nothing at /sitemap.xml or in robots.txt" }] : [], (url) => `Sitemap: ${new URL("/sitemap.xml", url)}`);
+  rule("improve", "same-description", "Pages with the same description", "It then says little about any of them.", "Write one for each page.", on(same((p) => p.description), (p) => p.description));
+  rule("improve", "long-title", "Long titles", `Results usually cut a title after about ${TITLE} characters.`, "Put the words that matter first, and shorten the rest.", on(open((p) => p.title.length > TITLE), (p) => `${p.title.length} characters: ${p.title}`));
+  rule("improve", "share", "No picture when shared", "A link to these pages looks bare on LinkedIn, X and Facebook.", "Add an og:image of 1200 by 630 pixels.", on(open((p) => !p.share), () => "No og:image"), (url) => `<meta property="og:image" content="${new URL("/share.png", url)}">`);
+  rule("improve", "phone", "Pages not set up for phones", "Google looks at the phone version of a page first.", "Add the viewport tag to the page's head.", on(open((p) => !p.phone), () => "No viewport tag"), () => `<meta name="viewport" content="width=device-width, initial-scale=1">`);
+  rule("improve", "alt", "Pictures without a description", "People who can't see them, and image search, don't know what they show.", "Add alt text. For a picture that is only decoration, leave it empty: alt=\"\".", on(open((p) => p.unlabelled > 0), (p) => `${p.unlabelled} of ${p.images} pictures`));
+  rule("improve", "structured", "No structured data on the home page", "It helps Google connect your name, logo and profiles. Results work without it.", "Add Organization data with your name, address and logo.", site.pages[0] && !site.pages[0].noindex && !site.pages[0].structured ? [{ url: home, found: "No JSON-LD" }] : [], (url) => `<script type="application/ld+json">\n${JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "Your name", url: new URL("/", url).toString(), logo: new URL("/logo.png", url).toString() }, null, 2)}\n</script>`);
   return { issues, passed };
 }
 
@@ -148,7 +149,9 @@ export async function watch(r: Rival): Promise<Rival> {
 
 export async function checkSite(link: string): Promise<SeoResult> {
   const start = siteOf(link);
+  const began = Date.now();
   const front = await safeFetch(start.toString(), { ...QUICK, timeoutMs: 20_000 });
+  const times = [Date.now() - began];
   const html = front.body.toString("utf8");
   if (!/html/i.test(front.type) && !/<html/i.test(html.slice(0, 2000))) throw new AppError("invalid", "That address isn't a web page. Add your site's home page.");
   const home = new URL(front.url);
@@ -163,7 +166,7 @@ export async function checkSite(link: string): Promise<SeoResult> {
   for (const u of every) { const k = bare(u); if (seen.has(k)) continue; seen.add(k); if (pages.length < MAX_PAGES - 1) pages.push(k); else more++; }
   const broken: Site["broken"] = [];
   const slow: { url: string; found: string }[] = [];
-  const read = await eachOf(pages, 8, async (u) => { const from = Date.now(); return safeFetch(u, QUICK).then((r) => { const ms = Date.now() - from; if (ms > SLOW) slow.push({ url: u, found: `Took ${(ms / 1000).toFixed(1)} seconds` }); return r; }).then((r) => (/html/i.test(r.type) && inside(r.url) ? look(r.body.toString("utf8"), r.url, String(r.headers["x-robots-tag"] ?? "")) : null), (e: Error) => {
+  const read = await eachOf(pages, 8, async (u) => { const from = Date.now(); return safeFetch(u, QUICK).then((r) => { const ms = Date.now() - from; times.push(ms); if (ms > SLOW) slow.push({ url: u, found: `Took ${(ms / 1000).toFixed(1)} seconds` }); return r; }).then((r) => (/html/i.test(r.type) && inside(r.url) ? look(r.body.toString("utf8"), r.url, String(r.headers["x-robots-tag"] ?? "")) : null), (e: Error) => {
     const status = e.message.match(/answered (4\d\d|5\d\d)/)?.[1];
     // Pages that only refuse us (401, 403, 429) are not broken for everyone.
     if (status && !["401", "403", "429"].includes(status)) broken.push({ url: u, found: `Answers ${status}` });
@@ -171,5 +174,5 @@ export async function checkSite(link: string): Promise<SeoResult> {
   }); });
   // Two links can lead to one page.
   const all = [own, ...read.filter((p): p is Seen => p !== null)].filter((p, i, list) => list.findIndex((x) => bare(x.url) === bare(p.url)) === i);
-  return { link: front.url, pages: all.map(({ url, title, description }) => ({ url, title, description })), more, sitemap: listed?.length ?? null, ...judge({ https: home.protocol === "https:", robots, sitemap: listed?.length ?? null, pages: all, broken, slow }) };
+  return { link: front.url, pages: all.map(({ url, title, description }) => ({ url, title, description })), more, ms: times.sort((a, b) => a - b)[Math.floor(times.length / 2)], sitemap: listed?.length ?? null, ...judge({ https: home.protocol === "https:", robots, sitemap: listed?.length ?? null, pages: all, broken, slow }) };
 }

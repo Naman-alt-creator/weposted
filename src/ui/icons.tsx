@@ -32,8 +32,10 @@ const PATHS = {
   box: "M3.5 5.5a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5zM6.5 7.5h4M6.5 10.5h7M6.5 13h7",
   plug: "M7.5 3v4M12.5 3v4M5.5 7h9v2.500a4.500 4.500 0 0 1-9 0zM10 14v3.500",
   key: "M12.500 11a4 4 0 1 0-3.700-2.500L3.500 13.800v2.700h2.700v-2h2v-2l1.300-1.300a4 4 0 0 0 3 .8zM13.200 6.800h.01",
+  home: "M3.500 9L10 3.500 16.500 9M5 8v8.500h10V8M8.300 16.500v-4.500h3.400v4.500",
   globe: "M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM3 10h14M10 3c2.200 2 3.200 4.400 3.200 7s-1 5-3.200 7c-2.200-2-3.200-4.400-3.200-7s1-5 3.200-7z",
   chart: "M3.500 16.500h13M6 13.500V10M10 13.500V5M14 13.500V8",
+  radar: "M10 3a7 7 0 1 0 7 7M10 6.500a3.500 3.500 0 1 0 3.500 3.500M10 10l5-5",
   code: "M7 6l-4 4 4 4M13 6l4 4-4 4",
   pen: "M12.800 4.200l3 3-8.600 8.600-3.700.7.700-3.700zM11 6l3 3",
   shield: "M10 3l6 2v4.500c0 3.500-2.500 6-6 7.500-3.500-1.500-6-4-6-7.500V5zM7.500 10l1.800 1.800 3.200-3.400",
@@ -50,6 +52,9 @@ export const Icon = ({ name, size = 18 }: { name: IconName; size?: number }) => 
 export const Mark = () => (
   <svg width="18" height="18" viewBox="10 10 80 80" fill="currentColor" aria-hidden><path d="M28.75 18.5 37 56l13-24 13 24 8.250-37.500A38 38 0 1 1 28.750 18.500Z" /></svg>
 );
+
+/** The SEO, GEO and Writer agents: tiles in a colour of their own, like the channels' agents. */
+export const AgentTile = ({ id, size }: { id: "seo" | "geo" | "writer"; size?: "s" | "l" }) => <span className={`glyph${size ? ` ${size}` : ""}`} aria-hidden><img src={`/agents/${id}.svg`} width="16" height="16" alt="" /></span>;
 
 /** Platforms with an icon in public/platforms. */
 export const PLATFORM_ICONS = new Set(["beehiiv", "bluesky", "devto", "discord", "dribbble", "facebook", "farcaster", "ghost", "github", "googlebusiness", "hashnode", "instagram", "kick", "lemmy", "linkedin", "linkedinpages", "listmonk", "mastodon", "medium", "mewe", "nostr", "pinterest", "producthunt", "reddit", "skool", "slack", "substack", "telegram", "threads", "tiktok", "tumblr", "twitch", "vk", "webhook", "whop", "wordpress", "x", "youtube"]);

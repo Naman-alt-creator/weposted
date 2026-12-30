@@ -6,10 +6,10 @@ import type { VersionContent } from "@/db/schema";
 import { formatOf, hasPlatform, platform } from "@/platforms";
 import { AppError } from "./errors";
 
-/** What the Reddit, GEO and Writer agents do that costs money each time. */
-export type Extra = "question" | "article" | "reply" | "search";
+/** What the Reddit, GEO and Writer agents do that costs money each time, and pictures. */
+export type Extra = "question" | "article" | "reply" | "search" | "picture";
 /** What each may cost on the light model at most, in cents, with the web searches it makes. Kept aside like the drafts, so what a plan promises always fits in its AI money. */
-export const EXTRA_CENTS: Record<Extra, number> = { question: 1.4, article: 1, reply: 2.6, search: 1.5 };
+export const EXTRA_CENTS: Record<Extra, number> = { question: 1.4, article: 1, reply: 2.6, search: 1.5, picture: 1.5 };
 export const EXTRAS = Object.keys(EXTRA_CENTS) as Extra[];
 
 /** Prices and costs are in US cents. `costs` is the most each part may cost us in a month; tests/billing.test.ts checks the margin. */
@@ -27,11 +27,11 @@ export type Plan = {
 };
 
 export const PLANS: Plan[] = [
-  { id: "starter", name: "Starter", price: 3900, brands: 1, channels: 5, drafts: 60, tracked: 5, extras: { question: 25, article: 4, reply: 10, search: 5 }, paidPosts: 40, paidLinks: 5, ownAppOnly: false, learning: false, team: false, costs: { ai: 250, hosting: 50 } },
-  { id: "pro", name: "Pro", price: 7900, brands: 3, channels: 15, drafts: 200, tracked: 10, extras: { question: 50, article: 12, reply: 20, search: 15 }, paidPosts: 100, paidLinks: 10, ownAppOnly: false, learning: true, team: false, costs: { ai: 500, hosting: 100 } },
-  { id: "agency", name: "Agency", price: 14900, brands: 10, channels: Infinity, drafts: 600, tracked: 25, extras: { question: 125, article: 40, reply: 80, search: 50 }, paidPosts: 0, paidLinks: 0, ownAppOnly: true, learning: true, team: true, costs: { ai: 1700, hosting: 300 } },
+  { id: "starter", name: "Starter", price: 4900, brands: 1, channels: 5, drafts: 60, tracked: 5, extras: { question: 25, article: 4, reply: 10, search: 5, picture: 20 }, paidPosts: 30, paidLinks: 2, ownAppOnly: false, learning: false, team: false, costs: { ai: 230, hosting: 50 } },
+  { id: "pro", name: "Pro", price: 9900, brands: 3, channels: 15, drafts: 200, tracked: 10, extras: { question: 50, article: 12, reply: 20, search: 15, picture: 40 }, paidPosts: 60, paidLinks: 2, ownAppOnly: false, learning: true, team: false, costs: { ai: 545, hosting: 100 } },
+  { id: "agency", name: "Agency", price: 19900, brands: 10, channels: Infinity, drafts: 500, tracked: 25, extras: { question: 125, article: 40, reply: 80, search: 50, picture: 80 }, paidPosts: 0, paidLinks: 0, ownAppOnly: true, learning: true, team: true, costs: { ai: 1450, hosting: 300 } },
 ];
-const NO_LIMITS: Plan = { id: "none", name: "No limits", price: 0, brands: Infinity, channels: Infinity, drafts: Infinity, tracked: 25, extras: { question: Infinity, article: Infinity, reply: Infinity, search: Infinity }, paidPosts: Infinity, paidLinks: Infinity, ownAppOnly: false, learning: true, team: true, costs: { ai: Infinity, hosting: 0 } };
+const NO_LIMITS: Plan = { id: "none", name: "No limits", price: 0, brands: Infinity, channels: Infinity, drafts: Infinity, tracked: 25, extras: { question: Infinity, article: Infinity, reply: Infinity, search: Infinity, picture: Infinity }, paidPosts: Infinity, paidLinks: Infinity, ownAppOnly: false, learning: true, team: true, costs: { ai: Infinity, hosting: 0 } };
 
 /** One draft covers a post and its versions for this many channels. More channels count as another draft. */
 export const CHANNELS_PER_DRAFT = 10;
@@ -139,7 +139,7 @@ const total = async (db: DB, userId: string, kind: (typeof u.$inferSelect)["kind
   (await db.select({ n: sql<number>`coalesce(sum(${u.amount}), 0)::int` }).from(u).where(and(eq(u.userId, userId), eq(u.kind, kind), gte(u.createdAt, m.from), lt(u.createdAt, m.to))))[0].n;
 
 const KEEP = async () => {};
-const SAY: Record<Extra, string> = { question: "question", article: "article", reply: "Reddit reply", search: "Reddit search" };
+const SAY: Record<Extra, string> = { question: "question", article: "article", reply: "Reddit reply", search: "Reddit search", picture: "picture" };
 const many = (n: number, x: Extra) => `${n} ${x === "reply" ? (n === 1 ? "Reddit reply" : "Reddit replies") : x === "search" ? (n === 1 ? "Reddit search" : "Reddit searches") : count(n, SAY[x]).slice(String(n).length + 1)}`;
 /** Count something from a plan's own amount of it. Returns how to give it back when nothing came of it. */
 export async function takeExtra(workspaceId: string, kind: Extra, amount = 1): Promise<() => Promise<unknown>> {
@@ -155,8 +155,8 @@ export async function takeExtra(workspaceId: string, kind: Extra, amount = 1): P
     return () => db.delete(u).where(eq(u.id, row.id));
   });
 }
-/** Count work that is worth a set number of AI drafts and never becomes a post, such as a picture. */
-export async function takeDrafts(workspaceId: string, ref: string, amount: number): Promise<() => Promise<unknown>> {
+/** Count work that is worth a set number of AI drafts and never becomes a post, such as new page titles. */
+export async function takeDrafts(workspaceId: string, what: string, amount: number): Promise<() => Promise<unknown>> {
   const { plan, ownerId, startsAt } = await planFor(workspaceId);
   if (plan.drafts === Infinity) return KEEP;
   const db = await getDb();
@@ -165,7 +165,7 @@ export async function takeDrafts(workspaceId: string, ref: string, amount: numbe
     await lockOwner(tx, ownerId);
     const left = plan.drafts - (await total(tx, ownerId, "draft", monthAt(startsAt)));
     if (amount > left) throw refuse(`This needs ${count(amount, "AI draft")}, and ${plan.name} has ${left > 0 ? left : "none"} left this month. They start again on ${until({ ownerId, plan, startsAt })}. ${UP}`);
-    const [row] = await tx.insert(u).values({ userId: ownerId, workspaceId, kind: "draft", ref, amount }).returning();
+    const [row] = await tx.insert(u).values({ userId: ownerId, workspaceId, kind: "draft", ref: `${what}:${crypto.randomUUID()}`, amount }).returning(); // each ref counts once, and one without a ref would be taken over by the next post
     return () => db.delete(u).where(eq(u.id, row.id));
   });
 }
@@ -304,6 +304,6 @@ export async function usageOf(userId: string) {
   const month = monthAt(a.startsAt);
   const brands = (await ownedBrands(userId)).map((b) => b.id);
   const n = (kind: (typeof u.$inferSelect)["kind"]) => total(db, userId, kind, month);
-  const [channels, drafts, paidPosts, paidLinks, questions, articles, replies] = await Promise.all([channelsOf(brands), n("draft"), n("paid_post"), n("paid_link"), n("question"), n("article"), n("reply")]);
-  return { access: a, month, used: { brands: brands.length, channels: channels.length, drafts, paidPosts, paidLinks, questions, articles, replies } };
+  const [channels, drafts, paidPosts, paidLinks, questions, articles, replies, pictures] = await Promise.all([channelsOf(brands), n("draft"), n("paid_post"), n("paid_link"), n("question"), n("article"), n("reply"), n("picture")]);
+  return { access: a, month, used: { brands: brands.length, channels: channels.length, drafts, paidPosts, paidLinks, questions, articles, replies, pictures } };
 }

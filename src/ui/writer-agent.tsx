@@ -8,16 +8,17 @@ import type { ArticleTopic } from "@/db/schema";
 import { api, messageOf } from "./api";
 import { Blocks, parse } from "./blog/markdown";
 import { SAVE_TEXT, useAutosave } from "./editor/autosave";
+import { MakePicture } from "./editor/picture";
 import { ConfirmButton, CopyButton, useAction, useToast } from "./feedback";
 import { date, plural } from "./format";
 import { EveryPick } from "./every";
 import { Head } from "./head";
-import { Glyph, Icon } from "./icons";
+import { AgentTile, Glyph, Icon } from "./icons";
 import { Result } from "./search-agents";
 import type { ArticleFull, ArticleRow, Every, Media } from "./types";
 
 const TONES = [["", "Your own voice"], ["authoritative", "Authoritative"], ["conversational", "Conversational"], ["direct", "Direct"]] as const;
-const Mark = () => <span className="tile-mark"><Icon name="pen" size={16} /></span>;
+const Mark = () => <AgentTile id="writer" />;
 
 export function WriterPage({ articles, topics: first, start, old: page, every, timezone, on }: { articles: ArticleRow[]; topics: ArticleTopic[]; start: string; /** A page of theirs to start from. */ old: string | null; every: Every; timezone: string; /** An AI is set up on this server. */ on: boolean }) {
   const [phrase, setPhrase] = useState(start);
@@ -132,12 +133,12 @@ function Parts({ id, body, before, onBody }: { id: string; body: string; before:
 }
 
 function Picture({ id, picture, title, onPicture }: { id: string; picture: Media | null; title: string; onPicture: (m: Media) => void }) {
-  const [about, setAbout] = useState("");
-  const { busy, run } = useAction();
+  const [making, setMaking] = useState(false);
   return (
     <section className="section"><h2>Picture</h2>
-      <div className="field"><label htmlFor="a-pic">What it should show</label><input id="a-pic" maxLength={500} placeholder={title} value={about} onChange={(e) => setAbout(e.target.value)} /></div>
-      <div className="actions"><button type="button" className="btn small" disabled={!!busy} onClick={() => run("draw", async () => onPicture(await api<Media>("POST", `/articles/${id}/picture`, { about })))}>{busy ? "Drawing…" : picture ? "Draw another (1 AI draft)" : "Draw it (1 AI draft)"}</button>{picture && <a className="btn ghost small" href={picture.url} download>Download</a>}</div>
+      <div className="actions"><button type="button" className="btn small" onClick={() => setMaking(true)}>{picture ? "Make another" : "Make a picture"}</button>{picture && <a className="btn ghost small" href={picture.url} download>Download</a>}</div>
+      {making && <MakePicture text={title} shape="wide" fixed use="Done" onClose={() => setMaking(false)} onUse={() => setMaking(false)}
+        make={async (i) => { const m = await api<Media>("POST", `/articles/${id}/picture`, { about: i.about, change: i.change, look: i.look }); onPicture(m); return m; }} />}
     </section>
   );
 }

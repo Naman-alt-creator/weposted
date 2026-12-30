@@ -8,6 +8,7 @@ import type { AutoAgent, GeoResult, Rival, SeoResult } from "@/db/schema";
 import { hostOf } from "./links";
 import { everyOf, ran } from "./auto";
 import { canDraw, draw, type PictureShape } from "@/ai/ask";
+import { pictureOf, sceneFor, type Look } from "@/ai/picture";
 import { edit } from "@/ai/writer";
 import { sections, slugOf } from "./article";
 import { AppError } from "./errors";
@@ -15,6 +16,7 @@ import { saveMedia } from "./media";
 import { accessOf, takeDrafts, takeExtra } from "./plans";
 import { htmlToText, safeFetch } from "./safe-fetch";
 import { checkSite, DESCRIPTION, look, readable, siteOf, TITLE, watch } from "./seo";
+import { areasOf, cleanOf, scoreOf } from "./site-score";
 import { findNew } from "./reddit";
 import { research } from "./source";
 import { getBrand } from "./versions";
@@ -47,7 +49,7 @@ export async function seoOf(workspaceId: string) {
   const [last, ...before] = rows;
   // Only the same site can be compared.
   const old = last && before.find((r) => new URL(r.result.link).host === new URL(last.result.link).host);
-  return { link, every: everyOf(auto, "seo"), rivals: rivals.map(({ known, ...r }) => ({ ...r, pages: known.length })), check: last ? { ...last.result, ...seoCount(last.result), checkedAt: last.createdAt, before: old ? { ...seoCount(old.result), checkedAt: old.createdAt } : null } : null };
+  return { link, every: everyOf(auto, "seo"), rivals: rivals.map(({ known, ...r }) => ({ ...r, pages: known.length })), check: last ? { ...last.result, ...seoCount(last.result), score: scoreOf(last.result), clean: cleanOf(last.result), areas: areasOf(last.result), checkedAt: last.createdAt, before: old ? { ...seoCount(old.result), score: scoreOf(old.result), checkedAt: old.createdAt } : null } : null };
 }
 export async function runSeo(workspaceId: string, link?: string) {
   const at = link?.trim() || (await setupOf(workspaceId)).link;
@@ -293,13 +295,19 @@ export async function changePart(workspaceId: string, row: typeof articles.$infe
   return saved;
 }
 
-/** Draw a picture. It goes to the brand's files, and counts as one AI draft. */
-export async function drawFor(workspaceId: string, i: { about: string; shape: PictureShape }) {
+/**
+ * Make a picture from what the person describes, or from the text it goes with. `change` makes it again with one thing different.
+ * It goes to the brand's files with its description, and counts as one picture, however it came about.
+ */
+export async function drawFor(workspaceId: string, i: { about: string; text?: string; change?: string; look?: Look; shape: PictureShape }) {
+  const text = i.text?.trim().slice(0, 6000) ?? "", change = i.change?.trim() ?? "";
+  if (!i.about && text.length < 3) throw new AppError("invalid", "Say what the picture should show, or write the post first.");
   if (!canDraw()) throw new AppError("unavailable", "Making pictures needs an OpenAI key on the server.");
   const { brand } = await setupOf(workspaceId);
-  const giveBack = await takeDrafts(workspaceId, "picture", 1);
+  const giveBack = await takeExtra(workspaceId, "picture");
   try {
-    const data = await draw(workspaceId, `An illustration for a post or article. What it shows: ${i.about}\n${brand.about ? `Who it is for: ${(brand.audience || brand.about).slice(0, 300)}\n` : ""}One clear subject, calm background, room around it. No words, letters, numbers, logos, watermarks, charts or screens with text. No real or recognisable people.`, i.shape);
-    return await saveMedia(workspaceId, data, `${slugOf(i.about).slice(0, 60) || "picture"}.jpg`, i.about.slice(0, 1000));
+    const scene = i.about && !change ? i.about : await sceneFor(workspaceId, { text, about: i.about, change });
+    const data = await draw(workspaceId, pictureOf(scene, i.look ?? "illustration", brand.audience || brand.about), i.shape);
+    return await saveMedia(workspaceId, data, `${slugOf(scene).slice(0, 60) || "picture"}.jpg`, scene.slice(0, 1000));
   } catch (e) { await giveBack(); throw e; }
 }

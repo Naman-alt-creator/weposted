@@ -8,7 +8,7 @@ import { api } from "./api";
 import { CopyButton, Dialog, useAction } from "./feedback";
 import { date, plural } from "./format";
 import { Head } from "./head";
-import { Icon } from "./icons";
+import { AgentTile, Icon } from "./icons";
 import { EveryPick } from "./every";
 import { FromAi, GoogleReturn, SearchNumbers } from "./google";
 import type { Geo, Google, GoogleResult, RivalRow, Seo, SeoCheck } from "./types";
@@ -26,7 +26,7 @@ export function SeoPage({ seo, google, back, timezone }: { seo: Seo; google: Goo
   const check = (at: string) => run("check", async () => { await api("POST", "/seo/check", { link: at }); setChanging(false); router.refresh(); });
   return (
     <>
-      <Head title={<span className="actions"><span className="tile-mark"><Icon name="globe" size={16} /></span>SEO agent</span>} meta={c ? `${short(c.link)}, checked ${date(c.checkedAt, timezone)}` : undefined}>
+      <Head title={<span className="actions"><AgentTile id="seo" />SEO agent</span>} meta={c ? `${short(c.link)}, checked ${date(c.checkedAt, timezone)}` : undefined}>
         {c && !changing && <><button type="button" className="btn ghost" disabled={!!busy} onClick={() => setChanging(true)}>Change site</button><button type="button" className="btn primary" disabled={!!busy} onClick={() => check(c.link)}>{busy === "check" ? "Reading your site…" : "Check again"}</button></>}
       </Head>
       <div className="page mid">
@@ -67,7 +67,7 @@ function Found({ check: c, quiet, busy, rewrite }: { check: SeoCheck; /** Pages 
 }
 
 const SHOWN = 3;
-function Problem({ issue: i }: { issue: SeoIssue }) {
+export function Problem({ issue: i }: { issue: SeoIssue }) {
   const [all, setAll] = useState(false);
   return (
     <article className="card">
@@ -119,7 +119,7 @@ export function GeoPage({ geo, google, timezone }: { geo: Geo; google: Google; t
   const check = () => run("check", async () => { await api("POST", "/geo/check", { ...about, questions: asked }); router.refresh(); });
   return (
     <>
-      <Head title={<span className="actions"><span className="tile-mark"><Icon name="chat" size={16} /></span>GEO agent</span>} meta={c ? `Checked ${date(c.checkedAt, timezone)}` : "Whether AI assistants name you"} />
+      <Head title={<span className="actions"><AgentTile id="geo" />GEO agent</span>} meta={c ? `Checked ${date(c.checkedAt, timezone)}` : "Whether AI assistants name you"} />
       <div className="page mid">
         <form className="section ask-ai" onSubmit={(e) => { e.preventDefault(); check(); }}>
           <div className="pair">

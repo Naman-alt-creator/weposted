@@ -82,7 +82,7 @@ describe("the landing page tells the truth", () => {
     const { written } = await import("../scripts/demo/composers");
     // Changed a composer, its look or the launch post? Run: npx tsx scripts/demo/composers.ts
     expect(written(landing.replace(/\r\n/g, "\n")) === landing.replace(/\r\n/g, "\n")).toBe(true);
-    expect(landing.match(/<figure class="cx/g)).toHaveLength(5);
+    expect(landing.match(/<figure class="cx/g)).toHaveLength(4);
   });
   it("sends Vercel the bare address only, and counts visits only on public pages", async () => {
     for (const s of ["si", "va"]) expect(landing).toContain(`${s}("beforeSend", (e) => ({ ...e, url: e.url.split(/[?#]/)[0] }));`);

@@ -23,7 +23,7 @@ export default async function Page({ params }: Props) {
   return <OurAgentPage a={a} />;
 }
 
-const Tile = ({ a, size }: { a: OurAgent; size: number }) => (a.channel ? <img src={`/platforms/${a.channel}.svg`} width={size} height={size} alt="" /> : <span className={`${s.logo} ${s.ours}`} style={{ width: size, height: size }}><Icon name={a.icon!} /></span>);
+const Tile = ({ a, size }: { a: OurAgent; size: number }) => <img src={a.channel ? `/platforms/${a.channel}.svg` : `/agents/${a.id}.svg`} width={size} height={size} alt="" />;
 
 export function OurAgentPage({ a }: { a: OurAgent }) {
   const [label, of] = a.plan;

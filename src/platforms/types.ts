@@ -107,6 +107,8 @@ export type Published = { externalId: string; url?: string };
 export type Platform = {
   id: string;
   name: string;
+  /** The shape a picture made for this platform should have. Default: square, which fits everywhere. */
+  pictures?: "square" | "wide" | "tall";
   /** Default: social. */
   group?: Group;
   maxText: number; // per post, measured with `measure`

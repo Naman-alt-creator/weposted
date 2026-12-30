@@ -3,6 +3,7 @@ import type { getAgent, listAgents } from "@/core/agents";
 import type { samplePost } from "@/core/sample";
 import type { getChat, listChats } from "@/core/chat";
 import type { Todo as TodoItem } from "@/core/home";
+import type { areasOf } from "@/core/site-score";
 import type { bestTimes, overview, topPosts } from "@/core/analytics";
 import type { publicAccount } from "@/core/accounts";
 import type { showBilling } from "@/core/billing";
@@ -46,7 +47,7 @@ export type Slot = { weekday: number; time: string; platform: string | null };
 export type Post = { id: string; title: string; body: string; mediaIds: string[]; media: Media[]; pillar: string; firstComment: string; updatedAt: string; versions: Version[] };
 export type PostSummary = { id: string; title: string; body: string; pillar: string; mediaIds: string[]; updatedAt: string; versions: { id: string; platform: string; status: Version["status"]; scheduledAt: string | null }[] };
 export type SettingSchema = { properties?: Record<string, { type?: string; enum?: string[]; title?: string; description?: string; default?: unknown }>; required?: string[] };
-export type PlatformInfo = {
+export type PlatformInfo = { pictures: "square" | "wide" | "tall";
   id: string; name: string; group: "social" | "blog" | "community" | "other"; main: boolean; connected: boolean; publishing: "api" | "assisted"; maxText: number; formats: (Format & { needsTitle: boolean })[]; metrics: string[]; tracksFollowers: boolean; firstComment: boolean;
   settings: SettingSchema | null; settingsWithChoices: string[]; connect: { type: "sign_in" | "fields"; fields: Field[]; available: boolean; ownApp: { needed: boolean; callback: string; help: string; url: string } | null };
 };
@@ -71,7 +72,7 @@ export type ApiKey = { id: string; name: string; prefix: string; scopes: string[
 // ---------- SEO, GEO and Writer agents ----------
 type Count = { fix: number; improve: number };
 type Every = "day" | "often" | "week" | "off";
-export type SeoCheck = SeoResult & Count & { checkedAt: string; before: (Count & { checkedAt: string }) | null };
+export type SeoCheck = SeoResult & Count & { /** Out of 100. */ score: number; /** Pages without a problem. */ clean: number; areas: ReturnType<typeof areasOf>; checkedAt: string; before: (Count & { score: number; checkedAt: string }) | null };
 export type RivalRow = { link: string; pages: number; fresh: { url: string; seen: string }[]; checkedAt: string | null; problem?: string };
 export type Seo = { link: string; every: Every; rivals: RivalRow[]; check: SeoCheck | null };
 export type Google = Out<typeof googleOf>;

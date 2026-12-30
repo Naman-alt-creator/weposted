@@ -62,12 +62,12 @@ describe("margins", () => {
   // Dodo's dearest usual case: a card from outside the US on a subscription.
   const fee = (price: number) => price * (0.04 + 0.015 + 0.005) + 40;
   const x = platform("x").charges!;
-  it.each(PLANS.map((p) => [p.name, p] as const))("%s keeps at least 80% when every limit is used up", (_, p) => {
+  it.each(PLANS.map((p) => [p.name, p] as const))("%s keeps at least 85% when every limit is used up", (_, p) => {
     const posts = (p.paidPosts - p.paidLinks) * x.post + p.paidLinks * x.link;
     // Each post's numbers are read twice, and followers once a week for each connected account of that network.
     const reads = p.paidPosts * 2 * x.read + (p.paidPosts ? 5 * p.brands * x.followers : 0);
     const cost = fee(p.price) + p.costs.ai + p.costs.hosting + posts + reads;
-    expect((p.price - cost) / p.price).toBeGreaterThanOrEqual(0.8);
+    expect((p.price - cost) / p.price).toBeGreaterThanOrEqual(0.85);
   });
   it("prices the models we use", () => {
     expect(aiCents("gpt-6.1-terra", 1_000_000, 0)).toBe(100);
@@ -232,7 +232,7 @@ describe("limits", () => {
     const c = await customer("Yan", "starter");
     const spend = async (cents: number) => (await getDb()).insert(schema.aiCalls).values({ workspaceId: c.workspaceId, task: "adapt:x", model: "gpt-6.1-terra", inputTokens: cents * 10_000, outputTokens: 0 });
     expect(await aiModel(c.workspaceId, "adapt:linkedin")).toBe("best");
-    await spend(80);
+    await spend(30);
     expect(await aiModel(c.workspaceId, "adapt:linkedin")).toBe("light");
     expect(await aiModel(c.workspaceId, "generate")).toBe("best");
     await spend(60);
@@ -256,16 +256,16 @@ describe("limits", () => {
       return ok(await c.web("POST", `/posts/${post.id}/adapt`, { platforms: ["x"] })).versions[0] as { id: string; postId: string };
     };
     const schedule = (v: { id: string; postId: string }) => c.web("POST", `/posts/${v.postId}/schedule`, { versionIds: [v.id], mode: "queue" });
-    await db.insert(schema.usage).values({ userId: c.userId, workspaceId: c.workspaceId, kind: "paid_post", ref: "earlier", amount: 38 });
+    await db.insert(schema.usage).values({ userId: c.userId, workspaceId: c.workspaceId, kind: "paid_post", ref: "earlier", amount: 28 });
     const [a, b, d] = [await make("First thing we shipped."), await make("Second thing we shipped."), await make("Third thing we shipped.")];
     ok(await schedule(a));
     ok(await schedule(b));
-    expect(await schedule(d)).toMatchObject({ status: 400, data: { error: { message: expect.stringContaining("40 X posts a month") } } });
+    expect(await schedule(d)).toMatchObject({ status: 400, data: { error: { message: expect.stringContaining("30 X posts a month") } } });
     // Going out counts it once, also when it is tried again.
     const [row] = await db.select().from(schema.versions).where(eq(schema.versions.id, a.id));
     await assertCanPublish(row, new Date(), true);
     await assertCanPublish(row, new Date(), true);
-    expect((await billing(c.web)).used.paidPosts).toBe(39);
+    expect((await billing(c.web)).used.paidPosts).toBe(29);
     // Their own app on X has no limit here.
     await db.update(schema.accounts).set({ app: "own" }).where(eq(schema.accounts.workspaceId, c.workspaceId));
     ok(await schedule(d));
@@ -308,17 +308,23 @@ describe("articles, replies, questions and pictures", () => {
     await takeExtra(p.workspaceId, "reply", 10);
     await expect(takeExtra(p.workspaceId, "reply")).rejects.toThrow(/includes 10 Reddit replies a month, and you've used them all/);
     expect(await used()).toEqual([0, 0, 10, 22]); // no draft was touched
-    await takeDrafts(p.workspaceId, "picture", 59);
-    await expect(takeDrafts(p.workspaceId, "picture", 2)).rejects.toThrow(/needs 2 AI drafts, and Starter has 1 left/);
+    await takeExtra(p.workspaceId, "picture", 19);
+    await takeExtra(p.workspaceId, "picture");
+    await expect(takeExtra(p.workspaceId, "picture")).rejects.toThrow(/includes 20 pictures a month, and you've used them all/);
+    expect((await billing(p.web)).used).toMatchObject({ drafts: 0, pictures: 20 });
+    // The same kind of work more than once in a month: each time counts.
+    await takeDrafts(p.workspaceId, "seo", 30);
+    await takeDrafts(p.workspaceId, "seo", 29);
+    await expect(takeDrafts(p.workspaceId, "seo", 2)).rejects.toThrow(/needs 2 AI drafts, and Starter has 1 left/);
   });
   it("fit in the plan's AI money together, every one of them used", () => {
     // What each does at most on the light model: its searches, what they bring back, and the writing.
     const luna = (input: number, output: number) => aiCents("gpt-6-luna", input, output);
-    const cost = { question: SEARCH_CENTS + luna(22_000, 2_500), article: luna(45_000, 9_000), reply: 2 * SEARCH_CENTS + luna(35_000, 4_500), search: SEARCH_CENTS + luna(25_000, 4_000) };
+    // A medium picture is up to 439 tokens and its request up to 300. Working out what to show is extra.
+    const PICTURE = aiCents("gpt-image-2.5-flare", 300, 439) + luna(2_200, 150);
+    const cost = { question: SEARCH_CENTS + luna(22_000, 2_500), article: luna(45_000, 9_000), reply: 2 * SEARCH_CENTS + luna(35_000, 4_500), search: SEARCH_CENTS + luna(25_000, 4_000), picture: PICTURE };
     for (const x of EXTRAS) expect(cost[x], x).toBeLessThanOrEqual(EXTRA_CENTS[x]);
     for (const p of PLANS) expect(p.drafts * LIGHT_DRAFT + EXTRAS.reduce((n, x) => n + p.extras[x] * EXTRA_CENTS[x], 0), p.name).toBeLessThan(p.costs.ai * 0.95);
-    // One picture is one draft.
-    expect(aiCents("gpt-image-2.5-flare", 300, 440)).toBeLessThanOrEqual(LIGHT_DRAFT);
   });
   it("cover every week's questions", () => { for (const p of PLANS) expect(p.extras.question, p.name).toBeGreaterThanOrEqual(p.tracked * 5); });
 });

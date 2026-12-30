@@ -12,7 +12,7 @@ Add your website and it drafts a strategy. Once you approve that, it plans your 
 
 **Who it's for:** founders and small teams without a marketing team. SaaS founders, people building alone, small businesses, one- or two-person marketing teams, and agencies with several clients.
 
-> **Status: early.** The app, API, command line and MCP server all work with test accounts. It focuses on 10 channels. Most have only been tested against pretend servers so far, and all but Reddit need your own developer app with that network.
+> **Status: early.** The app, API, command line and MCP server all work with test accounts. It focuses on 6 channels. Most have only been tested against pretend servers so far, and all but Reddit need your own developer app with that network.
 
 ## What works
 
@@ -23,7 +23,7 @@ Add your website and it drafts a strategy. Once you approve that, it plans your 
 | **Reddit agent** | Finds threads where you could help with web search, reads the community's rules, and drafts a reply that says who you are. You post it from your own account |
 | **SEO agent** | Reads up to 50 pages of your website every day, puts the two most important fixes first with lines to paste, and writes titles and descriptions if you ask. Shows the pages up to three competitors add. [Connect Google Search Console and Analytics](docs/GOOGLE.md) to see your clicks, positions and visits. It changes nothing on your site |
 | **GEO agent** | Asks an AI with live web search up to 25 questions your buyers might ask, every week, without saying who wants to know. Shows whether you were named, who was, how it described you and which pages it read. Makes an llms.txt. Checks which AI crawlers your robots.txt lets in |
-| **Writer agent** | Writes an article for your site that answers one search, from your own pages and notes. Claims that aren't in them are flagged. Updates old pages, rewrites one part, draws a picture and publishes to WordPress, Ghost, Dev.to or Hashnode after you've read it, and your channels' agents can write posts about it |
+| **Writer agent** | Writes an article for your site that answers one search, from your own pages and notes. Claims that aren't in them are flagged. Updates old pages, rewrites one part, makes a picture and publishes to WordPress, Ghost, Dev.to or Hashnode after you've read it, and your channels' agents can write posts about it |
 | **Chat** | Ask about your plan or results, or ask one agent for a post. It suggests drafts and rules. You decide which to keep, and nothing goes out from the chat |
 | **AI writing** | Generate, rewrite, improve, shorten, expand, hooks, captions, hashtags, in your brand voice |
 | **Ideas from your work** | Paste release notes, or link a changelog or public GitHub repository, and get up to 5 post ideas. Each shows the lines it came from; ideas whose lines aren't in the source are dropped |
@@ -44,7 +44,7 @@ Add your website and it drafts a strategy. Once you approve that, it plans your 
 |---|---|---|
 | LinkedIn | Posts, images, video, document carousels | Needs a separate LinkedIn approval |
 | X | Posts, threads, images, GIFs, video | Yes. X charges for posting and reading |
-| Instagram, YouTube Shorts, TikTok, Facebook Pages, Threads, Google Business Profile, Pinterest | Yes, once the network has approved your app. Tested only against pretend servers so far | Whatever the network shares |
+| Instagram, TikTok, Facebook Pages | Yes, once the network has approved your app. Tested only against pretend servers so far | Whatever the network shares |
 | Reddit | WePosted writes it, you paste it | No |
 
 Articles can go to WordPress, Ghost, Dev.to or Hashnode. All the networks except Reddit need an app of your own with that network. [Channels](docs/CHANNELS.md) says what each one asks for and what it has been tried with.

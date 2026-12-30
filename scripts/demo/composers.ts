@@ -16,7 +16,6 @@ const FIRST = "x"; // the one that is open when the page loads
 const WHY: Record<string, string> = {
   linkedin: "Opens with why it matters to the reader, lists the limits, and ends on a question.",
   x: `Split into three posts, because the original is ${POST.body.length} characters and X allows 280. The link sits alone at the end.`,
-  threads: "Starts with one thing we learned instead of the announcement.",
   facebook: "Says the news first, because Facebook folds long posts behind “See more”.",
   reddit: "Says it’s our own project, names what’s missing, and asks a question people there can answer.",
 };

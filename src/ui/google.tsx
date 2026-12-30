@@ -65,7 +65,7 @@ function Tools({ google: g, choose }: { google: Google; choose: () => void }) {
 export function GoogleReturn({ result, google: g }: { result: GoogleResult; google: Google }) {
   const [choosing, setChoosing] = useState(result.google === "choose" && g.connected);
   const router = useRouter();
-  useEffect(() => { if (result.google) window.history.replaceState(null, "", window.location.pathname); }, [result.google]);
+  useEffect(() => { if (!result.google) return; const u = new URL(window.location.href); u.searchParams.delete("google"); u.searchParams.delete("message"); window.history.replaceState(null, "", u); }, [result.google]);
   if (!result.google) return null;
   const failed = result.google === "failed";
   return (
@@ -110,6 +110,23 @@ export function SearchNumbers({ google: g, timezone }: { google: Google; timezon
       {choosing && <Choose google={g} onClose={() => setChoosing(false)} />}
     </section>
   );
+}
+
+/** The search numbers in short, next to the visits. The SEO page has the rest. */
+export function SearchTotals({ google: g }: { google: Google }) {
+  const s = g.numbers?.search;
+  if (!g.site) return <Offer google={{ ...g, expired: false }} from="seo" title="See what people search before they find you" text="Connect Google Search Console. WePosted can only read it." />;
+  return s ? (
+    <section className="section">
+      <div className="between"><div><h2>In Google search</h2><p className="meta">{siteName(g.site)}, {dayText(s.from)} to {dayText(s.to)}</p></div><Link className="link" href="/agents/seo">See the searches</Link></div>
+      <div className="kpis">
+        <Kpi name="Clicks" value={compact(s.clicks)}><Change now={s.clicks} before={s.before?.clicks} /></Kpi>
+        <Kpi name="Times shown" value={compact(s.impressions)}><Change now={s.impressions} before={s.before?.impressions} /></Kpi>
+        <Kpi name="Average position" value={s.position === null ? "–" : String(s.position)}><span className="meta">1 is the first result</span></Kpi>
+        <Kpi name="Opened" value={percent(s.ctr)}><span className="meta">Of the times it was shown</span></Kpi>
+      </div>
+    </section>
+  ) : null;
 }
 
 const SITES: Record<string, string> = { linkedin: "LinkedIn", x: "X", instagram: "Instagram", youtube: "YouTube", tiktok: "TikTok", threads: "Threads", facebook: "Facebook", reddit: "Reddit", pinterest: "Pinterest" };

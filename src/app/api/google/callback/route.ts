@@ -6,11 +6,11 @@ import { baseUrl } from "@/core/media";
 /** Where Google sends people back after they let WePosted read their Search Console and Analytics. */
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
-  const back = (to: string, result: Record<string, string>) => Response.redirect(`${baseUrl()}${to}?${new URLSearchParams(result)}`, 303);
+  const back = (to: string, result: Record<string, string>) => Response.redirect(`${baseUrl()}${to}${new URLSearchParams(result)}`, 303);
   const userId = await currentUserId();
   if (!userId) return Response.redirect(`${baseUrl()}/signin`, 303);
   const [code, state] = [q.get("code"), q.get("state")];
-  const page = state && (await startedFrom(userId, state)) === "analytics" ? "/analytics" : "/agents/seo";
+  const page = state && (await startedFrom(userId, state)) === "analytics" ? "/analytics?tab=traffic&" : "/agents/seo?";
   if (!code || !state) return back(page, { google: "cancelled" });
   try {
     const { choose } = await finishGoogle(userId, state, code);

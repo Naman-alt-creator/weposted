@@ -3,7 +3,7 @@ import type { Plan } from "./plans";
 
 type Pair = [string, string];
 export type OurAgent = {
-  id: string; name: string; /** What it is for, in a few words. */ line: string; /** A channel's icon, or one of ours. */ channel?: string; icon?: "globe" | "chat" | "pen";
+  id: string; name: string; /** What it is for, in a few words. */ line: string; /** The channel whose icon it has. The others have their own, in public/agents. */ channel?: string;
   title: string; about: string; h1: string; intro: string; open: string;
   steps: Pair[]; does: Pair[]; keeps: Pair[]; asks: Pair[];
   /** What each plan has of it. */ plan: [label: string, of: (p: Plan) => string];
@@ -25,10 +25,10 @@ export const OUR_AGENTS: OurAgent[] = [
   },
   {
     id: "x", name: "X agent", line: "Posts and threads you approve", channel: "x", open: "/agents/x",
-    title: "X agent: posts and threads you approve | WePosted", about: "It writes X posts and threads from your strategy, fits them to 280 characters, picks a time and publishes the ones you approve. From $39 a month.",
+    title: "X agent: posts and threads you approve | WePosted", about: "It writes X posts and threads from your strategy, fits them to 280 characters, picks a time and publishes the ones you approve. From $49 a month.",
     h1: "An X agent that writes, and waits for your yes", intro: "It turns one idea into a post or a thread that belongs on X, fits the limit and sounds like you.",
     steps: [["It learns what you’re about", "From your website and the strategy you approve."], ["It writes for X", "A single post when one thing is worth saying, a thread when there are several. You can have one ready for every day of the week."], ["You approve, it publishes", "At the times you agreed to. Nothing goes out before that."]],
-    does: [["Threads that hold together", "The first post stands on its own, and every one after it adds something."], ["Counts the way X does", "280 characters, and every link counts as 23. It checks before you see it."], ["Rewrites on request", "Shorter, sharper, another tone, or an instruction in your own words."], ["Learns from your edits", "On Pro and Agency it notices what you keep changing and does it from then on."], ["Pictures", "Add your own, or have a simple one drawn."], ["Your numbers", "How each post did next to your own average, and the times that worked."]],
+    does: [["Threads that hold together", "The first post stands on its own, and every one after it adds something."], ["Counts the way X does", "280 characters, and every link counts as 23. It checks before you see it."], ["Rewrites on request", "Shorter, sharper, another tone, or an instruction in your own words."], ["Learns from your edits", "On Pro and Agency it notices what you keep changing and does it from then on."], ["Pictures", "Add your own, or have one made from your post."], ["Your numbers", "How each post did next to your own average, and the times that worked."]],
     keeps: [["It doesn’t reply, follow or send messages", "Conversations are yours."], ["X charges for posts from apps", "That’s why the plans include a set number. Connect your own X app and our limit goes away."], ["No promise of followers", "It helps you post well and regularly. Whether people follow is up to them."]],
     asks: [["Can it post without asking me?", "No. You approve a post, or a whole week, first."], ["Does it write threads?", "Yes, when the idea has enough in it. You can also ask for one."], ["Why do posts with a link have their own limit?", "X charges apps much more for a post with a link than for one without."]],
     plan: ["X posts a month", (p) => (p.ownAppOnly ? "No limit, through your own X app" : `${p.paidPosts}, ${p.paidLinks} with a link`)],
@@ -46,7 +46,7 @@ export const OUR_AGENTS: OurAgent[] = [
     end: { title: "Read your first LinkedIn post", text: "Add your website and see how it says what you do." },
   },
   {
-    id: "seo", name: "SEO agent", line: "What to fix on your site first", icon: "globe", open: "/agents/seo",
+    id: "seo", name: "SEO agent", line: "What to fix on your site first", open: "/agents/seo",
     title: "SEO agent: what to fix on your site | WePosted", about: "It reads up to 50 pages of your website every day, tells you which two things to fix first, and gives you text and code to paste. Changes nothing itself.",
     h1: "An SEO agent that tells you what to fix first", intro: "It reads your site the way a search engine does, and puts the two things that matter most at the top.",
     steps: [["Add your website", "It reads up to 50 pages, your robots.txt and your sitemap."], ["Start with two fixes", "Each one says which pages, why it matters and how to fix it. Many come with a line to paste."], ["It keeps watching", "It checks again every day and tells you only when something new is wrong."]],
@@ -57,7 +57,7 @@ export const OUR_AGENTS: OurAgent[] = [
     end: { title: "Find your first two fixes", text: "Add your website. The check takes about a minute." },
   },
   {
-    id: "geo", name: "GEO agent", line: "Whether AI names you", icon: "chat", open: "/agents/geo",
+    id: "geo", name: "GEO agent", line: "Whether AI names you", open: "/agents/geo",
     title: "GEO agent: does AI name your company? | WePosted", about: "It asks an AI your buyers’ questions every week and shows whether you were named, who was named instead, and which pages the answer came from.",
     h1: "A GEO agent that asks AI about you", intro: "GEO is about being named when someone asks an AI. It asks what your buyers would ask, and shows you the answers.",
     steps: [["Pick the questions", "It suggests what a buyer would ask before they know you. You choose."], ["It asks, without giving you away", "An AI with live web search answers. It isn’t told who wants to know."], ["See who was named", "You, your competitors, and the pages the answer was read from. Then it asks again every week."]],
@@ -68,11 +68,11 @@ export const OUR_AGENTS: OurAgent[] = [
     end: { title: "Ask it about your market", text: "Add your website and see who gets named." },
   },
   {
-    id: "writer", name: "Writer agent", line: "Articles people search for", icon: "pen", open: "/agents/writer",
+    id: "writer", name: "Writer agent", line: "Articles people search for", open: "/agents/writer",
     title: "Writer agent: articles for your own site | WePosted", about: "It writes articles that answer what people search for, from your own pages and notes, and updates old ones. Publish to WordPress, Ghost and more.",
     h1: "A Writer agent for articles people search for", intro: "It answers one search per article, from your own pages and notes. What it can’t back up, it points out.",
     steps: [["Pick a search", "It suggests some from your site, and from questions where an AI didn’t name you."], ["Read what it wrote", "The answer comes first, then the detail. Claims to check and things only you can add are listed beside it."], ["Publish it and share it", "Send it to a connected blog, or copy it to your site. Then your channels’ agents write the posts about it."]],
-    does: [["Updates old pages", "Give it a page on your site. It keeps what still helps and rewrites the rest, at the same address."], ["Changes one part", "Make the opening shorter or one section plainer, and leave the rest alone."], ["Links to your pages", "Only to pages that exist. A link it made up is taken out."], ["Draws a picture", "A wide one for the top, without words in it."], ["Publishes to blogs", "WordPress, Ghost, Dev.to and Hashnode, after you’ve read it."], ["One a week, if you like", "It can write the next article by itself and tell you when it’s ready to read."]],
+    does: [["Updates old pages", "Give it a page on your site. It keeps what still helps and rewrites the rest, at the same address."], ["Changes one part", "Make the opening shorter or one section plainer, and leave the rest alone."], ["Links to your pages", "Only to pages that exist. A link it made up is taken out."], ["Makes a picture", "A wide one for the top, without words in it."], ["Publishes to blogs", "WordPress, Ghost, Dev.to and Hashnode, after you’ve read it."], ["One a week, if you like", "It can write the next article by itself and tell you when it’s ready to read."]],
     keeps: [["No search volumes", "It doesn’t know how many people search for something. With Search Console connected, it does know which searches you nearly rank for."], ["Your site stays yours", "For other website builders you copy the text, as Markdown or HTML."], ["It won’t make up experience", "Stories, numbers and opinions have to come from you."]],
     asks: [["Will Google punish AI articles?", "Google says it rewards helpful content however it’s made, and acts against pages made in bulk to win rankings. So it writes few, from your own material, and you check each one."], ["Can I set the tone?", "Yes: your own voice, or authoritative, conversational or direct."], ["Who owns the article?", "You do."]],
     plan: ["Articles a month", (p) => n(p.extras.article, "article")],

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { Dialog, useAction } from "./feedback";
 import { date } from "./format";
-import { Glyph, Icon, type IconName } from "./icons";
+import { AgentTile, Glyph, Icon, type IconName } from "./icons";
 import { Instructions } from "./instructions";
 import { Menu } from "./menu";
 import type { AgentRow, BrandRow, Counts, Notice } from "./types";
@@ -15,6 +15,7 @@ type Props = { brands: BrandRow[]; workspace: string; website: string | null; ti
 const CONTEXT = [["/context/product-information", "Product information"], ["/context/positioning", "Positioning"], ["/context/content-strategy", "Content strategy"], ["/context/brand-voice", "Brand voice"], ["/context/content-pillars", "Content pillars"]] as const;
 /** Where a file is edited still counts as being in that file. */
 const EDITS: Record<string, string> = { "/strategy": "/context/content-strategy", "/settings/brand-voice": "/context/brand-voice", "/settings/pillars": "/context/content-pillars", "/settings/signatures": "/context" };
+const ORGANIC = [["seo", "SEO agent"], ["geo", "GEO agent"], ["writer", "Writer agent"]] as const;
 const LIBRARY = [["/drafts", "Drafts"], ["/media", "Media"], ["/templates", "Templates"]] as const;
 
 export function Sidebar({ brands, workspace, website, timezone, user, plan, counts, agents, always, unread, notices, more, signOut }: Props) {
@@ -36,7 +37,7 @@ export function Sidebar({ brands, workspace, website, timezone, user, plan, coun
         <div className="first">
           <div className="brand-card">
             <Brands brands={brands} name={workspace} website={website} />
-            <nav className="seg" aria-label="Overview"><Link href="/home" aria-current={here("/home")}>Home</Link><Link href="/analytics" aria-current={here("/analytics")}>Analytics</Link></nav>
+            <nav className="seg" aria-label="Overview"><Link href="/home" aria-current={here("/home")}><Icon name="home" size={16} />Home</Link><Link href="/analytics" aria-current={here("/analytics")}><Icon name="chart" size={16} />Analytics</Link></nav>
           </div>
           <button type="button" className="btn icon menu-btn" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"} /></button>
         </div>
@@ -56,7 +57,7 @@ export function Sidebar({ brands, workspace, website, timezone, user, plan, coun
           </nav>
           <nav aria-label="Organic">
             <span className="label">Organic</span>
-            {item("/agents/seo", "SEO agent", "globe")}{item("/agents/geo", "GEO agent", "chat")}{item("/agents/writer", "Writer agent", "pen")}
+            {ORGANIC.map(([id, name]) => <Link key={id} className="item" href={`/agents/${id}`} aria-current={here(`/agents/${id}`)}><AgentTile id={id} size="s" /><span className="clip grow">{name}</span></Link>)}
           </nav>
           <div className="set end">
             <Notifications unread={unread} notices={notices} timezone={timezone} />

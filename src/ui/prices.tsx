@@ -22,9 +22,10 @@ const Gets = ({ p }: { p: Plan }) => (
     <Channels>{p.channels === Infinity ? "Connect as many accounts as you like" : `Connect up to ${p.channels} accounts`}, on any of {PLATFORMS.length} channels</Channels>
     <Point name="box" ink="blue">{p.brands === 1 ? "1 brand, with its own strategy" : `${p.brands} brands, each with its own strategy`}</Point>
     <Point name="write" ink="violet">{p.drafts} AI drafts a month</Point>
+    <Point name="image" ink="green">{p.extras.picture} AI pictures a month</Point>
     <Point name="pen" ink="pink">{p.extras.article} articles a month for your site</Point>
     <li><img src="/platforms/reddit.svg" width={20} height={20} alt="" /><span>{p.extras.reply} Reddit replies a month, drafted for you to post</span></li>
-    <Point name="chat" ink="teal">{p.tracked} questions tracked in AI answers every week</Point>
+    <Point name="radar" ink="teal">{p.tracked} questions tracked in AI answers every week</Point>
     <Point name="globe" ink="orange">SEO checks every day, up to 50 pages</Point>
     <X>{p.ownAppOnly ? "X posts through your own X app, no limit" : `${p.paidPosts} X posts a month, ${p.paidLinks} with a link`}</X>
     <Point name="calendar" ink="blue">No limit on posts anywhere else</Point>

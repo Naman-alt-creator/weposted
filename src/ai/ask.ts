@@ -82,11 +82,12 @@ export async function askWeb(o: { workspaceId: string; system: string; prompt: s
   return a;
 }
 
-export const canDraw = () => { const mode = aiMode(); return mode !== "demo" && Boolean(SERVICES[mode].picture); };
+/** The service that writes draws too when it can. Otherwise any other one with a key does. */
+const artist = (): Service | undefined => { const mode = aiMode(), all: Service[] = Object.values(SERVICES); return mode === "demo" ? undefined : SERVICES[mode as "openai"].picture ? SERVICES[mode] : all.find((s) => s.picture && s.hasKey()); };
+export const canDraw = () => Boolean(artist());
 /** Draw one picture. */
 export async function draw(workspaceId: string, prompt: string, shape: PictureShape): Promise<Buffer> {
-  const mode = aiMode();
-  const service = mode === "demo" ? null : SERVICES[mode];
+  const service = artist();
   if (!service?.picture) throw new AppError("unavailable", "Making pictures needs an OpenAI key on the server.");
   await aiModel(workspaceId, "picture"); // refuses without a plan
   const a = await service.picture(prompt, shape);

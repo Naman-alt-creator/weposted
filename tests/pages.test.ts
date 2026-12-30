@@ -140,7 +140,8 @@ describe("the comparisons", () => {
     expect(text).toContain(`${starter.drafts}, ${pro.drafts} or ${agency.drafts} drafts a month`);
     expect(text).toContain(`Our Pro has ${pro.channels} channels for $${pro.price / 100}`);
     expect(text).toContain(`Agency is $${agency.price / 100}`);
-    for (const line of ["Our Starter is $39 with 5", "Ours start at $39"]) expect(text).toContain(line);
-    expect(starter.price).toBe(3900);
+    expect(OURS["Pictures and video"]).toContain(`${starter.extras.picture} a month on Starter`);
+    for (const line of ["Our Starter is $49 with 5", "Ours start at $49"]) expect(text).toContain(line);
+    expect(starter.price).toBe(4900);
   });
 });

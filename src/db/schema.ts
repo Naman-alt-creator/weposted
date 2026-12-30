@@ -393,7 +393,7 @@ export const usage = pgTable("usage", {
   id: id(),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }), // the brand's owner
   workspaceId: text("workspace_id").references(() => workspaces.id, { onDelete: "set null" }),
-  kind: text("kind").$type<"draft" | "paid_post" | "paid_link" | "question" | "article" | "reply" | "search">().notNull(),
+  kind: text("kind").$type<"draft" | "paid_post" | "paid_link" | "question" | "article" | "reply" | "search" | "picture">().notNull(),
   ref: text("ref"), // the post or version it was for, counted once
   amount: integer("amount").notNull().default(1),
   createdAt: created(),
@@ -481,7 +481,7 @@ export type AutoAgent = "seo" | "geo" | "reddit" | "writer";
 export type Auto = Partial<Record<AutoAgent, { every: "day" | "often" | "week" | "off"; last?: string }>>;
 /** Another site, the pages it had, and the ones that were new since. */
 export type Rival = { link: string; known: string[]; fresh: { url: string; seen: string }[]; checkedAt: string | null; problem?: string };
-export type SeoResult = { link: string; pages: { url: string; title: string; description: string }[]; more: number; sitemap: number | null; issues: SeoIssue[]; passed: string[]; rewrites?: { url: string; title: string; description: string }[] };
+export type SeoResult = { link: string; pages: { url: string; title: string; description: string }[]; more: number; /** The middle one of the times its pages took to arrive. Checks from before it was measured have none. */ ms?: number; sitemap: number | null; issues: SeoIssue[]; passed: string[]; rewrites?: { url: string; title: string; description: string }[] };
 export type GeoReader = { id: string; name: string; what: string; allowed: boolean };
 export type GeoAnswer = { question: string; answer: string; named: boolean; linked: boolean; others: string[]; /** How it describes the brand, in its own words. */ said?: { quote: string; tone: "good" | "neutral" | "bad" }; sources: { url: string; title: string }[]; failed?: string };
 export type GeoResult = { link: string; name: string; readers: GeoReader[] | null; words: number | null; assistant: string; answers: GeoAnswer[] };

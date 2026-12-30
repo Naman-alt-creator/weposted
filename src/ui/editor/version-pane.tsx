@@ -126,7 +126,7 @@ export function VersionPane({ v, original, platform, accounts, timezone, rewriti
             <textarea aria-label="Slide words, one slide per paragraph" disabled={locked} value={parts.join("\n\n")} onChange={(e) => setParts(e.target.value.split("\n\n"))} />
           </details>
         )}
-        <div className="field"><span className="label">Files</span><MediaPicker files={files} disabled={locked} max={Math.max(format.media.max, files.length)} onChange={(f) => { setFiles(f); if (f.map((x) => x.id).join() !== files.map((x) => x.id).join()) change({ mediaIds: f.map((x) => x.id) }); }} /></div>
+        <div className="field"><span className="label">Files</span><MediaPicker files={files} text={[content.text, ...content.parts].join("\n").trim() || original} shape={platform.pictures} disabled={locked} max={Math.max(format.media.max, files.length)} onChange={(f) => { setFiles(f); if (f.map((x) => x.id).join() !== files.map((x) => x.id).join()) change({ mediaIds: f.map((x) => x.id) }); }} /></div>
 
         </div>}
         <div className="between">

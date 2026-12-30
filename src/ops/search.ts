@@ -41,7 +41,7 @@ const tone = z.enum(["authoritative", "conversational", "direct"]).optional().de
 export const searchOps = [
   // ---------- SEO agent ----------
   op({
-    name: "seo.get", summary: "Get the SEO agent's last check of the brand's website: what to fix, what could be better, and what is already right. Null until seo.check has run.", scope: "read", method: "GET", path: "/seo", input: z.object({}),
+    name: "seo.get", summary: "Get the SEO agent's last check of the brand's website: a score out of 100, what to fix, what could be better, and what is already right. Null until seo.check has run.", scope: "read", method: "GET", path: "/seo", input: z.object({}),
     run: (ctx) => seoOf(ctx.workspaceId),
   }),
   op({
@@ -159,18 +159,18 @@ export const searchOps = [
     run: async (ctx, i) => show(await changePart(ctx.workspaceId, await find(ctx, i.id), i)),
   }),
   op({
-    name: "articles.picture", summary: "Draw a wide picture for the top of an article. Uses 1 AI draft.", scope: "write", method: "POST", path: "/articles/{id}/picture",
-    input: z.object({ id, about: z.string().trim().max(500).default("").describe("What it should show. The article's title, when left out") }),
+    name: "articles.picture", summary: "Make a wide picture for the top of an article. Uses 1 picture.", scope: "write", method: "POST", path: "/articles/{id}/picture",
+    input: z.object({ id, about: z.string().trim().max(500).default("").describe("What it should show. Worked out from the article when left out"), change: z.string().trim().max(300).default("").describe("With `about`: what to do differently this time, such as: at night"), look: z.enum(["illustration", "photo", "simple"]).default("illustration") }),
     async run(ctx, i) {
       const row = await find(ctx, i.id);
-      const file = await drawFor(ctx.workspaceId, { about: i.about || row.title, shape: "wide" });
+      const file = await drawFor(ctx.workspaceId, { ...i, text: `${row.title}\n\n${row.body}`, shape: "wide" });
       await (await getDb()).update(a).set({ mediaId: file.id }).where(eq(a.id, row.id));
       return showMedia(file);
     },
   }),
   op({
-    name: "media.draw", summary: "Draw a picture from a description and add it to the brand's files. Uses 1 AI draft.", scope: "write", method: "POST", path: "/media/draw",
-    input: z.object({ about: z.string().trim().min(3).max(500).describe("What it shows"), shape: z.enum(["square", "wide", "tall"]).default("square") }), run: async (ctx, i) => showMedia(await drawFor(ctx.workspaceId, i)),
+    name: "media.draw", summary: "Make a picture from a description, or from the text of a post, and add it to the brand's files. Attach it to a post with mediaIds. Uses 1 picture.", scope: "write", method: "POST", path: "/media/draw",
+    input: z.object({ about: z.string().trim().max(500).default("").describe("What it shows"), text: z.string().max(100_000).default("").describe("The post it goes with. Used to work out what to show when `about` is empty"), change: z.string().trim().max(300).default("").describe("With `about`: what to do differently this time, such as: at night"), look: z.enum(["illustration", "photo", "simple"]).default("illustration"), shape: z.enum(["square", "wide", "tall"]).default("square") }), run: async (ctx, i) => showMedia(await drawFor(ctx.workspaceId, i)),
   }),
   op({
     name: "articles.publish", summary: "Get an article ready for a connected blog, word for word and with its picture. Returns the version; next, use posts.approve once the person says yes.", scope: "write", method: "POST", path: "/articles/{id}/publish", input: z.object({ id, accountId: z.string().describe("One of the blogs from articles.get") }),

@@ -27,6 +27,7 @@ Each social channel has its own agent. Three more help people find your own webs
 - SEO agent: reads up to 50 pages of your website every day, puts the two most important fixes first, and shows the pages competitors add. It changes nothing on the site.
 - GEO agent: every week it asks an AI with live web search the questions your buyers might ask, and shows whether you were named, who was, how it described you and which pages it read. It also checks which AI crawlers your robots.txt lets in.
 - Writer agent: writes an article for your site that answers one search, from your own pages and notes, or brings an old page up to date. You publish it, to a connected blog or by hand. Your channels' agents can write posts about it.
+- It can make a picture for a post or an article: an illustration, a photo or simple shapes, without words, logos or real people. It makes no video.
 - Google Search Console and Google Analytics can be connected, read only. They show the brand's own clicks, average positions and visits, and tell the Writer agent which searches the site nearly ranks for.
 - It has no search volumes and no backlink data.
 

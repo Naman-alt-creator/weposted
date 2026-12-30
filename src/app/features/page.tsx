@@ -12,7 +12,7 @@ export default function Page() {
         <ol className={`${s.grid} ${s.four}`}>
           <li><h3>Add your website</h3><p>That’s all it asks for. It reads up to five public pages to learn what you do, who it’s for and how you sound.</p></li>
           <li><h3>Approve a strategy</h3><p>It drafts who you’re for, what to be known for, your topics and your first post ideas. Nothing is written from it until you’ve changed what’s off and approved it.</p></li>
-          <li><h3>Connect a channel</h3><p>You sign in on the platform’s own page, or paste a key where the platform works that way. One channel is enough to start.</p><Icons only={["linkedin","x","instagram","threads","tiktok","youtube"]} size={24} /></li>
+          <li><h3>Connect a channel</h3><p>You sign in on the platform’s own page, or paste a key where the platform works that way. One channel is enough to start.</p><Icons only={["linkedin","x","instagram","tiktok","facebook","reddit"]} size={24} /></li>
           <li><h3>Approve your week</h3><p>It writes the week’s posts, a version for each channel, and picks the times. After that it writes the next week every Friday, until you switch it off or leave a week unapproved.</p></li>
         </ol>
       </section>
@@ -35,6 +35,7 @@ export default function Page() {
         ["Different versions, one post", "A LinkedIn post, an X thread and a newsletter don’t read alike, so each gets its own length, opening and ending."],
         ["It points out what you didn’t say", "Numbers, links, names or claims that aren’t in your original are flagged before you approve."],
         ["It learns from your edits", "Once you’ve changed and approved three posts, it looks for what your changes have in common. You can reword or remove anything it learned."],
+        ["A picture to go with it", "Made from your post: an illustration, a photo or simple shapes, with no words in it. Say what should be different and it makes another."],
         ["Drafts save themselves", "Every post you start is kept in Drafts. Search them, or use an old post again as a new draft."],
         ["Ideas from your own work", "Paste release notes, or link a changelog or a public GitHub repository. Each idea shows the lines it came from."],
       ]}>
@@ -60,7 +61,7 @@ export default function Page() {
         ["Three more tries, never two posts", "A short outage gets up to three more tries. When a platform doesn’t confirm a post, WePosted stops and asks you to look, so nothing goes out twice."],
         ["Reddit needs your hand", <>Reddit approves apps one by one, so WePosted writes the post and you paste it. <a className={s.u} href="/platforms">See every channel</a>.</>],
       ]}>
-        <Shot step={8} alt="The calendar in WePosted, with the launch post approved for five channels" caption="The calendar after the launch post was approved for five channels" />
+        <Shot step={7} alt="The calendar in WePosted, with the launch post approved for four channels" caption="The calendar after the launch post was approved for four channels" />
       </Part>
       <Part id="results" title="What came of it" items={[
         ["Numbers from the platforms themselves", "Views, likes, comments, shares and followers, wherever a platform shares them. Where it doesn’t, the page says so instead of showing a zero."],
@@ -70,7 +71,7 @@ export default function Page() {
       <Part id="not" title="What it doesn’t do" items={[
         ["Answer comments or send messages", "Those conversations stay yours."],
         ["Run ads, find leads or keep a contact list", "It looks after your posts and whether people can find your site, and stops there."],
-        ["Film your videos", "You add your own. It can draw a simple picture, and it checks that every file fits the platform."],
+        ["Film your videos", "You add your own. It makes pictures but no video, and it checks that every file fits the platform."],
       ]} />
     </Site>
   );
