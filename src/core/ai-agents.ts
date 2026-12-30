@@ -4,6 +4,8 @@ import { SITE } from "./site-address";
 
 /** The day we last read every guide in `from`. */
 export const AGENTS_CHECKED = "2026-12-26";
+/** The day these pages last changed, for the sitemap. */
+const AGENTS_CHANGED = "2026-12-30";
 export const MCP_ADDRESS = `${SITE}/api/mcp`;
 export const AGENT_GROUPS = { chat: "Chat apps", code: "Coding tools and your own computer" } as const;
 
@@ -215,4 +217,4 @@ export const agentPath = (a: Agent) => `/mcp/${a.id}` as const;
 /** The agent behind an address, for the screen that asks whether to let it in. Only for addresses it really owns, never by the name it gives itself. */
 export const agentAt = (host: string) => AGENTS.find((a) => a.hosts?.includes(host));
 /** For src/core/site.ts: what search engines are told about each agent's page. */
-export const AGENT_PAGES = Object.fromEntries(AGENTS.map((a) => [agentPath(a), { name: a.name, title: `Use WePosted in ${a.name}`, description: a.about, changed: AGENTS_CHECKED }]));
+export const AGENT_PAGES = Object.fromEntries(AGENTS.map((a) => [agentPath(a), { name: a.name, title: `Use WePosted in ${a.name}`, description: a.about, changed: AGENTS_CHANGED }]));
