@@ -30,7 +30,7 @@ Connecting accounts and managing keys can only be done by a signed-in person, so
 
 ## The usual flow
 
-`analysis.start` takes a website and does the rest: it writes the strategy, checks the site and starts the agents. `analysis.get` shows each step while it runs, which takes a few minutes. What the agents draft is in `feed.list`. `feed.approve` schedules a post, `feed.done` ticks off something you did yourself, and `feed.skip` drops it.
+`analysis.start` takes a website and does the rest: it writes the strategy, checks the site and starts the agents. With `wait` it checks the site now and writes the strategy when you call it again without a link, so you can ask for goals first. `analysis.get` shows each step while it runs, which takes a few minutes. What the agents draft is in `feed.list`. `feed.approve` schedules a post, `feed.done` ticks off something you did yourself, and `feed.skip` drops it.
 
 To write one post yourself:
 
@@ -42,7 +42,7 @@ To write one post yourself:
 
 `agents.list` shows the agent of each connected channel. `agents.update` gives it an instruction, which can last until a day (`until`) or take the place of one for every channel (`instead`). `agents.sample` writes a sample post under its instructions, using one AI draft and saving nothing. `chats.send` asks WePosted or one agent a question; `chats.accept` keeps a draft or a rule it suggested. A chat can only be read by the person who started it and their own API keys.
 
-`seo.check` reads the brand's website and lists what to fix, without using an AI draft. `geo.check` asks an AI with live web search the tracked questions. `reddit.find` looks for threads and `reddit.reply` drafts an answer; nothing is ever posted to Reddit. `articles.write` writes an article for the brand's own site, `articles.refresh` brings a live page up to date, and `articles.publish` gets it ready for a connected blog. Questions, articles, replies and searches have their own amounts in each hosted plan. `schedules.set` says how often an agent works by itself. `articles.share` turns it into a post, and `posts.adapt` then writes a version per channel. These can take a minute or two, so give your client a long timeout.
+`seo.check` reads the brand's website and lists what to fix, without using an AI draft. `seo.speed` has Google time the home page on a phone and a computer, if the server has a `PAGESPEED_API_KEY`. `geo.check` asks an AI with live web search the tracked questions. `reddit.find` looks for threads and `reddit.reply` drafts an answer; nothing is ever posted to Reddit. `articles.write` writes an article for the brand's own site, `articles.refresh` brings a live page up to date, and `articles.publish` gets it ready for a connected blog. Questions, articles, replies and searches have their own amounts in each hosted plan. `schedules.set` says how often an agent works by itself. `articles.share` turns it into a post, and `posts.adapt` then writes a version per channel. These can take a minute or two, so give your client a long timeout.
 
 Version status: `draft`, `scheduled`, `publishing`, then `published`, `failed`, or `needs_action` when a person must publish it themselves (platforms that don't let apps publish).
 

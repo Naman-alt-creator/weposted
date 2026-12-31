@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { isFounder } from "@/core/access";
+import { agentName } from "@/core/agents";
 import { accessOf, assertApprovals, billingOn } from "@/core/plans";
 import { PLATFORMS } from "@/platforms";
 import { load, viewer } from "@/server/page";
@@ -30,7 +31,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
           {!brands.find((b) => b.open)?.covered && <p className="strip" role="note"><b style={{ fontWeight: 500 }}>This brand isn&apos;t on a paid plan right now.</b> You can draft its strategy. Writing posts, connecting channels and publishing need one. <Link className="link" href="/settings/plan">See plans</Link></p>}
           {children}
         </main>
-        <Chat key={workspace.id} brand={workspace.id} agents={agents} closed={jar.get("weposted_chat")?.value === "closed"} />
+        <Chat key={workspace.id} brand={workspace.id} agents={agents} offered={PLATFORMS.map((p) => ({ platform: p.id, platformName: p.name, name: agentName(p.id) }))} closed={jar.get("weposted_chat")?.value === "closed"} />
       </div>
       {modal}
     </>

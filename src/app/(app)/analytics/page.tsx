@@ -75,8 +75,8 @@ async function Social({ q }: { q: Query }) {
           <div className="kpi"><span>Impressions</span><b className="num">{compact(t.impressions)}</b><span className={`meta ${change === null ? "" : tone(change)}`}>{change === null ? "Nothing to compare with yet" : `${signed(change, "%")} ${before}`}</span></div>
           <div className="kpi"><span>Engagement rate</span><b className="num">{percent(t.engagementRate)}</b><span className={`meta ${points === null ? "" : tone(points)}`}>{points === null ? "Nothing to compare with yet" : `${signed(points, " pts")} ${before}`}</span></div>
           <div className="kpi"><span>Followers gained</span><b className="num">{gained === null ? "–" : signed(gained, "")}</b><span className="meta">{gained === null ? "Shown once a channel shares its followers" : `Across ${plural(o.followers.length, "channel")}`}</span></div>
-          <div className="kpi"><span>Posts published</span><b className="num">{t.posts}</b><span className={`meta${t.failed ? " err" : ""}`}>{t.failed ? `${t.failed} had a failed try` : "None failed"}</span></div>
         </div>
+        {t.posts > 0 && <p className="meta">{plural(t.posts, "post")} published, {t.failed ? <span className="err">{t.failed} had a failed try</span> : "none failed"}.</p>}
         {!t.posts && !o.perDay.length ? (
           <div className="empty"><b>No posts in this period</b><p>Numbers start arriving about an hour after your first post goes out.</p><Link className="btn primary" href="/compose">Write a post</Link></div>
         ) : (

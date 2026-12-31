@@ -24,6 +24,7 @@ Format "launch", only when the original announces a new product or a major versi
   metrics: [],
   tracksFollowers: false,
   publishing: "assisted",
+  occasional: true,
   connect: {
     type: "fields",
     fields: [{ key: "name", label: "Your Product Hunt name", placeholder: "@yourname" }],

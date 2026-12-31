@@ -10,16 +10,20 @@ import { aiMode, ask } from "./ask";
 import { demoAdapt, demoEdit, demoIdeas, demoWrite } from "./demo";
 import { meaningIssues, unsupported } from "./meaning";
 
-export type Brand = typeof schema.brandVoices.$inferSelect & { message?: string; lessons?: string[]; /** What the approved strategy adds. Every agent reads it. */ plan?: Pick<Plan, "model" | "features" | "voice" | "marketing" | "rivals"> };
+export type Brand = typeof schema.brandVoices.$inferSelect & { message?: string; lessons?: string[]; /** What the approved strategy adds. Every agent reads it. */ plan?: Pick<Plan, "model" | "features" | "voice" | "marketing" | "rivals" | "position" | "messages"> };
 
 /** The brand voice as prompt text. Kept stable in order and wording so it caches well. */
 export function voice(b: Brand): string {
   const lines = [
     b.about && `Who they are: ${b.about}`,
+    b.role && `Who the posts come from: ${b.role}${b.team === "Just me" ? ", who runs it alone, so write \"I\" and never \"we\"" : ""}`,
+    b.market && `Where their customers are. Use the spelling and examples that fit there: ${b.market}`,
     b.plan?.model && `What they sell: ${b.plan.model}`,
     b.plan?.features?.length && `What it does: ${b.plan.features.join("; ")}`,
     b.audience && `Who they write for: ${b.audience}`,
     b.message && `What they want to be known for. Let it guide the angle, don't repeat it: ${b.message}`,
+    b.plan?.position && `Why someone picks them. Background, not a line to repeat: ${b.plan.position}`,
+    b.plan?.messages?.length && `What matters to each kind of reader: ${b.plan.messages.map((m) => [m.who, m.say].filter(Boolean).join(": ")).join(" | ")}`,
     b.goals.length && `What they want from posting. Let it decide what is worth saying, but don't mention it or promise it: ${b.goals.join("; ")}`,
     b.plan?.marketing?.length && `What their marketing should do first. It decides what matters, and is never quoted: ${b.plan.marketing.join(" ")}`,
     b.plan?.rivals?.length && `Who buyers compare them with. Know the difference, and don't name them unless asked to: ${b.plan.rivals.map((r) => `${r.name} (${r.differs || r.about})`).join("; ")}`,
@@ -67,7 +71,7 @@ export async function generate(b: Brand, o: { prompt: string; length: "short" | 
 
 /** Write an original nobody will read before it is adapted: checked against what it was written from, with one chance to fix what is wrong. */
 export async function generateChecked(b: Brand, prompt: string): Promise<z.infer<typeof Draft> & { notes: Issue[] }> {
-  const known = [b.about, b.audience, b.message, b.plan?.model, b.plan?.features?.join("\n"), prompt].filter(Boolean).join("\n\n");
+  const known = [b.about, b.audience, b.message, b.plan?.model, b.plan?.features?.join("\n"), b.plan?.position, prompt].filter(Boolean).join("\n\n");
   const write = async (avoid?: string[]) => { const d = await generate(b, { prompt, length: "medium", avoid }); return { ...d, notes: await unsupported(b.workspaceId, known, d.body) }; };
   const wrong = (d: { notes: Issue[] }) => d.notes.filter((n) => n.code !== "unchecked");
   const first = await write();

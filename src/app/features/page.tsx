@@ -10,17 +10,18 @@ export default function Page() {
       <section className={s.part} id="start">
         <h2 className={s.h2}>How it works</h2>
         <ol className={`${s.grid} ${s.four}`}>
-          <li><h3>Add your website</h3><p>That’s all it asks for. It reads your public pages, checks the site for Google and AI answers, and shows each step as it happens.</p></li>
-          <li><h3>Read your strategy</h3><p>A product profile, a voice guide, your competitors, what to do first and what to post about. Every agent works from these files, so change what’s off.</p></li>
-          <li><h3>Connect a channel</h3><p>You sign in on the platform’s own page, or paste a key where the platform works that way. One channel is enough to start.</p><Icons only={["linkedin","x","instagram","tiktok","facebook","reddit"]} size={24} /></li>
+          <li><h3>Add your website</h3><p>WePosted starts reading it at once. Two short questions follow: what your marketing should do, and what you’d like to post. You can skip both.</p></li>
+          <li><h3>Read your strategy</h3><p>Who to win first, what to tell them, what makes them hesitate and what to do in the first four weeks. Every agent works from these files, so change what’s off.</p></li>
+          <li><h3>Connect a channel</h3><p>You sign in on the platform’s own page, or paste a key where the platform works that way. One channel is enough to start.</p><Icons size={24} /></li>
           <li><h3>Approve what goes out</h3><p>Posts, articles, Reddit replies and site fixes land in the Agents Feed, with new drafts every day. Approve, edit or skip each one. If five posts wait for you, it stops writing more.</p></li>
         </ol>
+        <Shot step={2} alt="The home page in WePosted: the company’s documents, the site’s score and a chat beside them" caption="The real app, reading our own website. The drafts and numbers in these pictures are examples" />
       </section>
       <Part id="jobs" title="The five jobs it takes on" items={[
         ["Research", "It reads your website to learn what you do and who it’s for. It also watches up to three competitors’ sites for new pages, and shows who AI answers name instead of you."],
         ["Strategy", "It writes who to reach, how to sound, who you’re compared with, what to do first and what to post about. You can change every line."],
         ["Content", "Posts and threads for each channel, and articles for your own site."],
-        ["Distribution", <>It adapts each post, publishes what you approve and tries again after a short outage. On Reddit you paste the post yourself. <a className={s.u} href="/platforms">See all the channels</a></>],
+        ["Distribution", <>It adapts each post, publishes what you approve and tries again after a short outage. On Reddit and Product Hunt you paste the post yourself. <a className={s.u} href="/platforms">See all the channels</a></>],
         ["Learning", "It reads the numbers each channel shares and leans toward what did better for you. On Pro it also learns from how you edit."],
       ]} />
       <Part id="for" title="Who it’s for" items={[
@@ -38,7 +39,7 @@ export default function Page() {
         ["Drafts save themselves", "Every post you start is kept in Drafts. Search them, or use an old post again as a new draft."],
         ["Ideas from your own work", "Paste release notes, or link a changelog or a public GitHub repository. Each idea shows the lines it came from."],
       ]}>
-        <Shot step={0} alt="The post window in WePosted: the original post on the left, and its LinkedIn version on the right" caption="The real app, with our own launch post and test accounts" />
+        <Shot step={6} alt="The post window in WePosted: the original post on the left, and its LinkedIn version on the right" caption="Our own launch post, with its LinkedIn version beside it" />
       </Part>
       <Part id="search" title="Getting found without ads" items={[
         ["An SEO agent for your site", <>It reads up to 50 of your pages every day and puts the two most important fixes first, many with a line to paste. It also shows the pages competitors add. <a className={s.u} href="/agent/seo">More about the SEO agent</a></>],
@@ -49,7 +50,9 @@ export default function Page() {
         ["An article becomes posts", "One button starts a post about it, and each channel’s agent writes its own version, for you to approve."],
         ["A Reddit agent that finds threads", <>It finds people asking for what you do and drafts an honest reply. You post it from your own account. <a className={s.u} href="/agent/reddit">More about the Reddit agent</a></>],
         ["Your numbers from Google", "Connect Search Console and Analytics, read only. You see your clicks, average positions and visits, and the searches you nearly rank for. It can’t tell you how many people search for something."],
-      ]} />
+      ]}>
+        <Shot step={5} alt="The site audit in WePosted: a score, what to fix, and how the site looks to search engines" caption="The site audit of weposted.app" />
+      </Part>
       <Part id="approving" title="You have the last word" items={[
         ["Every post waits for a yes", "Nothing goes out until a person approves it. You can approve one post or a whole week."],
         ["Someone else can check a post first", "On Pro, send a link. They need no account, and see each post as it will look and approve it or ask for changes. If the text changes later, their approval no longer counts."],
@@ -59,9 +62,16 @@ export default function Page() {
         ["Set a time, use the queue, or post now", "One calendar shows everything. Until its time comes, any version can be edited, moved or taken off."],
         ["Each version goes out on its own", "If X is down, LinkedIn still goes out on time."],
         ["Three more tries, never two posts", "A short outage gets up to three more tries. When a platform doesn’t confirm a post, WePosted stops and asks you to look, so nothing goes out twice."],
-        ["Reddit needs your hand", <>Reddit approves apps one by one, so WePosted writes the post and you paste it. <a className={s.u} href="/platforms">See every channel</a>.</>],
+        ["Two channels need your hand", <>Reddit approves apps one by one, and Product Hunt lets no app post. WePosted writes the post and you paste it. <a className={s.u} href="/platforms">See every channel</a>.</>],
       ]}>
-        <Shot step={7} alt="The calendar in WePosted, with the launch post approved for four channels" caption="The calendar after the launch post was approved for four channels" />
+        <Shot step={9} alt="The calendar in WePosted, with the launch post approved for four channels" caption="The calendar after the launch post was approved for four channels" />
+      </Part>
+      <Part id="chat" title="Ask about any of it" items={[
+        ["It knows your work", "The chat sits beside every page. Ask what needs you today, how the last posts did or what to post next week."],
+        ["Talk with one agent", "Type @ and pick one. The LinkedIn agent answers for LinkedIn, with the rules you gave it."],
+        ["Give it your notes", "Add a text file, like notes from a customer call, and ask for a post. What it writes becomes a draft only when you say so."],
+      ]}>
+        <Shot step={10} alt="The chat in WePosted answering the question: what needs me today?" caption="The chat, beside the page you’re on" />
       </Part>
       <Part id="results" title="What came of it" items={[
         ["Numbers from the platforms themselves", "Views, likes, comments, shares and followers, wherever a platform shares them. Where it doesn’t, the page says so instead of showing a zero."],

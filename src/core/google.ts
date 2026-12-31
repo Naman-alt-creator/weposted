@@ -60,7 +60,7 @@ const tokens = (t: Tokens) => ({ accessToken: encrypt(t.accessToken), ...(t.refr
 /** The page to go back to when the sign-in was cancelled or failed. */
 export async function startedFrom(userId: string, state: string): Promise<From> {
   const [saved] = await (await getDb()).select().from(states).where(and(eq(states.state, state), eq(states.userId, userId), eq(states.platform, KIND)));
-  return saved ? (JSON.parse(decrypt(saved.data)) as { from: From }).from : "seo";
+  return saved ? (JSON.parse(decrypt(saved.data)) as { from: From }).from : "seo"; // the secret beside it stays here
 }
 
 /** The same signed-in person must come back, and each sign-in works once. */

@@ -29,7 +29,7 @@ vi.mock("openai", () => {
 
 const { checkArticle, covers, slugOf } = await import("@/core/article");
 const { mayRead, sitemapsIn } = await import("@/core/robots");
-const { judge, look, readersOf, spread } = await import("@/core/seo");
+const { frontOf, judge, look, readersOf, spread } = await import("@/core/seo");
 const { onlyKnownLinks, says } = await import("@/ai/search");
 const { aiSpent } = await import("@/core/plans");
 const { getDb, schema } = await import("@/db");
@@ -50,7 +50,7 @@ const PAGES: Record<string, [number, string, string?]> = {
   "/gone": [404, "no"],
   "/login": [200, html(`<title>Log in</title><meta name="robots" content="noindex">`, `<h1>Log in</h1><p>${LONG}</p>`)],
   "/thanks": [200, html(`<meta name="robots" content="noindex, follow">`, "Thanks")],
-  "/robots.txt": [200, "User-agent: PerplexityBot\nUser-agent: Claude-User\nDisallow: /\n\nUser-agent: *\nDisallow: /admin", "text/plain"],
+  "/robots.txt": [200, "User-agent: PerplexityBot\nUser-agent: Claude-User\nDisallow: /\n\nUser-agent: *\nDisallow: /admin\nDisallow: /login", "text/plain"],
   "/sitemap.xml": [200, `<urlset><url><loc>SITE/about</loc></url><url><loc>SITE/hidden</loc></url><url><loc>SITE/login</loc></url></urlset>`, "application/xml"],
   "/hidden": [200, html(`<title>Hidden</title><meta name="description" content="Only in the sitemap">`, `<h1>Hidden</h1><p>${LONG}</p>`)],
 };
@@ -102,7 +102,7 @@ describe("the SEO agent", () => {
   });
   it("checks a site, remembers it, and compares with last time", async () => {
     const me = await person("seo");
-    expect((await me.web("GET", "/seo")).data).toEqual({ link: "", every: "off", rivals: [], check: null });
+    expect((await me.web("GET", "/seo")).data).toEqual({ link: "", every: "off", canTestSpeed: false, scores: [], rivals: [], check: null });
     expect((await me.web("POST", "/seo/check", {})).data.error.message).toMatch(/address of your website/);
     expect((await me.web("POST", "/seo/check", { link: "linkedin.com/in/ana" })).data.error.message).toMatch(/a page on LinkedIn/);
     const { check } = ok(await me.web("POST", "/seo/check", { link: site }));
@@ -110,6 +110,7 @@ describe("the SEO agent", () => {
     expect(check.pages.map((p: any) => new URL(p.url).pathname).sort()).toEqual(["/", "/about", "/hidden", "/login", "/pricing", "/thanks"]);
     expect(pagesOf("broken")).toEqual(["/gone"]);
     expect(pagesOf("noindex")).toEqual(["/thanks"]); // not /login: keeping that out of search is right
+    expect(pagesOf("blocked")).toBeUndefined();
     expect(pagesOf("same-title")).toEqual(["/", "/about"]);
     expect(pagesOf("description")).toEqual(["/about"]); // not /thanks, which is kept out on purpose
     expect(pagesOf("canonical")).toEqual(["/pricing"]);
@@ -122,6 +123,33 @@ describe("the SEO agent", () => {
     const again = ok(await me.web("POST", "/seo/check", {}));
     expect(again.link).toBe(`${site}/`);
     expect(again.check.before.fix).toBe(check.fix);
+    expect(again.scores.map((s: any) => s.score)).toEqual([check.score, check.score]);
+    expect(check.files).toEqual({ robots: true, llms: false });
+    expect(check.arrive.reduce((a: number, b: number) => a + b)).toBeGreaterThanOrEqual(check.pages.length);
+  });
+  it("sees a home page the way a shared link does, and finds the brand's profiles", () => {
+    const page = html(`<title>Acme</title><meta property="og:title" content="Acme pays bakers"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"sameAs":["https:\\/\\/www.linkedin.com\\/company\\/acme","https://x.com/acme"]}</script>`,
+      `<a href="https://twitter.com/intent/tweet?text=hi">Share</a><a href="https://www.facebook.com/sharer/sharer.php?u=x">Share</a><a href="https://www.instagram.com/acme/">Us</a>`);
+    expect(frontOf(page, "https://acme.test/")).toEqual({ title: "Acme pays bakers", description: "", image: "https://acme.test/s.png", card: "summary_large_image",
+      profiles: [{ id: "linkedin", name: "LinkedIn", url: "https://www.linkedin.com/company/acme" }, { id: "x", name: "X", url: "https://x.com/acme" }, { id: "instagram", name: "Instagram", url: "https://www.instagram.com/acme/" }] });
+    expect(frontOf("<title>Only this</title>", "https://acme.test/")).toEqual({ title: "Only this", description: "", image: "", card: "", profiles: [] });
+  });
+  it("tests the speed only with a key, keeps it, and says why when Google can't", async () => {
+    const me = await person("seo-speed"), real = globalThis.fetch;
+    ok(await me.web("POST", "/seo/check", { link: site }));
+    expect((await me.web("POST", "/seo/speed")).data.error.message).toMatch(/aren't set up/);
+    process.env.PAGESPEED_API_KEY = "speed-key";
+    let status = 200; const calls: string[] = [];
+    globalThis.fetch = (async (u: string, o: RequestInit) => { if (!String(u).includes("/pagespeedonline/")) return real(u, o); calls.push(String(u)); expect(new Headers(o.headers).get("x-goog-api-key")).toBe("speed-key");
+      return Response.json(status === 200 ? { lighthouseResult: { categories: { performance: { score: String(u).includes("mobile") ? 0.714 : 1 } }, audits: { "largest-contentful-paint": { numericValue: 2900.4 }, "first-contentful-paint": { numericValue: 1700 }, "total-blocking-time": { numericValue: 170 }, "cumulative-layout-shift": { numericValue: 0.01234 } } } } : {}, { status }); }) as typeof fetch;
+    try {
+      const { check } = ok(await me.web("POST", "/seo/speed"));
+      expect(check.speed).toMatchObject({ phone: { score: 71, main: 2900, first: 1700, blocked: 170, shift: 0.012 }, computer: { score: 100 } });
+      expect(calls).toHaveLength(2); expect(calls.join()).not.toContain("speed-key");
+      expect(ok(await me.web("POST", "/seo/check", {})).check.speed.phone.score).toBe(71); // stays until the next test
+      status = 429;
+      expect((await me.web("POST", "/seo/speed")).data.error.message).toMatch(/limit for today/);
+    } finally { globalThis.fetch = real; delete process.env.PAGESPEED_API_KEY; }
   });
   it("writes titles only for pages that need one", async () => {
     const me = await person("seo-heads");

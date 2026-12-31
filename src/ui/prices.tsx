@@ -25,9 +25,9 @@ const Gets = ({ p }: { p: Plan }) => (
     <Point name="image" ink="green">{p.extras.picture} AI pictures a month</Point>
     <Point name="pen" ink="pink">{p.extras.article} articles a month for your site</Point>
     <li><img src="/platforms/reddit.svg" width={20} height={20} alt="" /><span>{p.extras.reply} Reddit replies a month, drafted for you to post</span></li>
-    <Point name="radar" ink="teal">{p.tracked} questions tracked in AI answers every week</Point>
-    <Point name="globe" ink="orange">SEO checks every day, up to 50 pages</Point>
-    <Point name="answer" ink="violet">{p.extras.answer} AEO checks a month, to see what your pages answer</Point>
+    <Point name="radar" ink="violet">{p.tracked} questions tracked in AI answers every week</Point>
+    <Point name="globe" ink="green">SEO checks every day, up to 50 pages</Point>
+    <Point name="answer" ink="orange">{p.extras.answer} AEO checks a month, to see what your pages answer</Point>
     <Point name="code" ink="blue">{p.extras.fix} pull requests a month that fix your site</Point>
     <X>{p.paidPosts} X posts a month, {p.paidLinks} with a link</X>
     <Point name="calendar" ink="blue">No limit on posts anywhere else</Point>
@@ -35,7 +35,7 @@ const Gets = ({ p }: { p: Plan }) => (
     <Point name="chart" ink="pink">Post results, website visits and search numbers</Point>
     {p.learning && <Point name="pen" ink="violet">Learns from your edits</Point>}
     {p.approvals && <Point name="link" ink="green">Approval links, so someone else can check a post</Point>}
-    <Point name="plug" ink="teal">Works inside {AGENTS.length} AI agents, over MCP</Point>
+    <Point name="plug" ink="blue">Works inside {AGENTS.length} AI agents, over MCP</Point>
   </ul>
 );
 
@@ -58,7 +58,7 @@ export const Prices = ({ as: H = "h3" }: { as?: "h2" | "h3" }) => (
         <Point name="check" ink="green">Every feature, no monthly limits</Point>
         <Point name="send" ink="orange">All {PLATFORMS.length} channels, with your own API keys</Point>
         <Point name="write" ink="violet">Your own AI key</Point>
-        <Point name="code" ink="teal">Open source under AGPL-3.0</Point>
+        <Point name="code" ink="blue">Open source under AGPL-3.0</Point>
       </ul>
       <a className={s.b} href={`${REPO}#try-it-on-your-computer`}>Get the code</a>
     </div>

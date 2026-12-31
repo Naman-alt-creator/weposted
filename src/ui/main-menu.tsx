@@ -17,7 +17,7 @@ const Ink = ({ name, ink }: { name: IconName; ink: string }) => <span className=
 const Arrow = () => <svg className="mm-arrow" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 10h12M11 5l5 5-5 5" /></svg>;
 
 const DOES: Item[] = [
-  { href: "/features#start", name: "Set up from your website", text: "It reads your site and drafts a strategy", tile: <Ink name="link" ink="teal" /> },
+  { href: "/features#start", name: "Set up from your website", text: "It reads your site and drafts a strategy", tile: <Ink name="link" ink="orange" /> },
   { href: "/features#writing", name: "Writing", text: "A version for every channel", tile: <Ink name="pen" ink="violet" /> },
   { href: "/features#approving", name: "Approving", text: "Nothing goes out without your yes", tile: <Ink name="shield" ink="green" /> },
   { href: "/features#publishing", name: "Publishing", text: "At the times you agreed to", tile: <Ink name="calendar" ink="blue" /> },

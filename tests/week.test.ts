@@ -216,6 +216,12 @@ describe("writing ahead", () => {
   const postsOf = async (workspaceId: string) => (await getDb()).select().from(schema.weekPosts).where(eq(schema.weekPosts.workspaceId, workspaceId)).orderBy(schema.weekPosts.at);
   const asked = async (workspaceId: string) => (await getDb()).select().from(schema.jobs).where(and(eq(schema.jobs.workspaceId, workspaceId), eq(schema.jobs.type, "write_ahead")));
 
+  it("leaves out Dev.to and Product Hunt, which aren't places for a post a day", async () => {
+    const { web, workspaceId } = await ready("launcher", 1);
+    await connect(web, "devto", "producthunt");
+    expect(await writeAhead(workspaceId, start())).toMatchObject({ started: 1, channels: ["LinkedIn", "Mastodon"] });
+  });
+
   it("fills the free days of the coming week, and stops while five wait", async () => {
     const { web, workspaceId } = await ready("regular", 3);
     expect(await writeAhead(workspaceId, start())).toMatchObject({ started: 3, channels: ["LinkedIn", "Mastodon"] });

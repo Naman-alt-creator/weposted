@@ -22,3 +22,4 @@ export const CONTENT_TYPES: Pick[] = [
 ];
 
 export const MAX_AIMS = 8;
+

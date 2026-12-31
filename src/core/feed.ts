@@ -24,7 +24,7 @@ export type FeedItem = {
   /** The page it is about, when that is somewhere else. */
   link: string;
   /** Where it can be read in full and changed. */
-  href: string; made: Date; /** When it goes out once approved. */ goes: Date | null;
+  href: string; made: Date; /** When it goes out once approved. Empty when that time has passed: it then takes the next free one. */ goes: Date | null;
   can: ("approve" | "done" | "skip")[];
 };
 
@@ -45,11 +45,11 @@ async function posts(workspaceId: string): Promise<FeedItem[]> {
   return rows.flatMap((r): FeedItem[] => {
     const mine = versions.filter((x) => x.postId === r.postId && x.status === "draft" && hasPlatform(x.platform));
     if (r.status === "written" && !mine.length) return []; // answered
-    const channels = mine.map((x) => ({ id: x.platform, name: platform(x.platform).name })), first = mine[0]?.content;
+    const channels = mine.map((x) => ({ id: x.platform, name: platform(x.platform).name })), first = mine[0]?.content, late = r.status === "written" && +r.at < Date.now();
     return [{
       id: `post:${r.id}`, kind: "post", agent: channels[0]?.id ?? "", agentName: channels.length === 1 ? `${channels[0].name} agent` : channels.length ? `${channels.map((x) => x.name).join(", ").replace(/, ([^,]*)$/, " and $1")} agents` : "Channel agents", channels,
-      state: r.status === "written" ? "ready" : r.status, title: r.title, text: r.status === "failed" ? r.error : first ? clip(first.parts.length ? first.parts.join("\n\n") : first.text) : "", copy: "", where: "", link: "",
-      href: r.postId ? `/compose/${r.postId}${mine[0] ? `?version=${mine[0].id}` : ""}` : "/week", made: r.createdAt, goes: r.at, can: r.status === "writing" ? [] : r.status === "failed" ? ["skip"] : ["approve", "skip"],
+      state: r.status === "written" ? "ready" : r.status, title: r.title, text: r.status === "failed" ? r.error : first ? clip(first.parts.length ? first.parts.join("\n\n") : first.text) : "", copy: "", where: late ? "Next free time" : "", link: "",
+      href: r.postId ? `/compose/${r.postId}${mine[0] ? `?version=${mine[0].id}` : ""}` : "/week", made: r.createdAt, goes: late ? null : r.at, can: r.status === "writing" ? [] : r.status === "failed" ? ["skip"] : ["approve", "skip"],
     }];
   });
 }

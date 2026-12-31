@@ -16,6 +16,7 @@ import { saveMedia } from "./media";
 import { accessOf, takeDrafts, takeExtra } from "./plans";
 import { htmlToText, safeFetch } from "./safe-fetch";
 import { checkSite, DESCRIPTION, isPrivate, look, readable, siteOf, TITLE, watch } from "./seo";
+import { canTestSpeed, testSpeed } from "./speed";
 import { areasOf, cleanOf, scoreOf } from "./site-score";
 import { research } from "./source";
 import { getBrand } from "./versions";
@@ -47,9 +48,12 @@ const seoCount = (r: SeoResult) => ({ fix: r.issues.filter((i) => i.level === "f
 export async function seoOf(workspaceId: string) {
   const [{ link, auto, rivals }, rows] = await Promise.all([setupOf(workspaceId), history<SeoResult>(workspaceId, "seo")]);
   const [last, ...before] = rows;
+  const here = (r: Row<SeoResult>) => new URL(r.result.link).host === new URL(last.result.link).host;
   // Only the same site can be compared.
-  const old = last && before.find((r) => new URL(r.result.link).host === new URL(last.result.link).host);
-  return { link, every: everyOf(auto, "seo"), rivals: rivals.map(({ known, ...r }) => ({ ...r, pages: known.length })), check: last ? { ...last.result, ...seoCount(last.result), score: scoreOf(last.result), clean: cleanOf(last.result), areas: areasOf(last.result), checkedAt: last.createdAt, before: old ? { ...seoCount(old.result), score: scoreOf(old.result), checkedAt: old.createdAt } : null } : null };
+  const old = last && before.find(here);
+  // A new check starts without a speed test, so the last one stays until there is another.
+  const speed = last && rows.find((r) => here(r) && r.result.speed)?.result.speed;
+  return { link, canTestSpeed: canTestSpeed(), scores: last ? rows.filter(here).map((r) => ({ score: scoreOf(r.result), at: r.createdAt })).reverse() : [], every: everyOf(auto, "seo"), rivals: rivals.map(({ known, ...r }) => ({ ...r, pages: known.length })), check: last ? { ...last.result, speed, ...seoCount(last.result), score: scoreOf(last.result), clean: cleanOf(last.result), areas: areasOf(last.result), checkedAt: last.createdAt, before: old ? { ...seoCount(old.result), score: scoreOf(old.result), checkedAt: old.createdAt } : null } : null };
 }
 export async function runSeo(workspaceId: string, link?: string) {
   const at = link?.trim() || (await setupOf(workspaceId)).link;
@@ -59,6 +63,15 @@ export async function runSeo(workspaceId: string, link?: string) {
   await add(workspaceId, "seo", result);
   await ran(workspaceId, "seo");
   await Promise.all([watchRivals(workspaceId), refreshGoogle(workspaceId).catch(() => {})]); // not everyone connected Google
+  return seoOf(workspaceId);
+}
+
+/** Google's speed test of the home page, kept with the last check. */
+export async function runSpeed(workspaceId: string) {
+  const [last] = await history<SeoResult>(workspaceId, "seo");
+  if (!last) throw new AppError("conflict", "Check your site first.");
+  const speed = await testSpeed(last.result.link);
+  await (await getDb()).update(checks).set({ result: { ...last.result, speed } }).where(eq(checks.id, last.id));
   return seoOf(workspaceId);
 }
 
@@ -324,6 +337,7 @@ export async function turn(workspaceId: string, agent: AutoAgent): Promise<{ tit
   if (agent === "seo") {
     const old = (await seoOf(workspaceId)).check;
     const { check, rivals } = await runSeo(workspaceId);
+    if (canTestSpeed()) await runSpeed(workspaceId).catch(() => {}); // the check stands without it
     const had = new Set(old?.issues.map((i) => i.id));
     const issues = check!.issues.filter((i) => !had.has(i.id));
     const pages = rivals.flatMap((r) => r.fresh.filter((f) => f.seen === r.checkedAt));

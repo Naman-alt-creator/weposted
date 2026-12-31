@@ -155,6 +155,18 @@ describe("chat", () => {
     void userId;
   });
 
+  it("works from the files someone adds, and keeps them for the next question", async () => {
+    const { web } = await person("filer"), notes = { name: "call-notes.md", text: "Loafly was paid late twice in March." };
+    answers.push(reply({}), reply({}));
+    const chat = ok(await web("POST", "/chats/messages", { message: "What stands out?", files: [notes] }));
+    expect(chat.messages[0].files).toEqual(["call-notes.md"]);
+    expect(all(asked[0])).toContain(notes.text);
+    ok(await web("POST", "/chats/messages", { chatId: chat.id, message: "And in one line?" }));
+    expect(all(asked.at(-1))).toContain(notes.text);
+    expect(JSON.stringify(ok(await web("GET", `/chats/${chat.id}`)))).not.toContain(notes.text); // only the names are sent back
+    for (const files of [[{ name: "long.txt", text: "a".repeat(12_001) }], [notes, notes, notes, notes], [{ name: "empty.txt", text: " " }]]) expect((await web("POST", "/chats/messages", { message: "Hi", files })).status).toBe(400);
+  });
+
   it("saves nothing when there is no answer", async () => {
     const { web } = await person("unlucky");
     answers.push(new Error("down"));
@@ -218,6 +230,6 @@ describe("to do", () => {
     await db.insert(schema.weekPosts).values({ workspaceId, starts: next, at: new Date(), title: "Planned", status: "written", postId: draft.id });
     for (const platform of ["x", "linkedin"]) await db.insert(schema.versions).values({ workspaceId, postId: draft.id, platform, format: "post", content: { title: "", text: "Text", parts: [] } });
     expect(ok(await web("GET", "/home")).todo).toMatchObject([{ kind: "failed" }, { kind: "reconnect" }]);
-    expect(ok(await web("GET", "/feed")).items).toMatchObject([{ kind: "post", agentName: "X and LinkedIn agents", title: "Planned" }]);
+    expect(ok(await web("GET", "/feed")).items).toMatchObject([{ kind: "post", agentName: "X and LinkedIn agents", title: "Planned", goes: null, where: "Next free time" }]);
   });
 });

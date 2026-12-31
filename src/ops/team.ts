@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { askClient, closeLink, deleteBrand, listBrands, listLinks, openBrand } from "@/core/team";
-import { deleteAccount, exportBrand } from "@/core/my-account";
+import { deleteAccount, exportBrand, updateAccount } from "@/core/my-account";
 import { op } from "./define";
 
 export const teamOps = [
@@ -19,6 +19,11 @@ export const teamOps = [
   op({
     name: "workspace.export", summary: "Get a copy of everything made in the open brand: posts, strategy, articles, checks and links to the files, which work for a day.", scope: "account", method: "GET", path: "/workspace/export",
     input: z.object({}), run: (ctx) => exportBrand(ctx.workspaceId, ctx.userId),
+  }),
+  op({
+    name: "account.update", summary: "Change your own name.", scope: "account", method: "PATCH", path: "/account", withoutWorkspace: true,
+    input: z.object({ name: z.string().trim().min(1).max(80).optional() }),
+    run: (ctx, i) => updateAccount(ctx.userId, i),
   }),
   op({
     name: "account.delete", summary: "Delete your account with every brand you own, and end a paid plan. Posts that are already out stay up.", scope: "account", method: "POST", path: "/account/delete", destructive: true, withoutWorkspace: true,

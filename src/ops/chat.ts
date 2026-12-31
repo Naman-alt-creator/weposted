@@ -11,7 +11,8 @@ export const chatOps = [
   op({ name: "chats.get", summary: "Read one of your chats.", scope: "read", method: "GET", path: "/chats/{id}", input: z.object({ id }), run: (ctx, i) => getChat(ctx, i.id) }),
   op({
     name: "chats.send", summary: "Ask WePosted, or one channel's agent, a question or for a post. It knows the strategy, what is planned and the results. It only answers and suggests: use chats.accept to keep a suggestion.", scope: "write", method: "POST", path: "/chats/messages",
-    input: z.object({ message: z.string().trim().min(1).max(4000), chatId: id.optional().describe("Go on with this chat. Leave out to start one"), platform: z.string().optional().describe("Start with this channel's agent. Leave out for WePosted as a whole") }),
+    input: z.object({ message: z.string().trim().min(1).max(4000), chatId: id.optional().describe("Go on with this chat. Leave out to start one"), platform: z.string().optional().describe("Start with this channel's agent. Leave out for WePosted as a whole"),
+      files: z.array(z.object({ name: z.string().trim().min(1).max(120), text: z.string().trim().min(1).max(12_000) })).max(3).optional().describe("Text files to work from, such as notes or a transcript. They stay with the chat") }),
     run: (ctx, i) => sendMessage(ctx, i),
   }),
   op({

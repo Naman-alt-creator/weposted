@@ -1,5 +1,5 @@
 // The SEO agent: reads a site the way a search engine first sees it, and says what to fix. Fixed rules only, so it uses no AI.
-import type { GeoReader, Rival, SeoIssue, SeoResult } from "@/db/schema";
+import type { FrontPage, GeoReader, Rival, SeoIssue, SeoResult } from "@/db/schema";
 import { AppError } from "./errors";
 import { CHECKS } from "./site-score";
 import { websiteOf } from "./links";
@@ -41,6 +41,21 @@ export function look(html: string, url: string, robotsHeader = ""): Seen {
   };
 }
 
+const PROFILES: [id: string, name: string, at: RegExp][] = [
+  ["linkedin", "LinkedIn", /^(?:[a-z]{2,3}\.)?linkedin\.com\/(company|in|school|showcase)\/[^/?#]+/i], ["x", "X", /^(x|twitter)\.com\/(?!intent\b|share\b|home\b|search\b|i\/)[^/?#]+/i], ["instagram", "Instagram", /^instagram\.com\/(?!p\/|reel\/)[^/?#]+/i],
+  ["tiktok", "TikTok", /^tiktok\.com\/@[^/?#]+/i], ["facebook", "Facebook", /^facebook\.com\/(?!sharer\b|share\b|dialog\b|plugins\b|tr\b)[^/?#]+/i], ["reddit", "Reddit", /^reddit\.com\/(r|u|user)\/[^/?#]+/i],
+];
+/** How the home page looks when someone shares it, and which of the brand's profiles it points to: as a link, or as sameAs in its structured data. */
+export function frontOf(html: string, url: string): FrontPage {
+  const seen = look(html, url), code = html.replace(/<!--[\s\S]*?-->/g, " ");
+  const same = [...code.matchAll(/"sameAs"\s*:\s*(\[[^\]]*\]|"[^"]*")/gi)].flatMap((m) => [...m[1].matchAll(/https?:[^"\s]+/g)].map((x) => x[0].replace(/\\\//g, "/")));
+  const all = [...seen.links, ...same].map((l) => [l, l.replace(/^https?:\/\/(www\.)?/i, "")] as const);
+  let image = meta(code, "og:image");
+  try { image = image && new URL(image, url).toString(); } catch { image = ""; }
+  return { title: (meta(code, "og:title") || seen.title).slice(0, 300), description: (meta(code, "og:description") || seen.description).slice(0, 500), image, card: meta(code, "twitter:card"),
+    profiles: PROFILES.flatMap(([id, name, at]) => { const found = all.find(([, bareLink]) => at.test(bareLink)); return found ? [{ id, name, url: found[0] }] : []; }) };
+}
+
 /** Longer than this and people leave. Eight pages are read at once, so it is generous. */
 const SLOW = 3000;
 type Site = { https: boolean; robots: string | null; sitemap: number | null; pages: Seen[]; broken: { url: string; found: string }[]; slow?: { url: string; found: string }[] };
@@ -61,7 +76,7 @@ export function judge(site: Site): { issues: SeoIssue[]; passed: string[] } {
   const same = (of: (p: Seen) => string) => { const seen = new Map<string, number>(); for (const p of site.pages) if (!p.noindex && of(p)) seen.set(of(p).toLowerCase(), (seen.get(of(p).toLowerCase()) ?? 0) + 1); return open((p) => (seen.get(of(p).toLowerCase()) ?? 0) > 1); };
   const home = site.pages[0]?.url ?? "";
 
-  rule("fix", "blocked", "Your robots.txt keeps Google out", "Google can't read these pages, so it has little to show for them.", "Remove the Disallow line that covers them from robots.txt.", site.robots ? site.pages.filter((p) => !mayRead(site.robots!, "Googlebot", new URL(p.url).pathname)).map((p) => ({ url: p.url, found: "Blocked for Googlebot" })) : [], () => "User-agent: Googlebot\nAllow: /");
+  rule("fix", "blocked", "Your robots.txt keeps Google out", "Google can't read these pages, so it has little to show for them.", "Remove the Disallow line that covers them from robots.txt.", site.robots ? site.pages.filter((p) => !isPrivate(p.url) && !mayRead(site.robots!, "Googlebot", new URL(p.url).pathname)).map((p) => ({ url: p.url, found: "Blocked for Googlebot" })) : [], () => "User-agent: Googlebot\nAllow: /");
   rule("fix", "noindex", "Pages that ask not to be in search", "A noindex tag keeps a page out of results. That is right for sign-in or thank-you pages, and wrong for the rest.", "Remove the noindex tag from every page people should find.", on((p) => p.noindex && !isPrivate(p.url), () => "noindex"));
   rule("fix", "broken", "Pages that don't open", "People and search engines reach a dead end.", "Bring the page back, or change the link to one that works.", site.broken);
   rule("improve", "slow", "Pages that answer slowly", "People leave a page that keeps them waiting, and Google reads fewer pages of a slow site.", "Ask whoever hosts your site to turn on page caching, and check these pages first.", site.slow ?? []);
@@ -159,7 +174,7 @@ export async function checkSite(link: string): Promise<SeoResult> {
   if (!/html/i.test(front.type) && !/<html/i.test(html.slice(0, 2000))) throw new AppError("invalid", "That address isn't a web page. Add your site's home page.");
   const home = new URL(front.url);
   const inside = (u: string) => { try { return new URL(u).host.replace(/^www\./, "") === home.host.replace(/^www\./, ""); } catch { return false; } };
-  const robots = await text(new URL("/robots.txt", home).toString());
+  const [robots, llms] = await Promise.all([text(new URL("/robots.txt", home).toString()), text(new URL("/llms.txt", home).toString())]);
   const listed = await listedBy(home, robots);
   const seen = new Set([bare(home.toString())]);
   const own = look(html, front.url, String(front.headers["x-robots-tag"] ?? ""));
@@ -177,5 +192,5 @@ export async function checkSite(link: string): Promise<SeoResult> {
   }); });
   // Two links can lead to one page.
   const all = [own, ...read.filter((p): p is Seen => p !== null)].filter((p, i, list) => list.findIndex((x) => bare(x.url) === bare(p.url)) === i);
-  return { link: front.url, pages: all.map(({ url, title, description }) => ({ url, title, description })), more, ms: times.sort((a, b) => a - b)[Math.floor(times.length / 2)], sitemap: listed?.length ?? null, ...judge({ https: home.protocol === "https:", robots, sitemap: listed?.length ?? null, pages: all, broken, slow }) };
+  return { link: front.url, pages: all.map(({ url, title, description }) => ({ url, title, description })), more, files: { robots: Boolean(robots?.trim()), llms: Boolean(llms?.trim()) }, front: frontOf(html, front.url), arrive: [times.filter((t) => t <= 800).length, times.filter((t) => t > 800 && t <= 1800).length, times.filter((t) => t > 1800).length], ms: times.sort((a, b) => a - b)[Math.floor(times.length / 2)], sitemap: listed?.length ?? null, ...judge({ https: home.protocol === "https:", robots, sitemap: listed?.length ?? null, pages: all, broken, slow }) };
 }

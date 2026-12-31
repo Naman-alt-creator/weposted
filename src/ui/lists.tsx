@@ -30,7 +30,7 @@ export function Signatures({ signatures }: { signatures: Signature[] }) {
       <div><button type="button" className="btn primary" disabled={signatures.length >= 20} onClick={() => edit(signatures.length)}>New signature</button></div>
       {open !== null && (
         <Dialog title={signatures[open] ? "Edit signature" : "New signature"} onClose={() => setOpen(null)}>
-          <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); const one = { name: v.name.trim(), text: v.text.trim() }; save(signatures[open] ? signatures.map((s, i) => (i === open ? one : s)) : [...signatures, one], "Saved."); }}>
+          <form className="section" style={{ gap: 24 }} onSubmit={(e) => { e.preventDefault(); const one = { name: v.name.trim(), text: v.text.trim() }; save(signatures[open] ? signatures.map((s, i) => (i === open ? one : s)) : [...signatures, one], "Saved."); }}>
             <div className="field"><label htmlFor="g-name">Name</label><input id="g-name" autoFocus maxLength={60} value={v.name} placeholder="Personal" onChange={(e) => setV({ ...v, name: e.target.value })} />{taken && <span className="help err">You already have one with this name.</span>}</div>
             <div className="field"><label htmlFor="g-text">Text</label><textarea id="g-text" maxLength={500} value={v.text} onChange={(e) => setV({ ...v, text: e.target.value })} /></div>
             <div className="foot"><button type="button" className="btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Cancel</button><button className="btn primary" disabled={!!busy || taken || !v.name.trim() || !v.text.trim()}>{busy ? "Saving…" : "Save"}</button></div>

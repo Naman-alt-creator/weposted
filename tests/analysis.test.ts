@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 const asked: any[] = [];
 let broken = false;
 const PLAN = {
-  name: "Loafly", about: "Payroll for small bakeries.", audience: "Bakery owners with fewer than ten people.", tone: "Plain and warm.", message: "Payday should take ten minutes.", perWeek: 5,
+  name: "Loafly", category: "Payroll software", cta: "Start free", position: "For bakeries with changing shifts.", customers: [], messages: [], doubts: [], channels: [], month: [], about: "Payroll for small bakeries.", audience: "Bakery owners with fewer than ten people.", tone: "Plain and warm.", message: "Payday should take ten minutes.", perWeek: 5,
   model: "A monthly subscription for each bakery.", features: ["Pays staff on changing shifts"], voice: ["Say payday, not payroll run."], marketing: ["Write what bakers ask before the first payday."],
   topics: [{ name: "Payday", why: "It happens every month." }],
   ideas: ["Payday slips when shifts change", "An office payroll tool misses the night shift", "Ten people need ten different hours", "The bank opens after the bakers start", "Small teams get the big tools"].map((title) => ({ topic: "Payday", title, angle: "Every baker with staff meets this.", lines: ["We run payroll for bakeries with fewer than ten people"] })),
@@ -93,6 +93,22 @@ describe("the website analysis", () => {
     // The agents carry on by themselves.
     const [setup] = await (await getDb()).select().from(schema.searchSetups).where(eq(schema.searchSetups.workspaceId, workspaceId));
     expect(Object.keys(setup.auto).sort()).toEqual(["aeo", "geo", "reddit", "seo", "writer"]);
+  });
+
+  it("checks the site while someone answers setup, and writes the strategy from the answers", async () => {
+    const { web } = await person("setup");
+    const started = ok(await web("POST", "/analysis", { link: site, wait: true }));
+    expect(started.steps.filter((s: any) => s.state === "asking").map((s: any) => s.id)).toEqual(["plan"]);
+    await work();
+    expect(await stateOf(web)).toMatchObject({ plan: "asking", seo: "done", rivals: "waiting" });
+    expect(asked.some((a) => a.text?.format?.schema?.properties?.perWeek)).toBe(false);
+    ok(await web("PATCH", "/brand", { role: "Founder", team: "Just me", market: "Germany and Austria", doesNow: "A newsletter", goals: ["Get more customers"] }));
+    expect(ok(await web("POST", "/analysis", {})).steps[0].state).toBe("waiting");
+    await work();
+    expect(await stateOf(web)).toMatchObject({ plan: "done", rivals: "done", posts: "done" });
+    const plan = JSON.stringify(asked.find((a) => a.text?.format?.schema?.properties?.perWeek));
+    for (const said of ["Just me", "A newsletter", "Get more customers"]) expect(plan).toContain(said);
+    expect(ok(await web("GET", "/files/product-information")).markdown).toContain("Germany and Austria");
   });
 
   it("takes the finds out of the feed when they're done or not wanted", async () => {

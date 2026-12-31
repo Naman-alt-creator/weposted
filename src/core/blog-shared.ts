@@ -31,4 +31,4 @@ export const cardOf = ({ slug, title, topic, cover, publishedAt }: Card): Card =
 export const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 /** Colours for the picture people see when a post without a cover is shared. The same as the site. */
-export const CARD_LOOK = { paper: "#161615", ink: "#E9E6DF", soft: "#A5A199" };
+export const CARD_LOOK = { paper: "#060605", ink: "#E9E6DF", soft: "#A5A199" };

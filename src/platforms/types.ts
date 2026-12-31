@@ -131,6 +131,8 @@ export type Platform = {
   /** "assisted" platforms have no publishing API: WePosted prepares the post and reminds the person to publish it. */
   publishing: "api" | "assisted";
   connect: OAuthSpec | FieldsSpec;
+  /** For something that happens now and then, such as a launch, so planned weeks leave it out. */
+  occasional?: true;
   /** People ask questions here in the open, so its agent also looks for ones worth answering. */
   threads?: boolean;
   /** The network bills whoever owns the app, in cents a time. Plans limit these posts, and their numbers are read less often. */

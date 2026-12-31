@@ -31,7 +31,7 @@ export async function getVersion(workspaceId: string, id: string): Promise<Versi
   return row;
 }
 
-const shared = ({ model, features, voice, marketing, rivals }: Plan) => ({ model, features, voice, marketing, rivals });
+const shared = ({ model, features, voice, marketing, rivals, position, messages }: Plan) => ({ model, features, voice, marketing, rivals, position, messages });
 export async function getBrand(workspaceId: string) {
   const db = await getDb();
   const [row] = await db.select().from(schema.brandVoices).innerJoin(schema.workspaces, eq(schema.workspaces.id, schema.brandVoices.workspaceId)).leftJoin(schema.strategies, eq(schema.strategies.workspaceId, schema.brandVoices.workspaceId)).where(eq(schema.brandVoices.workspaceId, workspaceId));

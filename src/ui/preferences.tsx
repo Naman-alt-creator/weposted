@@ -46,7 +46,7 @@ export function DeleteBrand({ name }: { name: string }) {
       <div><h2>Delete this brand</h2><p className="muted">Its posts, strategy, files and numbers are deleted for good. What is already published stays up. A paid plan isn&apos;t cancelled by this.</p></div>
       <div><button type="button" className="btn err" onClick={() => { setTyped(""); setOpen(true); }}>Delete {name}…</button></div>
       {open && <Dialog title={`Delete ${name}?`} onClose={() => setOpen(false)}>
-        <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); run("delete", async () => { await api("POST", "/workspace/delete", { name: typed }); window.location.assign("/home"); await new Promise(() => {}); }); }}>
+        <form className="section" style={{ gap: 24 }} onSubmit={(e) => { e.preventDefault(); run("delete", async () => { await api("POST", "/workspace/delete", { name: typed }); window.location.assign("/home"); await new Promise(() => {}); }); }}>
           <p className="muted">Everything in this brand is deleted, and approved posts won&apos;t go out. This can&apos;t be undone.</p>
           <div className="field"><label htmlFor="sure-name">Type {name} to confirm</label><input id="sure-name" autoFocus autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} /></div>
           <div className="foot"><button type="button" className="btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Cancel</button><button className="btn primary" disabled={!!busy || typed.trim() !== name.trim()}>{busy ? "Deleting…" : "Delete for good"}</button></div>
@@ -84,7 +84,7 @@ export function DeleteAccount({ email, paid }: { email: string; paid: boolean })
       <div><h2>Delete your account</h2><p className="muted">Your brand is deleted for good. What is already published stays up.{paid && " A paid plan ends, and you aren\u2019t charged again."}</p></div>
       <div><button type="button" className="btn err" onClick={() => { setTyped(""); setOpen(true); }}>Delete my account…</button></div>
       {open && <Dialog title="Delete your account?" onClose={() => setOpen(false)}>
-        <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); run("delete", async () => { await api("POST", "/account/delete", { email: typed }); window.location.assign("/"); await new Promise(() => {}); }); }}>
+        <form className="section" style={{ gap: 24 }} onSubmit={(e) => { e.preventDefault(); run("delete", async () => { await api("POST", "/account/delete", { email: typed }); window.location.assign("/"); await new Promise(() => {}); }); }}>
           <p className="muted">Your brand, posts, files and connected channels are deleted, and approved posts won&apos;t go out. This can&apos;t be undone.</p>
           <div className="field"><label htmlFor="sure-email">Type {email} to confirm</label><input id="sure-email" type="email" autoFocus autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} /></div>
           <div className="foot"><button type="button" className="btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Cancel</button><button className="btn primary" disabled={!!busy || typed.trim().toLowerCase() !== email.toLowerCase()}>{busy ? "Deleting…" : "Delete for good"}</button></div>

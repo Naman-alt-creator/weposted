@@ -18,7 +18,7 @@ export function AgentPage({ agent: a, timezone, children }: { agent: Agent; time
     <>
       <Head title={<span className="actions"><Glyph id={a.platform} name={a.platformName} />{a.name}</span>} meta={a.accounts.map((x) => x.handle).join(", ") || "Not connected"}>
         {a.accounts.some((x) => x.status === "expired") && <Link className="btn" href="/channels">Reconnect</Link>}
-        {a.accounts.length ? <button type="button" className="btn primary" onClick={() => openChat(a.platform)}>Chat</button> : <Link className="btn primary" href="/channels">Connect {a.platformName}</Link>}
+        {a.accounts.length ? <button type="button" className={children ? "btn" : "btn primary"} onClick={() => openChat(a.platform)}>Chat</button> : <Link className="btn primary" href="/channels">Connect {a.platformName}</Link>}
       </Head>
       {children && <div className="page mid">{children}</div>}
       <div className="page mid agent-page">

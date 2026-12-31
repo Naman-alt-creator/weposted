@@ -65,7 +65,7 @@ describe("writing with OpenAI", () => {
   });
   it("keeps a strategy to what the pages say", async () => {
     const text = "Description: Payroll for bakeries. We started after a missed payday in 2019.";
-    answers.push({ json: { name: "Loafly", about: "Payroll for bakeries.", audience: "", tone: "", message: "m".repeat(400), perWeek: 3, model: "They sell payroll.", features: ["Pays staff", " "], voice: ["Short  sentences."], marketing: ["f".repeat(400)], topics: [{ name: "Payday", why: "It matters." }], ideas: [
+    answers.push({ json: { name: "Loafly", category: "Payroll software", cta: "Start free", position: "For bakeries with changing shifts.", customers: [], messages: [], doubts: [], channels: [], month: [], about: "Payroll for bakeries.", audience: "", tone: "", message: "m".repeat(400), perWeek: 3, model: "They sell payroll.", features: ["Pays staff", " "], voice: ["Short  sentences."], marketing: ["f".repeat(400)], topics: [{ name: "Payday", why: "It matters." }], ideas: [
       { topic: "payday", title: "A missed payday started it", angle: "", lines: ["We started after a missed payday in 2019."] },
       { topic: "Growth", title: "We doubled revenue", angle: "", lines: ["Revenue doubled"] },
     ] } });

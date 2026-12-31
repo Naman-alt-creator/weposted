@@ -33,10 +33,33 @@ export function ViewsPerDay({ days }: { days: { day: string; views: number }[] }
         onPointerMove={(e) => setAt(Math.min(days.length - 1, Math.max(0, Math.floor((e.clientX - e.currentTarget.getBoundingClientRect().left) / step))))} onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)}
         onKeyDown={(e) => { const d = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0; if (d) { e.preventDefault(); setAt((n) => Math.min(days.length - 1, Math.max(0, (n ?? (d > 0 ? -1 : days.length)) + d))); } }}>
         <line x1="0" x2={width} y1={BARS - .5} y2={BARS - .5} stroke="var(--border)" />
-        {days.map((d, i) => { const [t, r] = [h(d.views), Math.min(4, bar / 2, h(d.views))]; return t > 0 && <path key={d.day} d={`M${x(i)},${BARS} v${-(t - r)} q0,${-r} ${r},${-r} h${bar - 2 * r} q${r},0 ${r},${r} v${t - r} z`} fill={i === best || i === at ? "var(--accent)" : "var(--border)"} />; })}
+        {days.map((d, i) => { const [t, r] = [h(d.views), Math.min(4, bar / 2, h(d.views))]; return t > 0 && <path key={d.day} d={`M${x(i)},${BARS} v${-(t - r)} q0,${-r} ${r},${-r} h${bar - 2 * r} q${r},0 ${r},${r} v${t - r} z`} fill={i === best || i === at ? "var(--chart-1)" : "var(--chart-muted)"} />; })}
       </svg>
-      {at !== null && <div className="tip" role="status" style={{ left: Math.min(width - 60, Math.max(60, x(at) + bar / 2)), top: -8 }}><strong style={{ fontWeight: 600 }}>{compact(days[at].views)}</strong> {dayText(days[at].day)}</div>}
+      {at !== null && <div className="tip" role="status" style={{ left: Math.min(width - 60, Math.max(60, x(at) + bar / 2)), top: -8 }}><strong style={{ fontWeight: 500 }}>{compact(days[at].views)}</strong> {dayText(days[at].day)}</div>}
       <div className="between meta" style={{ paddingTop: 8 }}><span>{dayText(days[0].day)}</span><span>{dayText(days[Math.floor(days.length / 2)].day)}</span><span>{dayText(days.at(-1)!.day)}</span></div>
+    </div>
+  );
+}
+
+const TALL = 120;
+/** One score at every check, oldest first. Point at the line, or use the arrow keys, to read it. */
+export function ScoreLine({ points }: { points: { value: number; name: string }[] }) {
+  const [box, width] = useWidth();
+  const [at, setAt] = useState<number | null>(null);
+  const last = points.length - 1, low = Math.max(0, Math.floor((Math.min(...points.map((p) => p.value)) - 10) / 10) * 10);
+  const x = (i: number) => 5 + (i / last) * (width - 10), y = (v: number) => 8 + (1 - (v - low) / (100 - low)) * (TALL - 16);
+  const move = (n: number) => setAt(Math.min(last, Math.max(0, n)));
+  return (
+    <div className="chart" ref={box}>
+      <svg height={TALL} viewBox={`0 0 ${width} ${TALL}`} role="img" tabIndex={0} aria-label={`Score over time: ${points[0].value} on ${points[0].name}, ${points[last].value} on ${points[last].name}. Use the arrow keys to read each check.`}
+        onPointerMove={(e) => move(Math.round(((e.clientX - e.currentTarget.getBoundingClientRect().left - 5) / (width - 10)) * last))} onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)}
+        onKeyDown={(e) => { const d = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0; if (d) { e.preventDefault(); move((at ?? (d > 0 ? -1 : last + 1)) + d); } }}>
+        <line x1="0" x2={width} y1={TALL - .5} y2={TALL - .5} stroke="var(--border)" />
+        <polyline points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ")} fill="none" stroke="var(--chart-1)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx={x(at ?? last)} cy={y(points[at ?? last].value)} r="4" fill="var(--chart-1)" stroke="var(--bg-base)" strokeWidth="2" />
+      </svg>
+      {at !== null && <div className="tip" role="status" style={{ left: Math.min(width - 50, Math.max(50, x(at))), top: -24 }}><strong style={{ fontWeight: 500 }}>{points[at].value}</strong> {points[at].name}</div>}
+      <div className="between meta" style={{ paddingTop: 8 }}><span>{points[0].name}</span>{points[0].name !== points[last].name && <span>{points[last].name}</span>}</div>
     </div>
   );
 }
@@ -48,8 +71,8 @@ const WEEK = [1, 2, 3, 4, 5, 6, 0];
 export function BestTimes({ times }: { times: Overview["times"] }) {
   const [at, setAt] = useState<string | null>(null);
   const top = Math.max(...times.cells.map((c) => c.score), 0);
-  // Five steps of one colour, faint to strong. Empty parts of the week stay blank instead of looking bad.
-  const shade = (score: number) => [8, 20, 40, 65, 95][Math.min(4, Math.floor((score / (top || 1)) * 5))];
+  // Four steps of one colour, faint to strong. Parts of the week without a post keep the empty colour.
+  const shade = (score: number) => 1 + Math.min(3, Math.floor((score / (top || 1)) * 4));
   const says = (w: number, b: number) => { const c = times.cells.find((x) => x.weekday === w && x.band === b); return `${WEEKDAYS[w]}, ${HOURS[b]}: ${c ? `${c.posts} ${c.posts === 1 ? "post" : "posts"}, ${c.score >= 1 ? `${Math.round((c.score - 1) * 100)}% above` : `${Math.round((1 - c.score) * 100)}% below`} your average` : "no posts yet"}`; };
   return (
     <div className="section" onPointerLeave={() => setAt(null)}>
@@ -57,7 +80,7 @@ export function BestTimes({ times }: { times: Overview["times"] }) {
         <span role="row" style={{ display: "contents" }}><span role="columnheader" aria-label="Day" />{BANDS.map((b) => <span role="columnheader" key={b}>{b}</span>)}</span>
         {WEEK.map((w) => <span role="row" key={w} style={{ display: "contents" }}><span role="rowheader">{WEEKDAYS[w].slice(0, 3)}</span>{BANDS.map((_, b) => {
           const c = times.cells.find((x) => x.weekday === w && x.band === b);
-          return <span role="cell" key={b} className="cell" aria-label={says(w, b)} onPointerEnter={() => setAt(says(w, b))} style={{ background: c ? `color-mix(in srgb, var(--accent) ${shade(c.score)}%, var(--bg-surface))` : "var(--bg-card)" }} />;
+          return <span role="cell" key={b} className="cell" aria-label={says(w, b)} onPointerEnter={() => setAt(says(w, b))} style={{ background: `var(--heat-${c ? shade(c.score) : 0})` }} />;
         })}</span>)}
       </div>
       <p className="meta" style={{ minHeight: 36 }}>{at ?? (times.best ? <>Your best slot: <b style={{ fontWeight: 500, color: "var(--text-primary)" }}>{WEEKDAYS[times.best.weekday]}, {HOURS[times.best.band]}</b></> : "No time stands out yet.")}</p>
@@ -113,16 +136,16 @@ function FollowerCard({ a }: { a: Account }) {
   return (
     <figure className="card">
       <figcaption><span className="actions"><Glyph id={a.platform} name={a.name} /><span>{a.name} <span className="muted">{a.handle}</span></span></span></figcaption>
-      <div><b style={{ fontSize: "var(--t-title)", fontWeight: 600 }}>{compact(a.current)}</b> <span className="muted">{a.change === 0 ? "no change" : `${a.change > 0 ? "+" : "−"}${compact(Math.abs(a.change))}`} since {dayText(s[0].day)}</span></div>
+      <div><b style={{ fontSize: "var(--t-title)", fontWeight: 500 }}>{compact(a.current)}</b> <span className="muted">{a.change === 0 ? "no change" : `${a.change > 0 ? "+" : "−"}${compact(Math.abs(a.change))}`} since {dayText(s[0].day)}</span></div>
       {s.length < 2 ? <p className="muted">The line starts once there are two days to compare.</p> : (
         <div className="chart" ref={box}>
           <svg height={H} viewBox={`0 0 ${width} ${H}`} role="img" tabIndex={0} aria-label={`${a.name} followers from ${low} to ${high}. Use the arrow keys to read each day.`}
             onPointerMove={(e) => setAt(nearest(e.clientX - e.currentTarget.getBoundingClientRect().left))} onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)}
             onKeyDown={(e) => { const d = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0; if (d) { e.preventDefault(); setAt(Math.min(s.length - 1, Math.max(0, point + d))); } }}>
-            <line x1="0" x2={width} y1={H - 10} y2={H - 10} stroke="var(--border)" /><line x1="0" x2={width} y1={10} y2={10} stroke="var(--divider)" />
+            <line x1="0" x2={width} y1={H - 10} y2={H - 10} stroke="var(--border)" /><line x1="0" x2={width} y1={10} y2={10} stroke="var(--chart-grid)" />
             {at !== null && <line x1={x(at)} x2={x(at)} y1="0" y2={H - 10} stroke="var(--text-secondary)" />}
-            <polyline points={s.map((p, i) => `${x(i)},${y(p.followers)}`).join(" ")} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-            <circle cx={x(point)} cy={y(s[point].followers)} r="4" fill="var(--accent)" stroke="var(--bg-surface)" strokeWidth="2" />
+            <polyline points={s.map((p, i) => `${x(i)},${y(p.followers)}`).join(" ")} fill="none" stroke="var(--chart-1)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+            <circle cx={x(point)} cy={y(s[point].followers)} r="4" fill="var(--chart-1)" stroke="var(--bg-surface)" strokeWidth="2" />
           </svg>
           {at !== null && <div className="tip" role="status" style={{ left: Math.min(width - 56, Math.max(56, x(at))), top: -34 }}><strong style={{ fontWeight: 500 }}>{compact(s[at].followers)}</strong> {dayText(s[at].day)}</div>}
           <div className="between meta"><span>{dayText(s[0].day)}</span><span>{compact(low)} to {compact(high)}</span><span>{dayText(s.at(-1)!.day)}</span></div>

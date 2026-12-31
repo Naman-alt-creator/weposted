@@ -10,6 +10,7 @@ const PATHS = {
   menu: "M4 6h12M4 10h12M4 14h12",
   updown: "M7 8l3-3 3 3M7 12l3 3 3-3",
   minus: "M5 10h10",
+  clip: "M14.5 9.5l-4.6 4.6a3 3 0 0 1-4.3-4.3l5.6-5.5a2 2 0 0 1 2.8 2.8l-5.5 5.5a1 1 0 0 1-1.4-1.4l4.7-4.7",
   send: "M10 16V4.5M5.5 9L10 4.5 14.5 9",
   todo: "M3.5 5.5L5 7l2.5-3M3.5 14L5 15.5l2.5-3M10.5 6H17M10.5 14H17",
   folder: "M3 6a1.5 1.5 0 0 1 1.5-1.5h3l2 2h6A1.5 1.5 0 0 1 17 8v6a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14z",
@@ -57,6 +58,8 @@ export const Mark = () => (
 
 /** The SEO, GEO and Writer agents: tiles in a colour of their own, like the channels' agents. */
 export const AgentTile = ({ id, size }: { id: "seo" | "aeo" | "geo" | "writer" | "code"; size?: "s" | "l" }) => <span className={`glyph${size ? ` ${size}` : ""}`} aria-hidden><img src={`/agents/${id}.svg`} width="16" height="16" alt="" /></span>;
+
+export const ORGANIC = [["seo", "SEO agent"], ["aeo", "AEO agent"], ["geo", "GEO agent"], ["writer", "Writer agent"], ["code", "Coding agent"]] as const;
 
 /** Platforms with an icon in public/platforms. */
 export const PLATFORM_ICONS = new Set(["beehiiv", "bluesky", "devto", "discord", "dribbble", "facebook", "farcaster", "ghost", "github", "googlebusiness", "hashnode", "hubspot", "instagram", "kick", "lemmy", "linkedin", "linkedinpages", "listmonk", "mastodon", "medium", "mewe", "nostr", "pinterest", "producthunt", "reddit", "skool", "slack", "substack", "telegram", "threads", "tiktok", "tumblr", "twitch", "vk", "webflow", "webhook", "whop", "wix", "wordpress", "x", "youtube"]);

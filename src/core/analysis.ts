@@ -69,8 +69,10 @@ async function change(workspaceId: string, runId: string | null, how: (steps: Ru
 const set = (id: StepId, to: Partial<RunStep>, line?: string) => (steps: RunStep[]) => steps.map((s) => (s.id === id ? { ...s, ...to, said: [...(to.said ?? s.said), ...(line ? [line] : [])].slice(-8), at: new Date().toISOString() } : s));
 
 /** Start with a website. Without one, only what failed or waited for a plan is tried again. */
-export async function startAnalysis(workspaceId: string, link?: string) {
+export async function startAnalysis(workspaceId: string, link?: string, wait = false) {
   const db = await getDb(), old = await find(workspaceId);
+  // They answered the questions of setup, so the strategy can be written.
+  if (old && !link && old.steps.some((s) => s.state === "asking")) return show((await change(workspaceId, old.id, (steps) => steps.map((s) => (s.state === "asking" ? { ...s, state: "waiting" } : s))))!);
   if (old && !old.finishedAt && Date.now() - +old.startedAt < 30 * 60_000 && !link) return show(old);
   if (!link) {
     if (!old) throw new AppError("invalid", "Add the address of your website first.");
@@ -81,7 +83,7 @@ export async function startAnalysis(workspaceId: string, link?: string) {
   const now = await setupOf(workspaceId);
   // What was looked up for another website doesn't fit this one.
   if (hostOf(now.link) !== hostOf(site.link)) await keep(workspaceId, { link: site.link, name: "", questions: [], topics: [], words: [], asks: [], rivals: [] });
-  const steps: RunStep[] = PHASES.flat().map((id) => ({ id, state: "waiting", said: [] }));
+  const steps: RunStep[] = PHASES.flat().map((id) => ({ id, state: wait && id === "plan" ? "asking" : "waiting", said: [] }));
   const values = { id: crypto.randomUUID(), link: site.link, steps, startedAt: new Date(), finishedAt: null };
   await db.insert(r).values({ workspaceId, ...values }).onConflictDoUpdate({ target: r.workspaceId, set: values });
   return show((await change(workspaceId, values.id, (s) => s))!);

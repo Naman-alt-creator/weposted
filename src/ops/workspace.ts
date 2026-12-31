@@ -31,6 +31,10 @@ const voiceFields = {
   instructions: z.string().max(2000).describe("General instructions every agent follows, on every channel"),
   goals: z.array(z.string().trim().min(1).max(120)).max(MAX_AIMS).describe("What you want from posting, e.g. Get more customers"),
   contentTypes: z.array(z.string().trim().min(1).max(120)).max(MAX_AIMS).describe("Kinds of posts you want to publish, e.g. How-tos and tips"),
+  role: z.string().trim().max(80).describe("What the person who posts does there, e.g. Founder"),
+  team: z.string().trim().max(40).describe("How many people work there, e.g. Just me"),
+  market: z.string().trim().max(200).describe("Where the customers are, e.g. Germany and Austria"),
+  doesNow: z.string().trim().max(500).describe("The marketing they do already"),
   channelRules: z.record(z.string(), z.string().max(MAX_RULES)).describe("Extra writing rules for a platform, by platform id. Replaces all of them; agents.update changes one"),
 };
 
@@ -84,7 +88,7 @@ export const workspaceOps = [
       const db = await getDb();
       const v = schema.versions;
       const mine = eq(v.workspaceId, ctx.workspaceId);
-      const upcoming = await db.select().from(v).where(and(mine, eq(v.status, "scheduled"))).orderBy(asc(v.scheduledAt)).limit(10);
+      const upcoming = await db.select().from(v).where(and(mine, eq(v.status, "scheduled"))).orderBy(asc(v.scheduledAt)).limit(30);
       const attention = await db.select().from(v).where(and(mine, inArray(v.status, ["failed", "needs_action"]))).orderBy(desc(v.updatedAt)).limit(20);
       const [{ n: publishedThisWeek }] = await db.select({ n: sql<number>`count(*)::int` }).from(v).where(and(mine, eq(v.status, "published"), gte(v.publishedAt, new Date(Date.now() - 7 * 86400_000))));
       const drafts = await db.select({ id: schema.posts.id, title: schema.posts.title, body: sql<string>`left(${schema.posts.body}, 200)`, updatedAt: schema.posts.updatedAt }).from(schema.posts)

@@ -25,29 +25,33 @@ export function AeoPage({ aeo, timezone }: { aeo: Aeo; timezone: string }) {
   const c = aeo.check;
   const asked = questions.map((q) => q.trim()).filter(Boolean);
   const suggest = () => run("suggest", async () => { const a = await api<Aeo>("POST", "/aeo/questions", link.trim() ? { link } : {}); setQuestions(a.questions); });
-  const check = () => run("check", async () => { await api("POST", "/aeo/check", { ...(link.trim() ? { link } : {}), questions: asked }); router.refresh(); });
+  const [changing, setChanging] = useState(!c);
+  const check = () => run("check", async () => { await api("POST", "/aeo/check", { ...(link.trim() ? { link } : {}), questions: asked }); setChanging(false); router.refresh(); });
   const ready = c?.answers.filter((a) => a.fit !== "direct" && a.answer && a.page && !a.notes.length).length ?? 0;
   return (
     <>
-      <Head title={<span className="actions"><AgentTile id="aeo" />AEO agent</span>} meta={c ? `Checked ${date(c.checkedAt, timezone)}` : "Whether your pages answer what people ask"} />
+      <Head title={<span className="actions"><AgentTile id="aeo" />AEO agent</span>} meta={c ? `Checked ${date(c.checkedAt, timezone)}` : "Whether your pages answer what people ask"}>
+        {!changing && <><button type="button" className="btn ghost" disabled={!!busy} onClick={() => setChanging(true)}>Change questions</button><button type="button" className="btn primary" disabled={!!busy || !aeo.assistant} onClick={check}>{busy === "check" ? "Reading your pages… up to a minute" : "Check again"}</button></>}
+      </Head>
       <div className="page mid">
-        <form className="section ask-ai" onSubmit={(e) => { e.preventDefault(); check(); }}>
+        {changing && <form className="section ask-ai" onSubmit={(e) => { e.preventDefault(); check(); }}>
           <div className="field"><label htmlFor="aeo-site">Your website</label><input id="aeo-site" inputMode="url" autoCapitalize="off" spellCheck={false} required maxLength={500} placeholder="yourcompany.com" value={link} onChange={(e) => setLink(e.target.value)} /></div>
           <fieldset className="field"><legend className="label">What should your website answer?</legend>
             {questions.map((q, i) => <input key={i} aria-label={`Question ${i + 1}`} maxLength={200} value={q} placeholder={["how much does it cost", "how long does it take to set up", "does it work with …"][i] ?? "how is it different from …"} onChange={(e) => setQuestions(questions.map((x, n) => (n === i ? e.target.value : x)))} />)}
+            {questions.length < MAX && <button type="button" className="link quiet add" onClick={() => setQuestions([...questions, ""])}><Icon name="plus" size={14} />Add a question</button>}
             <span className="help">{aeo.assistant ? "It reads up to 10 of your pages. It changes nothing on them." : "This needs an AI key on the server."}</span></fieldset>
           <div className="actions">
             <button className="btn primary" disabled={!!busy || !aeo.assistant || !asked.length || !link.trim()}>{busy === "check" ? "Reading your pages… up to a minute" : asked.length ? `Check ${plural(asked.length, "question")}` : "Check my pages"}</button>
             {aeo.assistant && <button type="button" className="btn" disabled={!!busy || !link.trim()} onClick={suggest}>{busy === "suggest" ? "Reading your site…" : "Suggest questions"}</button>}
-            {questions.length < MAX && <button type="button" className="btn ghost" onClick={() => setQuestions([...questions, ""])}><Icon name="plus" size={16} />Add a question</button>}
+            {c && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => setChanging(false)}>Cancel</button>}
           </div>
-        </form>
-        {c && <EveryPick key={aeo.every} agent="aeo" every={aeo.every} label="Looks again" />}
+        </form>}
         {c && <section className="section">
           <div className="between"><div><h2>Your pages answer {c.direct} of {plural(c.asked, "question")} directly</h2><p className="meta">From {plural(c.read, "page")}. Search engines and assistants choose for themselves what to quote. No code or file makes them, but a clear answer on the page gives them something to use.</p></div>
             {ready > 0 && <Link className="btn" href="/agents/code">Put {ready === 1 ? "this answer" : `${ready} answers`} on the site</Link>}</div>
           <div className="cards">{[...c.answers].sort((a, b) => ORDER[a.fit] - ORDER[b.fit]).map((a) => <Answer key={a.question} a={a} />)}</div>
           {aeo.history.length > 1 && <p className="meta num">{aeo.history.map((h) => `${date(h.checkedAt, timezone)}: ${h.direct} of ${h.asked}`).join("  ·  ")}</p>}
+          <EveryPick key={aeo.every} agent="aeo" every={aeo.every} label="Looks again" />
         </section>}
       </div>
     </>

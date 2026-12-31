@@ -5,17 +5,14 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { useAction } from "./feedback";
 import { date } from "./format";
-import { AgentTile, Glyph, Icon, type IconName } from "./icons";
+import { AgentTile, Glyph, Icon, ORGANIC, type IconName } from "./icons";
 import { Instructions } from "./instructions";
 import { Menu } from "./menu";
 import type { AgentRow, BrandRow, Counts, Notice } from "./types";
 
 type Props = { brands: BrandRow[]; workspace: string; website: string | null; timezone: string; user: string; plan: string; counts: Counts; agents: AgentRow[]; /** Agents that work without a connected account. */ always: { id: string; name: string }[]; unread: number; notices: Notice[]; more?: React.ReactNode; signOut: () => Promise<void> };
-/** The files read most. The rest are on the Context page. */
-const CONTEXT = [["/context/product-information", "Product information"], ["/context/brand-voice", "Brand voice"], ["/context/competitors", "Competitors"], ["/context/marketing-strategy", "Marketing strategy"], ["/context/content-strategy", "Content strategy"]] as const;
-/** Where a file is edited still counts as being in that file. */
-const EDITS: Record<string, string> = { "/strategy": "/context/content-strategy", "/settings/brand-voice": "/context/brand-voice", "/settings/pillars": "/context/content-pillars", "/settings/signatures": "/context" };
-const ORGANIC = [["seo", "SEO agent"], ["aeo", "AEO agent"], ["geo", "GEO agent"], ["writer", "Writer agent"], ["code", "Coding agent"]] as const;
+/** Where one of the files is edited still counts as being in Context. */
+const EDITS: Record<string, string> = { "/strategy": "/context", "/settings/brand-voice": "/context", "/settings/pillars": "/context", "/settings/signatures": "/context" };
 const LIBRARY = [["/drafts", "Drafts"], ["/media", "Media"], ["/templates", "Templates"]] as const;
 
 export function Sidebar({ brands, workspace, website, timezone, user, plan, counts, agents, always, unread, notices, more, signOut }: Props) {
@@ -24,30 +21,23 @@ export function Sidebar({ brands, workspace, website, timezone, user, plan, coun
   const [telling, setTelling] = useState<AgentRow | null>(null);
   useEffect(() => setOpen(false), [at]);
   const here = (href: string) => (path === href || path.startsWith(`${href}/`) ? "page" as const : undefined);
-  const item = (href: string, label: string, icon: IconName | null, count?: number) => (
-    <Link key={href} className="item" href={href} aria-current={here(href)}>{icon && <Icon name={icon} size={16} />}<span className="grow">{label}</span>{count ? <span className="meta num">{count}</span> : null}</Link>
-  );
-  const group = (label: string, icon: IconName, links: readonly (readonly [string, string])[], unfolded: boolean, page?: string) => (
-    <details open={unfolded || links.some(([href]) => here(href))}><summary className="item"><Icon name={icon} size={16} />{page ? <Link className="grow" href={page} aria-current={path === page ? "page" : undefined}>{label}</Link> : <span className="grow">{label}</span>}<Icon name="down" size={14} /></summary>
-      <div className="sub">{links.map(([href, name]) => item(href, name, page ? "file" : null, href === "/drafts" ? counts.drafts : undefined))}</div></details>
+  const item = (href: string, label: string, icon: IconName, count?: number) => (
+    <Link key={href} className="item" href={href} aria-current={here(href)}><Icon name={icon} size={16} /><span className="grow">{label}</span>{count ? <span className="meta num">{count}</span> : null}</Link>
   );
   return (
     <aside className={`side${open ? " open" : ""}`}>
       <div className="side-in">
         <div className="first">
-          <div className="brand-card">
-            <Brands brands={brands} name={workspace} website={website} />
-            <nav className="seg" aria-label="Overview"><Link href="/home" aria-current={here("/home")}><Icon name="home" size={16} />Home</Link><Link href="/analytics" aria-current={here("/analytics")}><Icon name="chart" size={16} />Analytics</Link></nav>
-          </div>
+          <Brands brands={brands} name={workspace} website={website} />
           <button type="button" className="btn icon menu-btn" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"} /></button>
         </div>
-        <Link className="btn primary" href="/compose"><Icon name="plus" size={16} />New post</Link>
+        <Link className="btn new" href="/compose"><Icon name="plus" size={16} />New post</Link>
         <div className="rest">
           <nav aria-label="Main">
-            {item("/home", "Agents Feed", "todo", counts.feed)}
-            {group("Context", "folder", CONTEXT, true, "/context")}
-            {group("Library", "library", LIBRARY, false)}
+            {item("/home", "Home", "home", counts.feed)}{item("/analytics", "Analytics", "chart")}{item("/context", "Context", "folder")}
             {item("/week", "This week", "week")}{item("/calendar", "Calendar", "calendar")}{item("/queue", "Queue", "clock", counts.scheduled)}
+            <details open={LIBRARY.some(([href]) => here(href))}><summary className="item"><Icon name="library" size={16} /><span className="grow">Library</span><Icon name="down" size={14} /></summary>
+              <div className="sub">{LIBRARY.map(([href, name]) => <Link key={href} className="item" href={href} aria-current={here(href)}><span className="grow">{name}</span>{href === "/drafts" && counts.drafts ? <span className="meta num">{counts.drafts}</span> : null}</Link>)}</div></details>
           </nav>
           <nav aria-label="Channels">
             <Link href="/channels" className="label"><span>Channels</span><span>Manage</span></Link>

@@ -24,13 +24,13 @@ async function publish(to: string, v: object, firstComment?: string) {
   return async () => ok(await me.web("GET", `/versions/${made.id}`));
 }
 
-it("offers the 6 channels and the blogs, and says which ones need an app registered first", async () => {
+it("offers the 9 channels and the blogs, and says which ones need an app registered first", async () => {
   const get = async () => ok(await me.web("GET", "/platforms")).platforms as { id: string; main: boolean; connected: boolean; connect: { available: boolean } }[];
   const list = await get();
-  expect(PLATFORMS.map((p) => p.id)).toEqual(["linkedin", "x", "instagram", "tiktok", "facebook", "reddit"]);
+  expect(PLATFORMS.map((p) => p.id)).toEqual(["linkedin", "x", "instagram", "facebook", "reddit", "bluesky", "mastodon", "devto", "producthunt"]);
   expect(list.map((p) => p.id)).toEqual([...PLATFORMS, ...BLOGS].map((p) => p.id));
-  expect(list.filter((p) => p.main)).toHaveLength(6);
-  expect(list.filter((p) => !p.connect.available).map((p) => p.id).sort()).toEqual(["facebook", "instagram", "linkedin", "tiktok"]); // X can always go through an app of your own
+  expect(list.filter((p) => p.main)).toHaveLength(9);
+  expect(list.filter((p) => !p.connect.available).map((p) => p.id).sort()).toEqual(["facebook", "instagram", "linkedin"]); // X can always go through an app of your own
   expect(list.some((p) => p.connected)).toBe(false);
   // One that isn't offered any more stays in sight for whoever connected it earlier.
   expect(ADAPTERS).toHaveLength(41);
@@ -236,7 +236,7 @@ describe("Webhook", () => {
   });
 });
 
-it("shows the 6 channels in the same order on the front page and in the guide", async () => {
+it("shows the 9 channels in the same order on the front page and in the guide", async () => {
   const ids = PLATFORMS.map((p) => p.id);
   const { readFileSync } = await import("node:fs");
   const landing = readFileSync("public/landing.html", "utf8");

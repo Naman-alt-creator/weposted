@@ -16,7 +16,7 @@ export const REPO = "https://github.com/Naman-alt-creator/weposted";
 export const PAGES = {
   "/": { name: "WePosted", title: "Social and organic marketing done for you | WePosted", description: "WePosted’s agents write your posts and articles and help people find your site in Google and AI answers. Nothing goes out without your yes.", changed: "2026-12-31" },
   "/features": { name: "Features", title: "Features: social posts, SEO, GEO and articles | WePosted", description: "A strategy from your website, posts for every channel, SEO checks, a look at what AI says about you, and articles. You approve what goes out.", changed: "2026-12-31" },
-  "/platforms": { name: "Platforms", title: "6 social media platforms and their limits | WePosted", description: "Every platform WePosted writes for: the longest post, the formats, what you need to connect it, and the numbers it gives back.", changed: "2026-12-30" },
+  "/platforms": { name: "Platforms", title: "9 social media platforms and their limits | WePosted", description: "Every platform WePosted writes for: the longest post, the formats, what you need to connect it, and the numbers it gives back.", changed: "2026-12-31" },
   "/pricing": { name: "Pricing", title: "Pricing: free to self-host, or from $49 | WePosted", description: "Run WePosted yourself for $0, or let us run it for $49 or $99 a month. Compare channels, AI drafts, pictures and articles in each plan.", changed: "2026-12-31" },
   "/mcp": { name: "MCP server", title: "WePosted MCP server for ChatGPT, Claude and Grok", description: "Use WePosted from the AI you already have open. Paste one address into ChatGPT, Claude, Codex or 19 others, sign in, and ask for a post.", changed: "2026-12-31" },
   "/open-source": { name: "Open source", title: "Open source social and organic marketing | WePosted", description: "Read, change and run WePosted on your own server under AGPL-3.0. It has a REST API, a command line and an MCP server for AI assistants.", changed: "2026-12-30" },
@@ -33,7 +33,7 @@ export const EVERY: Record<string, { name: string; title: string; description: s
 /** Parts of the site that belong to one person, so robots have nothing to read there. tests/search.test.ts checks that no page of the app is forgotten. */
 export const PRIVATE = ["/api/", "/approve/", "/oauth/", "/onboarding", "/agents", "/analytics", "/calendar", "/channels", "/compose", "/context", "/drafts", "/home", "/media", "/queue", "/settings", "/strategy", "/templates", "/week"];
 
-export const SHARE = { url: "/share.png", width: 1200, height: 630, alt: "WePosted, that does social and organic marketing for you. Its eleven agents: LinkedIn, X, Instagram, TikTok, Facebook, Reddit, SEO, AEO, GEO, Writer and Coding." };
+export const SHARE = { url: "/share.png", width: 1200, height: 630, alt: "WePosted, that does social and organic marketing for you. Its fourteen agents: LinkedIn, X, Instagram, Facebook, Reddit, Bluesky, Mastodon, Dev.to, Product Hunt, SEO, AEO, GEO, Writer and Coding." };
 
 /** Title, description, one true address and share card for a public page. */
 export function pageMetadata(path: Path): Metadata {

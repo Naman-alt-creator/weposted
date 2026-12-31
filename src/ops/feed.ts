@@ -8,8 +8,9 @@ const id = z.string().min(3).max(200).describe("The id of the item, from feed.li
 export const feedOps = [
   op({
     name: "analysis.start", summary: "Give WePosted the person's own website. It reads the public pages, writes the strategy, voice guide and competitor comparison every agent works from, checks the site for search and AI answers, and puts the agents to work on their first drafts. Replaces the current strategy when a website is given. Without one, it tries again what failed or waited for a plan. Runs in the background for a few minutes, so look at analysis.get. Publishes nothing.", scope: "write", method: "POST", path: "/analysis",
-    input: z.object({ link: z.string().trim().min(3).max(2000).optional().describe("The address of their website, like yourcompany.com") }),
-    run: (ctx, i) => startAnalysis(ctx.workspaceId, i.link),
+    input: z.object({ link: z.string().trim().min(3).max(2000).optional().describe("The address of their website, like yourcompany.com"),
+      wait: z.boolean().optional().describe("Check the site now, but write the strategy only when this is called again without a link. For asking the person about their goals meanwhile") }),
+    run: (ctx, i) => startAnalysis(ctx.workspaceId, i.link, i.wait),
   }),
   op({
     name: "analysis.get", summary: "How far the website analysis is: each step with its state and what it found. Null until analysis.start.", scope: "read", method: "GET", path: "/analysis", input: z.object({}),

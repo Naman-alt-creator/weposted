@@ -25,7 +25,7 @@ export function ApprovePage({ token, page }: { token: string; page: ForClient })
       <div><h1>{page.name}</h1><p>{!all.length ? "These posts are already out." : left ? left === 1 ? "One post to look at. Approve it, or say what should change." : `${left} posts to look at. Approve each one, or say what should change.` : "Thank you, that's all of them. You can close this page."}</p></div>
       {all.length > 0 && <div className="field narrow"><label htmlFor="who">Your name</label><input id="who" autoComplete="name" maxLength={80} value={name} placeholder="So they know who answered" onChange={(e) => { setName(e.target.value); try { localStorage.setItem(NAME, e.target.value); } catch { /* storage is blocked */ } }} /></div>}
       {posts.map((p) => (
-        <section className="section" style={{ gap: 20 }} key={p.id}>
+        <section className="section" style={{ gap: 24 }} key={p.id}>
           {posts.length > 1 && p.title && <h2>{p.title}</h2>}
           {p.versions.map((v) => <Card key={v.id} v={v} timezone={page.timezone} name={name.trim()} token={token} onAnswer={(a) => answered(v.id, a)} />)}
         </section>

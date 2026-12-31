@@ -9,10 +9,10 @@ import { date } from "./format";
 import type { Analysis } from "./types";
 
 type Step = Analysis["steps"][number];
-const SIGN: Record<Step["state"], string> = { waiting: "·", working: "›", done: "✓", skipped: "–", held: "◦", failed: "!" };
-const SAID: Record<Step["state"], string> = { waiting: "waiting", working: "working", done: "done", skipped: "skipped", held: "waiting for a plan", failed: "didn't work" };
+const SIGN: Record<Step["state"], string> = { asking: "·", waiting: "·", working: "›", done: "✓", skipped: "–", held: "◦", failed: "!" };
+const SAID: Record<Step["state"], string> = { asking: "waiting", waiting: "waiting", working: "working", done: "done", skipped: "skipped", held: "waiting for a plan", failed: "didn't work" };
 const host = (link: string) => link.replace(/^https?:\/\/(www\.)?|\/+$/g, "");
-const over = (a: Analysis) => a.steps.filter((s) => s.state !== "waiting" && s.state !== "working").length;
+const over = (a: Analysis) => a.steps.filter((s) => !["asking", "waiting", "working"].includes(s.state)).length;
 
 /** Asks how far it is while it runs, and brings the rest of the page up to date whenever a step ends. */
 export function Live({ initial, timezone, planned }: { initial: Analysis; timezone: string; /** Someone pays for this brand, or nobody has to. */ planned: boolean }) {
@@ -35,6 +35,9 @@ export function Live({ initial, timezone, planned }: { initial: Analysis; timezo
     return () => { stop = true; clearTimeout(t); };
   }, [a, router]);
   const again = () => run("again", async () => { setA(await api<Analysis>("POST", "/analysis", {})); router.refresh(); });
+  // They left setup before the last question, so the strategy starts now.
+  const asking = initial.steps.some((s) => s.state === "asking");
+  useEffect(() => { if (asking) api<Analysis>("POST", "/analysis", {}).then(setA, () => {}); }, [asking]);
   const n = over(a);
   const body = (
     <div className="run-lines">

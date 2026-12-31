@@ -92,8 +92,8 @@ export function SearchNumbers({ google: g, timezone }: { google: Google; timezon
             <Kpi name="Clicks" value={compact(s.clicks)}><Change now={s.clicks} before={s.before?.clicks} /></Kpi>
             <Kpi name="Times shown" value={compact(s.impressions)}><Change now={s.impressions} before={s.before?.impressions} /></Kpi>
             <Kpi name="Average position" value={s.position === null ? "–" : String(s.position)}><span className="meta">1 is the first result</span></Kpi>
-            <Kpi name="Opened" value={percent(s.ctr)}><span className="meta">Of the times it was shown</span></Kpi>
           </div>
+          <p className="meta">People opened it {percent(s.ctr)} of the times it was shown.</p>
           {s.near.length > 0 && <div className="section"><div><h3>Almost at the top</h3><p className="meta">Google already shows you for these, below the first few results. A better page can move them up.</p></div>
             <div className="cards">{s.near.map((n) => (
               <article key={n.name} className="card"><div><h3>{n.name}</h3><p className="meta">Position {n.position}, shown {compact(n.impressions)} times, {plural(n.clicks, "click")}</p></div>
@@ -123,8 +123,8 @@ export function SearchTotals({ google: g }: { google: Google }) {
         <Kpi name="Clicks" value={compact(s.clicks)}><Change now={s.clicks} before={s.before?.clicks} /></Kpi>
         <Kpi name="Times shown" value={compact(s.impressions)}><Change now={s.impressions} before={s.before?.impressions} /></Kpi>
         <Kpi name="Average position" value={s.position === null ? "–" : String(s.position)}><span className="meta">1 is the first result</span></Kpi>
-        <Kpi name="Opened" value={percent(s.ctr)}><span className="meta">Of the times it was shown</span></Kpi>
       </div>
+      <p className="meta">People opened it {percent(s.ctr)} of the times it was shown.</p>
     </section>
   ) : null;
 }
@@ -147,8 +147,8 @@ export function Visits({ google: g, timezone }: { google: Google; timezone: stri
             <Kpi name="Visits" value={compact(v.sessions)}><Change now={v.sessions} before={v.before} /></Kpi>
             <Kpi name="From search" value={compact(of(v.channels, "Organic Search"))}><Change now={of(v.channels, "Organic Search")} before={v.channels.find((c) => c.name === "Organic Search")?.before} /></Kpi>
             <Kpi name="From social networks" value={compact(sum(v.social))}><span className="meta">{Math.round(sum(v.social) / v.sessions * 100)}% of all visits</span></Kpi>
-            <Kpi name="From AI assistants" value={compact(sum(v.ai))}><span className="meta">{v.ai.length ? v.ai.slice(0, 2).map((a) => a.name).join(" and ") : "None yet"}</span></Kpi>
           </div>
+          <FromAi google={g} />
           <div className="cards">
             {v.social.length > 0 && <article className="card"><h3>Social networks</h3><Bars rows={v.social.map((s) => ({ name: SITES[s.name], sessions: s.sessions, icon: s.name }))} /></article>}
             <article className="card"><h3>How people arrive</h3><Bars rows={v.channels.slice(0, 6).map((c) => ({ name: SAY[c.name] ?? c.name, sessions: c.sessions }))} /></article>

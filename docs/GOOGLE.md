@@ -18,3 +18,13 @@ Google counts `analytics.readonly` as sensitive. Until it has [verified your app
 ## Use it
 
 Open the SEO agent and press **Connect Search Console**. For visits, open Analytics and press **Connect Analytics**. WePosted picks the site and property whose address matches the brand's website, and asks when none does. It reads the last 28 days with every SEO check, or when you press **Refresh**.
+
+## Speed tests
+
+The site audit in Analytics can also have Google open a home page on a phone and on a computer, and show how fast each was. It needs a key of its own, and nobody has to connect anything:
+
+1. In the same project, turn on the **PageSpeed Insights API**.
+2. Under **APIs & Services > Credentials**, create an API key. Restrict it to the PageSpeed Insights API.
+3. Put it in `PAGESPEED_API_KEY` and restart.
+
+Only the address of the home page is sent. Google limits how many tests a key can run in a day. Without a key the audit leaves this part out.

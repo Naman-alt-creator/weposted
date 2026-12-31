@@ -3,7 +3,7 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { chat as answer, type Turn } from "@/ai/chat";
 import { unsupported } from "@/ai/meaning";
 import { getDb, schema } from "@/db";
-import type { ChatDraft, ChatRule, Issue } from "@/db/schema";
+import type { ChatDraft, ChatFile, ChatRule, Issue } from "@/db/schema";
 import { hasPlatform, platform } from "@/platforms";
 import { checkVersion } from "@/platforms/check";
 import { connectedPlatforms } from "./adapt";
@@ -21,11 +21,13 @@ type Who = { workspaceId: string; userId: string };
 /** How much of a chat the AI is given: enough to follow it, without the cost growing with every message. */
 const TURNS = 12;
 const TURN_LENGTH = 2000;
+/** Files stay with a chat, so people can ask about them again. The newest ones win when there are too many. */
+const MAX_FILES = 3;
 /** One chat's length. A new one starts fresh and is cheaper to answer. */
 const MAX_MESSAGES = 200;
 
 const showMessage = (x: typeof m.$inferSelect) => ({
-  id: x.id, role: x.role, text: x.text, createdAt: x.createdAt,
+  id: x.id, role: x.role, text: x.text, createdAt: x.createdAt, files: x.files.map((f) => f.name),
   drafts: x.drafts.map((d) => ({ ...d, by: d.platform && hasPlatform(d.platform) ? agentName(d.platform) : null })),
   rules: x.rules.map((r) => ({ ...r, by: hasPlatform(r.platform) ? agentName(r.platform) : r.platform })),
 });
@@ -95,7 +97,7 @@ async function look(workspaceId: string, source: string, d: { platform: string |
   return [...from, ...issues.filter((i) => i.code === "too_long" || i.code === "banned_word")];
 }
 
-export async function sendMessage(who: Who, i: { chatId?: string; platform?: string; message: string }) {
+export async function sendMessage(who: Who, i: { chatId?: string; platform?: string; message: string; files?: ChatFile[] }) {
   const db = await getDb();
   const old = i.chatId ? await getChat(who, i.chatId) : null;
   if (old && old.messages.length >= MAX_MESSAGES) throw new AppError("conflict", "This chat has become very long. Start a new one.");
@@ -103,8 +105,10 @@ export async function sendMessage(who: Who, i: { chatId?: string; platform?: str
   if (agent && !hasPlatform(agent)) throw new AppError("invalid", "This channel isn't available any more. Start a new chat.");
   const [brand, connected, sees] = await Promise.all([getBrand(who.workspaceId), connectedPlatforms(who.workspaceId), known(who.workspaceId, agent)]);
   const before: Turn[] = (old?.messages ?? []).slice(-TURNS).map((x) => ({ role: x.role, text: [x.text, ...x.drafts.map((d) => `[Draft for ${d.by ?? "every channel"}]\n${d.text}`)].join("\n\n").slice(0, TURN_LENGTH) }));
-  const said = await answer(brand, { agent, connected, known: sees, before, message: i.message });
-  const source = [brand.about, brand.audience, brand.message, sees, ...(old?.messages ?? []).filter((x) => x.role === "person").map((x) => x.text), i.message].filter(Boolean).join("\n\n");
+  const earlier = old ? await db.select({ files: m.files }).from(m).where(and(eq(m.chatId, old.id), sql`${m.files} <> '[]'::jsonb`)).orderBy(desc(m.createdAt)).limit(MAX_FILES) : [];
+  const files = [...(i.files ?? []), ...earlier.flatMap((x) => x.files)].slice(0, MAX_FILES);
+  const said = await answer(brand, { agent, connected, known: sees, before, message: i.message, files });
+  const source = [brand.about, brand.audience, brand.message, sees, ...(old?.messages ?? []).filter((x) => x.role === "person").map((x) => x.text), ...files.map((f) => f.text), i.message].filter(Boolean).join("\n\n");
   const drafts: ChatDraft[] = await Promise.all(said.drafts.map(async (d) => ({ ...d, notes: await look(who.workspaceId, source, d) })));
   // Saved only now, so a message that got no answer can simply be sent again.
   return db.transaction(async (tx) => {
@@ -113,7 +117,7 @@ export async function sendMessage(who: Who, i: { chatId?: string; platform?: str
       : await tx.insert(c).values({ ...who, platform: agent, title: line(i.message, 60) }).returning();
     if (!chat) throw new AppError("not_found", "WePosted can\'t find that chat. It may have been deleted.");
     const rows = await tx.insert(m).values([
-      { chatId: chat.id, role: "person" as const, text: i.message, createdAt: new Date(now) },
+      { chatId: chat.id, role: "person" as const, text: i.message, files: i.files ?? [], createdAt: new Date(now) },
       { chatId: chat.id, role: "agent" as const, text: said.reply, drafts, rules: said.rules satisfies ChatRule[], createdAt: new Date(now + 1) },
     ]).returning();
     return { ...showChat(chat), messages: rows.sort((x, y) => +x.createdAt - +y.createdAt).map(showMessage) };

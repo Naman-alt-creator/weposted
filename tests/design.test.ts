@@ -18,8 +18,8 @@ describe("text sizes", () => {
   it.each([...files("src"), "public/landing.html"].map((f) => [f]))("%s uses only the named sizes", (file) => {
     expect(read(file).split("\n").filter((line) => raw.test(line))).toEqual([]);
   });
-  it("has six sizes in the app and six on the landing page", () => {
-    for (const css of [read("src/app/globals.css"), landing]) expect(new Set(css.match(/--t-[a-z0-9]+(?=:)/g)).size).toBe(6);
+  it("has six sizes in the app, one more for the number a page is about, and six on the landing page", () => {
+    for (const [css, n] of [[read("src/app/globals.css"), 7], [landing, 6]] as const) expect(new Set(css.match(/--t-[a-z0-9]+(?=:)/g)).size).toBe(n);
   });
 });
 
@@ -130,7 +130,7 @@ it("uses one font for text and one for code on the whole website", () => {
 
 describe("the dark theme", () => {
   const PALETTE = {
-    dark: { "bg-base": "161615", "bg-surface": "1E1E1C", "bg-card": "292826", "bg-sidebar": "1B1B19", "nav-active": "35332F", border: "3D3B38", "text-primary": "E9E6DF", "text-secondary": "A5A199", accent: "E9E6DF", "accent-hover": "CDC9C0", "on-accent": "161615", success: "6BBF8E", warning: "E3B95B", danger: "EE8A80" },
+    dark: { "bg-base": "060605", "bg-surface": "0F0F0E", "bg-card": "191817", "bg-sidebar": "0A0A09", "nav-active": "24221F", border: "2B2927", "text-primary": "E9E6DF", "text-secondary": "A5A199", accent: "E9E6DF", "accent-hover": "CDC9C0", "on-accent": "060605", success: "6BBF8E", warning: "E3B95B", danger: "EE8A80" },
   };
   const css = read("src/app/globals.css"), style = landing.slice(landing.indexOf("<style>"), landing.indexOf("</style>"));
   const light = (hex: string) => {
@@ -150,6 +150,15 @@ describe("the dark theme", () => {
     expect(contrast(p["on-accent"], p.accent)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("keeps placeholders, notices and field edges easy to see", () => {
+    const of = (name: string): string => { const v = css.match(new RegExp(`--${name}: (?:#(\\w{6})|var\\(--([a-z-]+)\\))`))!; return v[1] ?? of(v[2]); };
+    const under = ["bg-sunken", "bg-base", "bg-sidebar", "bg-surface", "bg-hover", "bg-card"];
+    for (const text of ["text-tertiary", "info", "state-draft", "state-review", "state-scheduled", "state-live", "state-failed", "agent-seo", "agent-aeo", "agent-geo", "agent-writer", "agent-code"]) for (const b of under) expect(contrast(of(text), of(b)), `${text} on ${b}`).toBeGreaterThanOrEqual(4.5);
+    for (const line of ["border-control", "chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "chart-6"]) for (const b of ["bg-base", "bg-surface"]) expect(contrast(of(line), of(b)), `${line} on ${b}`).toBeGreaterThanOrEqual(3);
+    // The landing page has its own copy, so every name it shares with the app has the same colour.
+    for (const [, name, hex] of style.match(/:root\s*\{([^}]*)\}/)![1].matchAll(/--([a-z0-9-]+):#(\w{6})\b/g)) expect(of(name), name).toBe(hex);
+  });
+
   it("keeps grey text off the selected colour, where it would be a hair too faint", () => {
     for (const sheet of [css, style]) for (const [rule] of sheet.matchAll(/\{[^{}]*background: ?var\(--nav-active\)[^{}]*\}/g)) expect(rule).not.toMatch(/[{; ]color: ?var\(--text-secondary\)/);
   });
@@ -162,7 +171,8 @@ describe("the dark theme", () => {
 
   it("only uses names that exist", () => {
     const looks = read("src/ui/editor/looks.ts"); // the composers get each network's colours from here
-    for (const sheet of [css, style]) for (const [, name] of sheet.matchAll(/var\(--([a-z0-9-]+)\)/g)) if (name.startsWith("c-")) expect(looks, name).toContain(`"--${name}":`); else if (!["font-inter", "i"].includes(name)) expect(sheet, name).toContain(`--${name}:`);
+    for (const sheet of [css, style]) for (const [, name] of sheet.matchAll(/var\(--([a-z0-9-]+)\)/g)) if (name.startsWith("c-")) expect(looks, name).toContain(`"--${name}":`); else if (!["font-inter", "i", "share"].includes(name)) // set where they are used
+      expect(sheet, name).toContain(`--${name}:`);
     for (const f of files("src").filter((f) => f.endsWith(".tsx"))) for (const [, name] of read(f).matchAll(/var\(--([a-z0-9-]+)\)/g)) expect(css, `${name} in ${f}`).toContain(`--${name}:`);
   });
 
@@ -195,5 +205,31 @@ describe("without a mouse or a screen", () => {
   });
   it("describes every picture", () => {
     for (const { file, text } of pages) for (const [tag] of text.matchAll(/<img\b[\s\S]*?\/>/g)) expect(tag, file).toMatch(/\balt=/);
+  });
+});
+
+/** The app's spacing, corners and weights. The rules are in CONTRIBUTING.md. */
+describe("a calm app", () => {
+  // Post previews copy each network's own look, so they keep their own numbers.
+  const rules = [...read("src/app/globals.css").replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*)\{([^{}]*)\}/g)].map(([, on, body]) => ({ on: on.trim(), body })).filter(({ on }) => !/\.(cx|pv)\b/.test(on));
+  const sizes = (body: string, name: RegExp) => [...body.matchAll(/(?<![\w-])([a-z-]+):\s*([^;]+)/g)].filter(([, k]) => name.test(k)).flatMap(([, , v]) => [...v.matchAll(/(?<![\w.])(\d+)px/g)].map((m) => +m[1]));
+
+  it("uses eight gaps", () => {
+    // Up to 3 px lines things up by eye. The others are the inside of a button (14), a menu (6) and a chip with a small button in it (10).
+    const odd = rules.flatMap(({ on, body }) => sizes(body, /^((row|column)-)?gap$|^(padding|margin)/).filter((n) => n > 3 && ![4, 8, 12, 16, 24, 32, 48, 64].includes(n)).map((n) => `${on}: ${n}`));
+    expect(odd.filter((x) => !/^\.btn: 14$|^\.pop.*: (6|10)$|^\.skip: 10$/.test(x))).toEqual([]);
+  });
+  it("uses the same corner for the same kind of thing", () => {
+    // 8 and 13 are a 10 and a 14 with the padding or the border around them taken off.
+    const odd = rules.flatMap(({ on, body }) => sizes(body, /radius/).filter((n) => ![6, 8, 10, 13, 14, 999].includes(n)).map((n) => `${on}: ${n}`));
+    expect(odd).toEqual([]);
+  });
+  it("uses two weights", () => {
+    expect(rules.filter(({ body }) => /font-weight:\s*[6-9]00|font:\s*[6-9]00/.test(body)).map((r) => r.on)).toEqual([]);
+    for (const file of files("src/ui").filter((f) => /\.tsx$/.test(f) && !/preview\.tsx$|composer\.tsx$/.test(f))) expect(read(file), file).not.toMatch(/fontWeight:\s*[6-9]00/);
+  });
+  it("keeps one bright button on Home, for the next thing to approve", () => {
+    expect(read("src/ui/feed.tsx")).toContain('x === next ? "btn small primary" : "btn small"');
+    expect(read("src/ui/nav.tsx")).not.toMatch(/btn primary/);
   });
 });

@@ -59,6 +59,10 @@ export const brandVoices = pgTable("brand_voices", {
   instructions: text("instructions").notNull().default(""), // rules for every channel
   goals: jsonb("goals").$type<string[]>().notNull().default([]), // what they want from posting
   contentTypes: jsonb("content_types").$type<string[]>().notNull().default([]), // kinds of posts they want to publish
+  role: text("role").notNull().default(""), // what the person who posts does there
+  team: text("team").notNull().default(""), // how many people there are
+  market: text("market").notNull().default(""), // where their customers are
+  doesNow: text("does_now").notNull().default(""), // the marketing they do already
   updatedAt: updated(),
 });
 
@@ -74,9 +78,30 @@ export type Plan = {
   voice?: string[];
   /** What to do first in their marketing and why, one per line. */
   marketing?: string[];
+  // The next eight came with the longer marketing strategy. Older ones have none.
+  /** What kind of product it is, in a few words. */
+  category?: string;
+  /** What their pages ask a visitor to do. */
+  cta?: string;
+  /** For whom, what, and why this one: two or three sentences. */
+  position?: string;
+  customers?: Customer[];
+  /** What to say to each of them, and what on their pages backs it up. */
+  messages?: Message[];
+  /** What makes a buyer hesitate, and an honest answer. */
+  doubts?: Doubt[];
+  /** Where to spend the time, best first. */
+  channels?: Channel[];
+  /** The first four weeks. */
+  month?: Week[];
   /** Who a buyer compares them with. `differs` rests on what the search found. */
   rivals?: Competitor[];
 };
+export type Customer = { who: string; now: string; trigger: string };
+export type Message = { who: string; say: string; proof: string };
+export type Doubt = { doubt: string; answer: string };
+export type Channel = { name: string; why: string; effort: "low" | "medium" | "high" };
+export type Week = { focus: string; steps: string[] };
 export type Competitor = { name: string; link: string; about: string; differs: string };
 
 /** The content strategy drafted from what someone pasted about themselves. One per workspace. */
@@ -383,7 +408,7 @@ export const weekPosts = pgTable("week_posts", {
 
 export type StepId = "plan" | "seo" | "rivals" | "geo" | "posts" | "fixes" | "aeo" | "reddit" | "writer" | "code";
 /** `held` waits for a paid plan. `said` is what it reported, line by line. */
-export type RunStep = { id: StepId; state: "waiting" | "working" | "done" | "skipped" | "held" | "failed"; said: string[]; at?: string };
+export type RunStep = { id: StepId; state: /** The strategy, until they answered the questions of setup. */ "asking" | "waiting" | "working" | "done" | "skipped" | "held" | "failed"; said: string[]; at?: string };
 /** The analysis of a brand's website, from reading it to the agents' first work. One per brand, the last one. */
 export const siteRuns = pgTable("site_runs", {
   workspaceId: text("workspace_id").primaryKey().references(() => workspaces.id, { onDelete: "cascade" }),
@@ -468,6 +493,7 @@ export const chats = pgTable("chats", {
 /** A post suggested in a chat. `platform` is null when it is meant for every channel; `postId` is set once it was saved as a draft. */
 export type ChatDraft = { platform: string | null; title: string; text: string; notes: Issue[]; postId?: string };
 /** A lasting preference for one channel that came up in a chat. It counts only once the person saves it. */
+export type ChatFile = { name: string; text: string };
 export type ChatRule = { platform: string; rule: string; saved?: boolean };
 
 export const chatMessages = pgTable("chat_messages", {
@@ -477,6 +503,7 @@ export const chatMessages = pgTable("chat_messages", {
   text: text("text").notNull(),
   drafts: jsonb("drafts").$type<ChatDraft[]>().notNull().default([]),
   rules: jsonb("rules").$type<ChatRule[]>().notNull().default([]),
+  files: jsonb("files").$type<ChatFile[]>().notNull().default([]),
   createdAt: created(),
 });
 
@@ -503,7 +530,11 @@ export type AutoAgent = "seo" | "aeo" | "geo" | "reddit" | "writer" | "code";
 export type Auto = Partial<Record<AutoAgent, { every: "day" | "often" | "week" | "off"; last?: string }>>;
 /** Another site, the pages it had, and the ones that were new since. */
 export type Rival = { link: string; known: string[]; fresh: { url: string; seen: string }[]; checkedAt: string | null; problem?: string };
-export type SeoResult = { link: string; pages: { url: string; title: string; description: string }[]; more: number; /** The middle one of the times its pages took to arrive. Checks from before it was measured have none. */ ms?: number; sitemap: number | null; issues: SeoIssue[]; passed: string[]; rewrites?: { url: string; title: string; description: string }[] };
+/** One Lighthouse test. Times in milliseconds: until the main content shows, until anything shows, and how long the page couldn't be used. */
+export type SpeedRun = { score: number; main: number; first: number; blocked: number; shift: number };
+/** What a link to the home page shows on social media, and the profiles it links to. */
+export type FrontPage = { title: string; description: string; image: string; card: string; profiles: { id: string; name: string; url: string }[] };
+export type SeoResult = { /** The files crawlers look for first. Checks from before these were kept have none of the next four. */ files?: { robots: boolean; llms: boolean }; front?: FrontPage; /** How many pages arrived within 0.8 s, within 1.8 s and later. */ arrive?: [number, number, number]; speed?: { phone: SpeedRun; computer: SpeedRun; at: string }; link: string; pages: { url: string; title: string; description: string }[]; more: number; /** The middle one of the times its pages took to arrive. Checks from before it was measured have none. */ ms?: number; sitemap: number | null; issues: SeoIssue[]; passed: string[]; rewrites?: { url: string; title: string; description: string }[] };
 export type GeoReader = { id: string; name: string; what: string; allowed: boolean };
 export type GeoAnswer = { question: string; /** Who answered. Checks from before there were several have none. */ assistant?: string; answer: string; named: boolean; linked: boolean; others: string[]; /** How it describes the brand, in its own words. */ said?: { quote: string; tone: "good" | "neutral" | "bad" }; sources: { url: string; title: string }[]; failed?: string };
 /** One change that gives assistants more to go on. `text` is ready to paste, and says only what their own pages say. */

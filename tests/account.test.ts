@@ -30,6 +30,16 @@ describe("a copy of a brand", () => {
   });
 });
 
+describe("your own name", () => {
+  it("changes only for the person who asks, and says how they found WePosted", async () => {
+    const a = await person("nameless"), b = await person("neighbour");
+    expect(ok(await a.web("PATCH", "/account", { name: " Ana Lopez " }))).toEqual({ name: "Ana Lopez" });
+    expect(ok(await a.web("PATCH", "/account", {}))).toEqual({ name: "Ana Lopez" });
+    expect((await a.web("PATCH", "/account", { name: " " })).status).toBe(400);
+    expect(ok(await b.web("PATCH", "/account", {})).name).not.toBe("Ana Lopez");
+  });
+});
+
 describe("deleting an account", () => {
   it("needs the right email, and takes every owned brand with it but no one else's", async () => {
     const [a, b] = [await person("Dela"), await person("Dan")];

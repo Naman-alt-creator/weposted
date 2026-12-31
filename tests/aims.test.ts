@@ -22,6 +22,9 @@ describe("goals and content types", () => {
     const brand = await getBrand(workspaceId);
     expect(brand).toMatchObject({ goals: [GOALS[0].name, "Sell out my workshop"], contentTypes: [CONTENT_TYPES[0].name] });
     expect(voice(brand)).toContain(`promise it: ${GOALS[0].name}; Sell out my workshop`);
+    expect(voice(brand)).not.toMatch(/Who the posts come from/);
+    expect(voice({ ...brand, role: "Founder", team: "Just me", market: "Austria" })).toMatch(/come from: Founder, who runs it alone, so write "I"[\s\S]*Austria/);
+    expect(voice({ ...brand, role: "Marketing", team: "2 to 10" })).not.toContain("runs it alone");
     expect(voice(brand)).toContain(`to fit one: ${CONTENT_TYPES[0].name}`);
     const file = await contextFile(workspaceId, "content-strategy");
     expect(file).toMatchObject({ empty: false, waiting: false, edit: "/settings/brand-voice#goals" });

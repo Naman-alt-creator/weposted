@@ -43,15 +43,17 @@ import { youtube } from "./youtube";
 import type { OAuthApp, Platform } from "./types";
 
 /** The channels WePosted offers, the most valuable first. This order is used wherever channels are listed. */
-export const PLATFORMS: Platform[] = [linkedin, x, instagram, tiktok, facebook, reddit];
+export const PLATFORMS: Platform[] = [linkedin, x, instagram, facebook, reddit, bluesky, mastodon, devto, producthunt];
 
-/** Where the Writer agent can put an article. They are offered beside the channels, and not counted as channels. */
-export const BLOGS: Platform[] = [wordpress, webflow, wix, hubspot, ghost, devto, hashnode];
+/** Blogs of your own. They are offered beside the channels, and not counted as channels. */
+export const BLOGS: Platform[] = [wordpress, webflow, wix, hubspot, ghost, hashnode];
+/** Where the Writer agent can put an article. */
+export const TAKE_ARTICLES: Platform[] = [...BLOGS, ...PLATFORMS.filter((p) => p.group === "blog")];
 
 /** Finished and still tested, but not offered, so the work goes into the ones above. An account connected earlier keeps working. To offer one again, move it up to PLATFORMS. */
 const RESTING: Platform[] = [
-  youtube, threads, googlebusiness, pinterest,
-  telegram, discord, substack, medium, producthunt, github, bluesky, mastodon,
+  tiktok, youtube, threads, googlebusiness, pinterest,
+  telegram, discord, substack, medium, github,
   linkedinpages, tumblr, farcaster, nostr, vk, mewe, dribbble, beehiiv, listmonk,
   skool, whop, twitch, kick, lemmy, slack, webhook,
 ];
@@ -66,6 +68,9 @@ export function registerPlatform(p: Platform) {
   ADAPTERS.push(p);
   byId.set(p.id, p);
 }
+
+/** Whether a planned week writes for it. Articles and launches are only written when someone asks. */
+export const weekly = (id: string) => { const p = platform(id); return p.group !== "blog" && !p.occasional; };
 
 /** False for stored data from an adapter that was since removed. Anything that reads many rows must skip those. */
 export const hasPlatform = (id: string) => byId.has(id);

@@ -11,7 +11,7 @@ import { DraftedFrom, SourceForm } from "./source-form";
 import type { Strategy } from "./types";
 
 type Reply = { strategy: Strategy };
-type Editable = Pick<Strategy, "about" | "audience" | "tone" | "message" | "topics" | "perWeek" | "ideas" | "model" | "features" | "voice" | "marketing" | "rivals">;
+type Editable = Pick<Strategy, "about" | "audience" | "tone" | "message" | "topics" | "perWeek" | "ideas" | "model" | "features" | "voice" | "marketing" | "rivals" | "category" | "cta" | "position" | "customers" | "messages" | "doubts" | "channels" | "month">;
 
 /** A website in, one page to read, change and approve. */
 export function StrategyPage({ strategy, website }: { strategy: Strategy | null; website: string }) {
@@ -23,6 +23,25 @@ export function StrategyPage({ strategy, website }: { strategy: Strategy | null;
 function Lines({ id, label, help, value, max, onChange }: { id: string; label: string; help: string; value: string[]; max: number; onChange: (v: string[]) => void }) {
   const [text, setText] = useState(value.join("\n"));
   return <div className="field"><label htmlFor={id}>{label}</label><textarea id={id} rows={4} aria-describedby={`${id}-help`} value={text} onChange={(e) => { setText(e.target.value); onChange(e.target.value.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, max)); }} /><span className="help" id={`${id}-help`}>{help}</span></div>;
+}
+
+type Field = { key: string; label: string; short?: boolean; choices?: readonly string[]; /** One item per line. */ list?: boolean };
+type Row = Record<string, string | string[]>;
+/** A list of the same few fields, to change, add to and take from. */
+function Rows<T extends object>({ title, help, one, fields, value, max, onChange }: { title: string; help: string; one: string; fields: Field[]; value: T[]; max: number; onChange: (v: T[]) => void }) {
+  const [rows, setRows] = useState(value as Row[]); // keeps a row that isn't filled in yet
+  const text = (r: Row, f: Field) => { const x = r[f.key]; return Array.isArray(x) ? x.join("\n") : x ?? ""; };
+  const put = (next: Row[]) => { setRows(next); onChange(next.filter((r) => fields.filter((f) => f.short).every((f) => text(r, f).trim())).map((r) => Object.fromEntries(Object.entries(r).map(([k, x]) => [k, Array.isArray(x) ? x.map((l) => l.trim()).filter(Boolean) : x]))) as T[]); };
+  return (
+    <section className="section">
+      <div className="between"><div><h2>{title}</h2><p className="meta">{help}</p></div><button type="button" className="btn small" disabled={rows.length >= max} onClick={() => setRows([...rows, Object.fromEntries(fields.map((f) => [f.key, f.list ? [] : f.choices?.[1] ?? ""]))])}>Add</button></div>
+      {rows.length ? <div className="cards">{rows.map((r, n) => (
+        <div className="card" key={n}>{fields.map((f, k) => { const name = `${f.label}, ${one} ${n + 1}`, set = (x: string) => put(rows.map((y, i) => (i === n ? { ...y, [f.key]: f.list ? x.split("\n") : x } : y))); const field = f.choices ? <label key={f.key} className="actions meta">{f.label}<select aria-label={name} value={text(r, f)} onChange={(e) => set(e.target.value)}>{f.choices.map((c) => <option key={c} value={c}>{c[0].toUpperCase() + c.slice(1)}</option>)}</select></label>
+          : f.short ? <input key={f.key} aria-label={name} maxLength={200} placeholder={f.label} value={text(r, f)} onChange={(e) => set(e.target.value)} /> : <label key={f.key} className="field small"><span className="meta">{f.label}</span><textarea aria-label={name} rows={2} maxLength={f.list ? 1500 : 400} value={text(r, f)} onChange={(e) => set(e.target.value)} /></label>;
+          return k ? field : <div key={f.key} className="between top">{field}<button type="button" className="btn ghost icon" aria-label={`Remove ${one} ${n + 1}`} onClick={() => put(rows.filter((_, i) => i !== n))}><Icon name="close" size={16} /></button></div>; })}</div>
+      ))}</div> : <p className="muted">None yet.</p>}
+    </section>
+  );
 }
 
 function Plan({ strategy }: { strategy: Strategy }) {
@@ -43,7 +62,7 @@ function Plan({ strategy }: { strategy: Strategy }) {
     setV((x) => ({ ...x, approvedAt: s.approvedAt }));
   });
   const set = (patch: Partial<Editable>) => { setV((x) => ({ ...x, ...patch })); save.change(patch); };
-  const area = (key: "about" | "audience" | "tone" | "message" | "model", label: string, placeholder: string, max: number) => (
+  const area = (key: "about" | "audience" | "tone" | "message" | "model" | "position" | "category" | "cta", label: string, placeholder: string, max: number) => (
     <div className="field"><label htmlFor={key}>{label}</label><textarea id={key} rows={3} maxLength={max} placeholder={placeholder} value={v[key]} onChange={(e) => set({ [key]: e.target.value })} /></div>
   );
   const rename = (n: number, name: string) => {
@@ -73,14 +92,22 @@ function Plan({ strategy }: { strategy: Strategy }) {
             {area("message", "What to be known for", "The one thing people should remember about you", 300)}
             {area("audience", "Who it's for", "Other shop owners in their first few years", 1000)}
             {area("about", "Who you are and what you do", "I run a two-person bakery and write about small business", 2000)}
+            {area("position", "Why someone picks you", "Who it's for, what it is and why this one", 1000)}
             {area("tone", "How you sound", "Plain and warm. Short sentences. No hype.", 1000)}
             {area("model", "How it makes money", "A monthly subscription, with a free trial", 1000)}
+            {area("category", "What kind of product it is", "Bookkeeping software for freelancers", 100)}
+            {area("cta", "What you ask visitors to do", "Start a free trial", 100)}
             <Lines id="features" label="What it does" help="One per line" max={20} value={v.features} onChange={(features) => set({ features })} />
             <Lines id="voice" label="Rules for sounding like you" help="One per line. Every draft follows them." max={20} value={v.voice} onChange={(voice) => set({ voice })} />
             <Lines id="marketing" label="What to do first" help="One per line, most important first" max={10} value={v.marketing} onChange={(marketing) => set({ marketing })} />
           </div>
         </section>
-        <section className="section">
+        <Rows title="Who to win first" one="customer" help="The most likely customer first" max={6} value={v.customers} onChange={(customers) => set({ customers })} fields={[{ key: "who", label: "Who", short: true }, { key: "now", label: "What they do today, and what is hard about it" }, { key: "trigger", label: "What makes them start looking" }]} />
+        <Rows title="What to tell them" one="message" help="One thing for each kind of customer. The agents lean on these." max={8} value={v.messages} onChange={(messages) => set({ messages })} fields={[{ key: "say", label: "What to say", short: true }, { key: "who", label: "To whom" }, { key: "proof", label: "What backs it up" }]} />
+        <Rows title="When they hesitate" one="doubt" help="What holds a buyer back, and your honest answer" max={8} value={v.doubts} onChange={(doubts) => set({ doubts })} fields={[{ key: "doubt", label: "Their doubt", short: true }, { key: "answer", label: "Your answer" }]} />
+        <Rows title="Where to spend your time" one="place" help="Best first" max={10} value={v.channels} onChange={(channels) => set({ channels })} fields={[{ key: "name", label: "Where", short: true }, { key: "why", label: "Why there" }, { key: "effort", label: "Effort", choices: ["low", "medium", "high"] }]} />
+        <Rows title="The first weeks" one="week" help="In order" max={6} value={v.month} onChange={(month) => set({ month })} fields={[{ key: "focus", label: "What the week is about", short: true }, { key: "steps", label: "What to do, one per line", list: true }]} />
+        <section className="section" id="competitors">
           <div className="between"><div><h2>Competitors</h2><p className="meta">Who buyers compare you with. The agents use this to say how you differ, never to talk them down.</p></div>
             <button type="button" className="btn small" disabled={v.rivals.length >= 10} onClick={() => setV({ ...v, rivals: [...v.rivals, { name: "", link: "", about: "", differs: "" }] })}>Add competitor</button></div>
           {v.rivals.length ? <div className="cards">{v.rivals.map((r, n) => { const put = (p: Partial<typeof r>) => set({ rivals: v.rivals.map((x, i) => (i === n ? { ...x, ...p } : x)) }); return (

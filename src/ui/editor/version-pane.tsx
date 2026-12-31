@@ -122,7 +122,7 @@ export function VersionPane({ v, original, platform, accounts, timezone, rewriti
         {!locked && <div className="sheet"><Assist key={thread ? active : "text"} platform={v.platform} text={thread ? (parts[active] ?? "") : content.text} onUse={(t) => (thread ? setParts(parts.map((x, n) => (n === active ? t : x))) : write({ text: t }))} /></div>}
         {format.body === "outline" && (
           <details open={parts.length > 0}><summary style={{ cursor: "pointer", fontWeight: 500 }}>Words for each {format.media.kinds.includes("video") && format.media.max === 1 ? "scene" : "slide"}</summary>
-            <p className="muted" style={{ margin: "6px 0 12px" }}>A guide for making the visuals. This isn&apos;t published.</p>
+            <p className="muted" style={{ margin: "8px 0 12px" }}>A guide for making the visuals. This isn&apos;t published.</p>
             <textarea aria-label="Slide words, one slide per paragraph" disabled={locked} value={parts.join("\n\n")} onChange={(e) => setParts(e.target.value.split("\n\n"))} />
           </details>
         )}

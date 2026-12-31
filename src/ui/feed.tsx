@@ -23,7 +23,7 @@ export function Feed({ items, timezone, running, children }: { items: FeedRow[];
   const list = items.filter((x) => !gone.includes(x.id)), writing = list.some((x) => x.state === "writing");
   // Drafts appear as they are finished. While the analysis runs, the terminal brings the page up to date.
   useEffect(() => { if (!writing) return; const t = setInterval(() => router.refresh(), 5000); return () => clearInterval(t); }, [writing, router]);
-  const kinds = KINDS.filter(([k]) => list.some((x) => x.kind === k)), shown = list.filter((x) => !only || x.kind === only || !kinds.some(([k]) => k === only));
+  const kinds = KINDS.filter(([k]) => list.some((x) => x.kind === k)), shown = list.filter((x) => !only || x.kind === only || !kinds.some(([k]) => k === only)), next = shown.find((x) => x.can.includes("approve"));
   const act = (x: FeedRow, what: "approve" | "done" | "skip") => run(`${what}:${x.id}`, async () => {
     const r = await api<Partial<WeekApproval>>("POST", `/feed/${what}`, { id: x.id });
     if (what === "approve") {
@@ -41,14 +41,14 @@ export function Feed({ items, timezone, running, children }: { items: FeedRow[];
         <article className="card" key={x.id} data-state={x.state}>
           <header className="feed-by">
             {isOurs(x.agent) ? <AgentTile id={x.agent} size="s" /> : x.channels.length ? x.channels.map((c) => <Glyph key={c.id} id={c.id} name={c.name} size="s" />) : x.agent ? <Glyph id={x.agent} name={x.agentName} size="s" /> : null}
-            <span className="grow clip">{x.agentName}</span>
+            <span className="grow clip">{x.channels.length > 1 && !isOurs(x.agent) ? <span className="sr">{x.agentName}</span> : x.agentName}</span>
             {(x.goes || x.where) && <span className="meta clip">{x.goes ? when(x.goes, timezone) : x.where}</span>}
           </header>
           <h3>{x.link ? <a href={x.link} target="_blank" rel="noreferrer">{x.title}<Icon name="external" size={14} /></a> : x.title}</h3>
           {x.state === "writing" ? <p className="muted" role="status">Writing it now</p> : x.text && <p className={x.state === "failed" ? "err" : "feed-text"}>{x.text}</p>}
           {x.kind === "fix" && x.copy && <pre className="terminal feed-copy" tabIndex={0} aria-label={`Text for ${x.title}`}>{x.copy}</pre>}
           <footer className="actions">
-            {x.can.includes("approve") && <button type="button" className="btn small primary" disabled={!!busy} onClick={() => act(x, "approve")}>{busy === `approve:${x.id}` ? "Approving…" : "Approve"}<span className="sr">: {x.title}</span></button>}
+            {x.can.includes("approve") && <button type="button" className={x === next ? "btn small primary" : "btn small"} disabled={!!busy} onClick={() => act(x, "approve")}>{busy === `approve:${x.id}` ? "Approving…" : "Approve"}<span className="sr">: {x.title}</span></button>}
             {x.copy && <CopyButton text={x.copy}>{x.kind === "thread" ? "Copy reply" : "Copy"}<span className="sr">: {x.title}</span></CopyButton>}
             {x.state === "ready" && <Link className="btn small" href={x.href}>{x.kind === "thread" && !x.copy ? "Draft a reply" : OPEN[x.kind]}<span className="sr">: {x.title}</span></Link>}
             {x.can.includes("done") && <button type="button" className="btn small" disabled={!!busy} onClick={() => act(x, "done")}>Mark done<span className="sr">: {x.title}</span></button>}

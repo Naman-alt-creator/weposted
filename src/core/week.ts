@@ -4,7 +4,7 @@ import { moreIdeas, sameIdea } from "@/ai/strategy";
 import { generateChecked, ideaPrompt } from "@/ai/writer";
 import { getDb, schema, type DB } from "@/db";
 import type { Plan } from "@/db/schema";
-import { isConfigured, platform, PLATFORMS } from "@/platforms";
+import { isConfigured, platform, PLATFORMS, weekly } from "@/platforms";
 import { adaptPost, connectedPlatforms } from "./adapt";
 import { provenTimes, topicResults } from "./analytics";
 import { AppError } from "./errors";
@@ -55,7 +55,7 @@ async function setup(workspaceId: string) {
     db.select().from(schema.workspaces).where(eq(schema.workspaces.id, workspaceId)),
     db.select().from(st).where(eq(st.workspaceId, workspaceId)),
     db.select().from(schema.queueSlots).where(eq(schema.queueSlots.workspaceId, workspaceId)),
-    connectedPlatforms(workspaceId),
+    regular(workspaceId),
   ]);
   /** What has to happen before a week can be planned. */
   const needs = !strategy ? "strategy" as const : !strategy.approvedAt ? "approval" as const : !channels.length ? "channel" as const : null;
@@ -64,9 +64,11 @@ async function setup(workspaceId: string) {
   const proven = needs || !untouched(slots) ? [] : await provenTimes(workspaceId, workspace.timezone);
   return { workspace, strategy, times: leanOn(proven, times, slots), provenTimes: proven.length > 0, channels, needs };
 }
+/** The connected channels that get a post every time. */
+const regular = async (workspaceId: string) => (await connectedPlatforms(workspaceId)).filter(weekly);
 /** Where drafts are written for: the connected channels, or the first two that can post by themselves until there is one. */
 async function writesFor(workspaceId: string): Promise<string[]> {
-  const mine = await connectedPlatforms(workspaceId);
+  const mine = await regular(workspaceId);
   if (mine.length) return mine;
   const auto = PLATFORMS.filter((p) => p.publishing === "api"), ready = auto.filter(isConfigured);
   return (ready.length ? ready : auto).slice(0, 2).map((p) => p.id);

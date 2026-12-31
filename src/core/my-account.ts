@@ -61,3 +61,11 @@ export async function deleteAccount(userId: string, email: string) {
   for (const key of keys) await storage.remove(key).catch((e) => console.error("[media]", e instanceof Error ? e.message : e));
   return { deleted: true };
 }
+
+/** Change your own name. */
+export async function updateAccount(userId: string, to: { name?: string }) {
+  const db = await getDb();
+  if (Object.values(to).some((v) => v !== undefined)) await db.update(u).set(to).where(eq(u.id, userId));
+  const [me] = await db.select({ name: u.name }).from(u).where(eq(u.id, userId));
+  return me;
+}

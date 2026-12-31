@@ -2,6 +2,7 @@
 import { z } from "zod";
 import type { Competitor, Plan } from "@/db/schema";
 import { hostOf } from "@/core/links";
+import { PLATFORMS } from "@/platforms";
 import { aiMode, ask, askWeb } from "./ask";
 import { demoIdeas } from "./demo";
 import { grounded, writerSystem, type Brand } from "./writer";
@@ -12,6 +13,9 @@ const IdeaShape = z.object({
   angle: z.string().describe("One sentence: why a reader who has never heard of them would care."),
   lines: z.array(z.string()).max(4).describe("1-4 lines copied word for word from the pages. The idea rests on these."),
 });
+
+/** Where the time can go: the channels offered here, and what the other agents do. */
+export const PLACES: [string, ...string[]] = ["Articles on your site", "Search fixes", "AI answers", ...PLATFORMS.map((p) => p.name)];
 
 const Drafted = z.object({
   name: z.string().describe("The name of the product or company, as the pages write it. Empty if they don't say."),
@@ -28,6 +32,25 @@ const Drafted = z.object({
   features: z.array(z.string()).max(8).describe("What the product or service does, 3-10 words each, the most important first."),
   voice: z.array(z.string()).max(6).describe("Rules someone could follow to sound like them, one short sentence each, drawn from how the pages are written. Say what to do and what to avoid."),
   marketing: z.array(z.string()).max(5).describe("What to do first and why, one sentence each, in order. Only things these can do: posts on social channels, articles on their own site, search and page fixes, being named in AI answers, helpful replies on Reddit. No ads, no made-up results."),
+  category: z.string().describe("What kind of product or service it is, 2-6 words, as a buyer would say it."),
+  cta: z.string().describe("What the pages ask a visitor to do, in their own words, such as Start free. Empty if they don't."),
+  position: z.string().describe("2-3 plain sentences: who it is for, what it is, and why someone would pick it over what they do today. No slogan."),
+  customers: z.array(z.object({
+    who: z.string().describe("One kind of customer, 3-10 words, as specific as the pages allow."),
+    now: z.string().describe("One sentence: what they do today without it, and what is hard about that."),
+    trigger: z.string().describe("One sentence: what makes them start looking."),
+  })).max(3).describe("The most likely customer first."),
+  messages: z.array(z.object({
+    who: z.string().describe("One of the customers, in the same words."),
+    say: z.string().describe("The one thing to tell them, as a plain sentence under 140 characters."),
+    proof: z.string().describe("What on the pages backs it up. Name the feature, number or fact. Empty if nothing does."),
+  })).max(4),
+  doubts: z.array(z.object({ doubt: z.string().describe("What would make a buyer hesitate, in their words."), answer: z.string().describe("An honest answer from the pages. If the pages have none, say what is missing.") })).max(4),
+  channels: z.array(z.object({
+    name: z.enum(PLACES), why: z.string().describe("One sentence: why these customers can be reached there."),
+    effort: z.enum(["low", "medium", "high"]),
+  })).max(5).describe("Where to spend the time first, best first. Leave out what doesn't suit them."),
+  month: z.array(z.object({ focus: z.string().describe("What the week is about, 2-6 words."), steps: z.array(z.string()).max(4).describe("Things to do that week, each something one person can finish.") })).max(4).describe("The first four weeks, in order. Same limits as marketing. No target numbers."),
   ideas: z.array(IdeaShape).max(5),
 });
 
@@ -39,6 +62,8 @@ const IDEA_RULES = `- Each idea is about one thing and rests on something specif
 /** Only said when they answered, so it never sends the AI looking for answers that aren't there. */
 const aimRules = (b: Brand) => [
   b.goals.length && "- Choose topics and ideas that serve what they want from posting.",
+  b.team && `- People who work there: ${b.team}. Plan only what they can keep up.`,
+  b.doesNow && `- The marketing they do already: ${b.doesNow}. Build on it, and don't suggest it as something new.`,
   b.contentTypes.length && "- Spread the ideas over the kinds of posts they want to publish, as far as the pages support it. A kind the pages say nothing about gets no idea.",
 ].filter(Boolean).map((l) => `\n${l}`).join("");
 const asPages = (pages: { url: string; text: string }[]) => pages.map((p) => (p.url ? `<page url=${JSON.stringify(p.url)}>\n${p.text}\n</page>` : `<page from="their own words, written for you">\n${p.text}\n</page>`)).join("\n");
@@ -84,6 +109,7 @@ ${writerSystem({ ...b, about: "", audience: "", tone: "", message: "", plan: und
     prompt: `Read these pages and draft a short marketing and content strategy, with 5 post ideas for the first week.
 - Describe who they are, who they want to reach and how they sound. Leave a field empty if the pages don't show it. Where their own words and a page disagree, their own words win.
 - Some pages may be a profile with their latest posts. Judge how they sound from the posts they wrote, and ignore posts by others.
+- The customers, what makes them look and what makes them hesitate are your best reading of the pages. Keep them close to what the pages describe, and never make up a customer, a number or a result.
 - Pick 3 or 4 topics they can speak about from real work, not broad themes any company could pick.
 ${IDEA_RULES}${aimRules(b)}
 ${asPages(pages)}`,
@@ -93,6 +119,12 @@ ${asPages(pages)}`,
     about: clip(d.about, 2000), audience: clip(d.audience, 1000), tone: clip(d.tone, 1000), message: clip(d.message, 300), topics, perWeek: d.perWeek,
     ideas: keep(d.ideas, text, topics), name: clip(d.name, 60),
     model: clip(d.model, 600), features: lines(d.features, 120), voice: lines(d.voice, 200), marketing: lines(d.marketing, 300),
+    category: clip(d.category, 100), cta: clip(d.cta, 100), position: clip(d.position, 800),
+    customers: d.customers.map((c) => ({ who: clip(c.who, 160), now: clip(c.now, 300), trigger: clip(c.trigger, 300) })).filter((c) => c.who),
+    messages: d.messages.map((m) => ({ who: clip(m.who, 160), say: clip(m.say, 300), proof: clip(m.proof, 300) })).filter((m) => m.say),
+    doubts: d.doubts.map((x) => ({ doubt: clip(x.doubt, 200), answer: clip(x.answer, 400) })).filter((x) => x.doubt),
+    channels: d.channels.map((c) => ({ ...c, why: clip(c.why, 300) })).filter((c, i, all) => all.findIndex((x) => x.name === c.name) === i),
+    month: d.month.map((w) => ({ focus: clip(w.focus, 100), steps: lines(w.steps, 200) })).filter((w) => w.focus),
   };
 }
 const lines = (list: string[], max: number) => list.map((x) => clip(x.replace(/\s+/g, " "), max)).filter(Boolean);

@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   const userId = await currentUserId();
   if (!userId) return Response.redirect(`${baseUrl()}/signin`, 303);
   const [code, state] = [q.get("code"), q.get("state")];
-  const page = state && (await startedFrom(userId, state)) === "analytics" ? "/analytics?tab=traffic&" : "/agents/seo?";
+  const page = (state ? await startedFrom(userId, state) : "seo") === "analytics" ? "/analytics?tab=traffic&" : "/agents/seo?";
   if (!code || !state) return back(page, { google: "cancelled" });
   try {
     const { choose } = await finishGoogle(userId, state, code);

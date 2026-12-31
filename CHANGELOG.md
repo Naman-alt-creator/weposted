@@ -2,6 +2,28 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
+## 31 December 2026, second update
+
+**New**
+- A calmer app: more space, fewer boxes, one simple sidebar
+- Setup is three screens with one question each: your website, what your marketing should do and what you'd like to post. It reads your site while you answer
+- Bluesky, Mastodon, Dev.to and Product Hunt, each with its own agent. Planned weeks leave out Dev.to and Product Hunt
+- Say what your role is, how big your team is and where your customers are, in Settings under Brand voice
+- A simpler sign-in page
+- A wider chat. Type @ to talk with one agent, add your notes as a text file, and see what is connected without leaving it
+- The marketing strategy now covers who to win first, what to tell them, what makes them hesitate, where to spend your time and the first four weeks
+- The site audit shows your score over time, how fast your pages answer, what a shared link looks like, the profiles your home page links to and the files crawlers look for
+- Test how fast your home page is on a phone and a computer, if the server has a `PAGESPEED_API_KEY`
+
+**Changed**
+- Darker backgrounds, clearer edges on fields, and one colour for each state of a post: draft, needs you, coming up, published and did not go out
+- The same gaps, corners and widths on every screen, and one bright button at a time
+- The AEO agent opens with its results. Your questions are behind "Change questions"
+- Home shows a planned post once, with all its channels, below the drafts that need you
+- TikTok is no longer offered. An account you connected earlier keeps working
+- A post whose time has passed now says it goes out at the next free time
+- The audit no longer calls it a problem when private pages are kept out of search
+
 ## 31 December 2026
 
 **New**

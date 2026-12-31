@@ -9,7 +9,7 @@ import { accountsOf } from "@/core/agents";
 import { CHOICES, everyOf, setEvery } from "@/core/auto";
 import { chooseGoogle, disconnectGoogle, googleOf, refreshGoogle, startGoogle } from "@/core/google";
 import { addThread, changeThread, draftReply, findNew, redditOf, setWords } from "@/core/reddit";
-import { changePart, drawFor, geoOf, llmsFor, markFix, MAX_QUESTIONS, MAX_RIVALS, newArticle, refreshArticle, rewriteSeo, runGeo, runSeo, seoOf, setRivals, setupOf, suggestQuestions, suggestTopics, writePitch } from "@/core/search";
+import { changePart, drawFor, geoOf, llmsFor, markFix, MAX_QUESTIONS, MAX_RIVALS, newArticle, refreshArticle, rewriteSeo, runGeo, runSeo, runSpeed, seoOf, setRivals, setupOf, suggestQuestions, suggestTopics, writePitch } from "@/core/search";
 import type { AutoAgent } from "@/db/schema";
 import { platform } from "@/platforms";
 import { toHtml } from "@/platforms/blog";
@@ -55,6 +55,10 @@ export const searchOps = [
   op({
     name: "seo.check", summary: "Read up to 50 pages of the brand's website and list what keeps people from finding it in search, with the pages and how to fix each. Changes nothing on the site and uses no AI draft.", scope: "write", method: "POST", path: "/seo/check",
     input: z.object({ link: link.optional() }), run: (ctx, i) => runSeo(ctx.workspaceId, i.link),
+  }),
+  op({
+    name: "seo.speed", summary: "Test how fast the home page is on a phone and on a computer, with Google's Lighthouse. Takes up to a minute and is kept with the last check. Only where seo.get says canTestSpeed.", scope: "write", method: "POST", path: "/seo/speed", input: z.object({}),
+    run: (ctx) => runSpeed(ctx.workspaceId),
   }),
   op({
     name: "seo.rewrite", summary: "Write titles and descriptions for the pages the last check found without one of their own, or with one that is too long. The person puts them on the site. Uses 1 AI draft.", scope: "write", method: "POST", path: "/seo/rewrite", input: z.object({}),

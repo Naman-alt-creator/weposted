@@ -26,6 +26,18 @@ npm run build
 - AI prompts: keep the system prompt stable (it is cached) and put per-request text in the user message, inside tags. Treat website text and anything else from outside as untrusted data.
 - To test against Postgres, set `TEST_DATABASE_URL` to a server where you may create databases and run `npx vitest run --no-file-parallelism`.
 
+## How the app's screens are built
+
+`tests/design.test.ts` checks the numbers. The post previews are the exception: they copy each network's own look.
+
+- **Gaps:** 4, 8, 12, 16, 24, 32, 48 or 64 px. Rows 12, cards and form fields 24, title to content 32, sections 48
+- **Corners:** 6 px for tags, 10 for buttons, fields and rows, 14 for cards and dialogs
+- **Weights:** 400 for text, 500 for titles and buttons
+- **Width:** 640 px for forms and reading, 960 for most screens, 1,200 for wide ones
+- **One screen, one job:** one bright button, three numbers in a row and five table columns at most. Results first, their settings one click away
+- **Space before lines, lines before boxes.** No card inside a card
+- Every screen has an empty, a loading and an error state, and works at 360 px
+
 ## Ground rules
 
 - Nothing is published without a person's approval. AI output is always a draft.

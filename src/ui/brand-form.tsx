@@ -11,6 +11,10 @@ import { Picks } from "./picks";
 import type { Brand, PlatformInfo } from "./types";
 import { Words } from "./words";
 
+const ABOUT = {
+  role: ["Your role", "Founder", 80], team: ["How many of you there are", "Just me", 40],
+  market: ["Where your customers are", "Everywhere, or Germany and Austria", 200], doesNow: ["The marketing you do already", "A newsletter and a few posts", 500],
+} as const;
 /** How the AI writes. Every change saves by itself. */
 export function BrandForm({ brand, platforms, workspace, learned }: { brand: Brand; platforms: PlatformInfo[]; workspace: string; learned?: React.ReactNode }) {
   const [v, setV] = useState({ ...brand, website: brand.website ?? "" });
@@ -46,8 +50,9 @@ export function BrandForm({ brand, platforms, workspace, learned }: { brand: Bra
       </div>
       {area("about", "Who you are and what you do", "I run a two-person bakery and write about small business", 2000)}
       {area("audience", "Who you write for", "Other shop owners, mostly in their first few years", 1000)}
-      <div className="field" id="goals"><label htmlFor="own-goals">What you want from posting</label><Picks small id="own-goals" label="What you want from posting." options={GOALS} own="sell out my next workshop" value={v.goals} onChange={(goals) => set({ goals })} /></div>
-      <div className="field" id="content"><label htmlFor="own-content">What you want to post</label><Picks small id="own-content" label="What you want to post." options={CONTENT_TYPES} own="book reviews" value={v.contentTypes} onChange={(contentTypes) => set({ contentTypes })} /></div>
+      <div className="split">{(["role", "team", "market", "doesNow"] as const).map((k) => <div className="field" key={k}><label htmlFor={k}>{ABOUT[k][0]}</label><input id={k} maxLength={ABOUT[k][2]} placeholder={ABOUT[k][1]} value={v[k]} onChange={(e) => set({ [k]: e.target.value })} /></div>)}</div>
+      <div className="field" id="goals"><span className="label">What you want from posting</span><Picks small id="own-goals" label="What you want from posting." options={GOALS} own="sell out my next workshop" value={v.goals} onChange={(goals) => set({ goals })} /></div>
+      <div className="field" id="content"><span className="label">What you want to post</span><Picks small id="own-content" label="What you want to post." options={CONTENT_TYPES} own="book reviews" value={v.contentTypes} onChange={(contentTypes) => set({ contentTypes })} /></div>
       <div className="field"><label htmlFor="cta">What you usually ask readers to do</label><input id="cta" maxLength={300} value={v.callToAction} placeholder="Reply with their own experience" onChange={(e) => set({ callToAction: e.target.value })} /></div>
       {connected.length > 0 && <section className="section"><div><h3>Rules for one channel</h3><p className="meta">Each agent keeps its own: {connected.map((p, i) => <span key={p.id}>{i > 0 && ", "}<Link className="link" href={`/agents/${p.id}`}>{p.name} agent</Link></span>)}.</p></div></section>}
       <section className="section"><div className="between"><div><h3>Examples</h3><p className="meta">Paste two or three posts you&apos;re happy with. This helps more than any description.</p></div>

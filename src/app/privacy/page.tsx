@@ -9,7 +9,7 @@ export default function Page() {
     <Legal at="privacy" title="Privacy" intro="What the WePosted we host keeps about you, who else sees it and how to have it deleted. If you run the code yourself, your data stays with you.">
       <section><h2>What we keep</h2><ul>
         <li><b>From your Google sign-in:</b> your name and email address. We don&apos;t ask for your mail, files or contacts.</li>
-        <li><b>What you put in:</b> the links you paste and what you write about yourself, strategy, brand voice, posts, articles, images, videos and chats, and what our checks of your website found.</li>
+        <li><b>What you put in:</b> the links you paste, your answers in setup, and what you write about yourself, strategy, brand voice, posts, articles, images, videos and chats, and what our checks of your website found.</li>
         <li><b>For each channel you connect:</b> its name, and the key that lets us post to it. Keys are stored encrypted.</li>
         <li><b>Results:</b> the views, likes, comments and follower counts a network shares about your own posts.</li>
         <li><b>From Google Search Console and Analytics, if you connect them:</b> totals for your website from the last 28 days, such as clicks, searches, visits and where they came from. Nothing about single visitors. The keys are stored encrypted.</li>
@@ -25,7 +25,7 @@ export default function Page() {
         <li><b>The networks and blogs you connect</b> get the posts and articles you approve.</li>
         <li><b>Dodo Payments</b> handles payments, tax and invoices.</li>
         <li><b>Vercel</b> runs the app and stores files, measures how fast pages load and counts visits to our public pages, without cookies. <b>Supabase</b> stores the database. Both may do so outside your country.</li>
-        <li><b>Google</b> signs you in and serves the font on our front page.</li>
+        <li><b>Google</b> signs you in and serves the font on our front page.{process.env.PAGESPEED_API_KEY && " The site audit gives it the address of your home page, to test how fast it is."}</li>
       </ul></section>
       <section><h2>Information from Google</h2><p>If you connect Search Console or Analytics, we can only read them, to show you your numbers and suggest what to improve or write. We don&apos;t use any of it for ads or to train AI, and disconnecting deletes it. Our use of information from Google APIs follows the <a className="link" href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use rules. You can remove access in your <a className="link" href="https://myaccount.google.com/permissions">Google account</a>. Google&apos;s <a className="link" href="https://policies.google.com/privacy">privacy policy</a> applies there too.</p></section>
       <section><h2>Cookies</h2><p>One cookie keeps you signed in, and a few short-lived ones protect the sign-in itself. Another remembers that you closed the chat. We use none for ads or for following you around.</p></section>

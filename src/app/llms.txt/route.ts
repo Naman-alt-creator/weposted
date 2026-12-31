@@ -2,7 +2,7 @@ import { publicPlan } from "@/core/billing";
 import { PLANS } from "@/core/plans";
 import { MCP_ADDRESS } from "@/core/ai-agents";
 import { EVERY, REPO, SITE } from "@/core/site";
-import { BLOGS, PLATFORMS } from "@/platforms";
+import { PLATFORMS, TAKE_ARTICLES } from "@/platforms";
 import { includes } from "@/ui/plan-list";
 
 /** A short, factual summary for AI assistants (llmstxt.org). Channels and prices come from the code, so they can't go out of date. */
@@ -37,7 +37,7 @@ Each social channel has its own agent. Five more help people find your own websi
 
 - WePosted posts to these itself: ${names("api")}.
 - These let no apps or almost none post, so WePosted writes the post and you paste it: ${names("assisted")}.
-- Articles can go to ${BLOGS.map((p) => p.name).join(", ")}, to a GitHub repository in a pull request, or be copied to any site.
+- Articles can go to ${TAKE_ARTICLES.map((p) => p.name).join(", ")}, to a GitHub repository in a pull request, or be copied to any site.
 - Some networks must approve an app before anyone can connect through it.
 
 ## Prices

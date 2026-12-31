@@ -39,7 +39,7 @@ export function AskSomeone({ postIds, title, onClose }: { postIds: string[]; tit
         <p className="muted">It works for 14 days. You get a notification for each answer, and you can turn it off in Settings under Approval links.</p>
         <div className="foot"><button type="button" className="btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Done</button><CopyButton text={made.url} className="btn primary">Copy link</CopyButton></div>
       </> : (
-        <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); run("make", async () => setMade(await api<{ url: string }>("POST", "/approvals", { name, postIds }))); }}>
+        <form className="section" style={{ gap: 24 }} onSubmit={(e) => { e.preventDefault(); run("make", async () => setMade(await api<{ url: string }>("POST", "/approvals", { name, postIds }))); }}>
           <div className="field"><label htmlFor="ask-name">Title they see</label><input id="ask-name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></div>
           <p className="muted">The link shows {plural(postIds.length, "post")} with every version. Nothing goes out when they approve.</p>
           <div className="foot"><button type="button" className="btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Cancel</button><button className="btn primary" disabled={!!busy || !name.trim()}>{busy ? "Making…" : "Make the link"}</button></div>

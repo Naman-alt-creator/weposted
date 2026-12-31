@@ -27,7 +27,7 @@ export function Templates({ sets, templates, platforms, workspace, pillar }: { s
   const marks = (ids: string[]) => <span className="glyphs" role="img" aria-label={names(ids)}>{ids.map((id) => <Glyph key={id} id={id} name={info(id)?.name ?? id} size="s" />)}</span>;
   return (
     <>
-      <Head title="Templates"><button type="button" className="btn" onClick={() => setTemplate("new")}>New template</button><button type="button" className="btn primary" onClick={() => setSet("new")}>New posting set</button></Head>
+      <Head title="Templates">{templates.length > 0 && <button type="button" className="btn" onClick={() => setTemplate("new")}>New template</button>}{sets.length > 0 && <button type="button" className="btn primary" onClick={() => setSet("new")}>New posting set</button>}</Head>
       <div className={`page templates-page${open ? " open" : ""}`}>
         <div className="stack">
           <section className="section"><div><h2>Posting sets</h2><p className="meta">Channels, timing and extras you reuse in one click</p></div>
@@ -74,7 +74,7 @@ function TemplateForm({ template, pillars, onClose }: { template: Template | nul
   const router = useRouter();
   return (
     <Dialog title={template ? "Edit template" : "New template"} onClose={onClose}>
-      <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); run("save", async () => { await api(template ? "PATCH" : "POST", template ? `/templates/${template.id}` : "/templates", v); router.refresh(); onClose(); }); }}>
+      <form className="section" style={{ gap: 24 }} onSubmit={(e) => { e.preventDefault(); run("save", async () => { await api(template ? "PATCH" : "POST", template ? `/templates/${template.id}` : "/templates", v); router.refresh(); onClose(); }); }}>
         <div className="field"><label htmlFor="t-name">Name</label><input id="t-name" autoFocus maxLength={80} value={v.name} placeholder="Weekly ship log" onChange={(e) => setV({ ...v, name: e.target.value })} /></div>
         <div className="field"><label htmlFor="t-body">Text to start from</label><textarea id="t-body" style={{ minHeight: 160 }} maxLength={20000} value={v.body} placeholder={"This week we shipped:\n\nWhat surprised us:\n\nNext week:"} onChange={(e) => setV({ ...v, body: e.target.value })} /></div>
         {pillars.length > 0 && <div className="field"><label htmlFor="t-pillar">Pillar</label><select id="t-pillar" value={v.pillar} onChange={(e) => setV({ ...v, pillar: e.target.value })}><option value="">None</option>{pillars.map((p) => <option key={p}>{p}</option>)}</select></div>}
@@ -104,7 +104,7 @@ function SetForm({ set, platforms, workspace, onClose, onSaved }: { set: Posting
   });
   return (
     <Dialog title={set ? "Edit posting set" : "New posting set"} onClose={onClose}>
-      <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <form className="section" style={{ gap: 24 }} onSubmit={(e) => { e.preventDefault(); save(); }}>
         <div className="field"><label htmlFor="s-name">Name</label><input id="s-name" autoFocus maxLength={80} value={name} placeholder="Launch day" onChange={(e) => setName(e.target.value)} /></div>
         <div className="field"><span className="label">Channels</span><div className="chips">{!offered.length && <span className="muted">Connect a channel first, then choose it here.</span>}{offered.map((p) => <label className="chan" key={p.id}><input type="checkbox" checked={picked.includes(p.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, p.id] : picked.filter((x) => x !== p.id))} /><Glyph id={p.id} name={p.name} bare />{p.name}</label>)}</div></div>
         <div className="field"><span className="label">Timing</span><div className="seg" role="group" aria-label="Timing" style={{ justifySelf: "start" }}>{([["queue", "Next queue time"], ["at", "Set a time"], ["now", "Now"]] as const).map(([id, text]) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}>{text}</button>)}</div>

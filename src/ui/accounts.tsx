@@ -36,7 +36,7 @@ function useConnect() {
   const app = own?.connect.ownApp;
   const dialog = own && app ? (
     <Dialog title={`Connect with your own ${own.name} app`} onClose={() => setOwn(null)}>
-      <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); connect(own, {}, keys); }}>
+      <form className="section" style={{ gap: 24 }} onSubmit={(e) => { e.preventDefault(); connect(own, {}, keys); }}>
         <p className="muted">{app.help} <a className="link" href={app.url} target="_blank" rel="noreferrer">Open the portal</a></p>
         <div className="field"><span className="label">Callback address to give the app</span><code className="terminal">{app.callback}</code><div><CopyButton text={app.callback}>Copy address</CopyButton></div></div>
         <div className="field"><label htmlFor="own-id">Client ID</label><input id="own-id" required autoComplete="off" value={keys.clientId} onChange={(e) => setKeys({ ...keys, clientId: e.target.value })} /></div>
@@ -46,7 +46,7 @@ function useConnect() {
     </Dialog>
   ) : asking && (
     <Dialog title={`Connect ${asking.name}`} onClose={() => setAsking(null)}>
-      <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); connect(asking, answers); }}>
+      <form className="section" style={{ gap: 24 }} onSubmit={(e) => { e.preventDefault(); connect(asking, answers); }}>
         {asking.connect.fields.map((f) => (
           <div className="field" key={f.key}>
             <label htmlFor={`c-${f.key}`}>{f.label}{f.optional && <span className="muted"> (optional)</span>}</label>
@@ -68,18 +68,17 @@ function ChannelList({ accounts, platforms, sandbox, busy, start, startOwn, run,
   const [find, setFind] = useState("");
   const router = useRouter();
   const wanted = find.trim().toLowerCase();
-  const found = platforms.filter((p) => p.name.toLowerCase().includes(wanted));
+  const found = platforms.filter((p) => p.name.toLowerCase().includes(wanted) && !accounts.some((a) => a.platform === p.id)); // one account each, and those are in the table above
   const ready = found.filter((p) => p.connect.available), later = found.filter((p) => !p.connect.available);
   const blog = ready.filter((p) => !p.main && p.group === "blog"), near = ready.filter((p) => !blog.includes(p));
   const test = (p: PlatformInfo) => sandbox && <button type="button" className="btn ghost small" disabled={!!busy} onClick={() => run(`s-${p.id}`, async () => { await api("POST", "/accounts/sandbox", { platform: p.id }); router.refresh(); })}>Test</button>;
   const list = (some: PlatformInfo[]) => <ul className="channels">{some.map((p) => {
-    const mine = accounts.filter((a) => a.platform === p.id);
-    return <li key={p.id}><Glyph id={p.id} name={p.name} size="l" /><span className="grow"><span className="name">{p.name}</span><span className={mine.length ? "meta ok" : "meta"}>{mine.length ? "✓ Connected" : how(p)}</span>
-    {!mine.length && p.connect.ownApp && !p.connect.ownApp.needed && <button type="button" className="link quiet" disabled={!!busy} onClick={() => startOwn(p)}>Use your own app</button>}</span>
-    {!mine.length && <>{test(p)}<button type="button" className="btn small" aria-label={`Connect ${p.name}`} disabled={!!busy} onClick={() => start(p)}>{busy === p.id ? "Opening…" : "Connect"}</button></>}</li>;
+    return <li key={p.id}><Glyph id={p.id} name={p.name} size="l" /><span className="grow"><span className="name">{p.name}</span><span className="meta">{how(p)}</span>
+    {p.connect.ownApp && !p.connect.ownApp.needed && <button type="button" className="link quiet" disabled={!!busy} onClick={() => startOwn(p)}>Use your own app</button>}</span>
+    {test(p)}<button type="button" className="btn small" aria-label={`Connect ${p.name}`} disabled={!!busy} onClick={() => start(p)}>{busy === p.id ? "Opening…" : "Connect"}</button></li>;
   })}</ul>;
   return (
-    <div className="section" style={{ gap: 20 }}>
+    <div className="section" style={{ gap: 24 }}>
       <input ref={search} type="search" aria-label="Find a channel" placeholder="Find a channel" value={find} onChange={(e) => setFind(e.target.value)} />
       {near.length > 0 && list(near)}
       {blog.length > 0 && <section className="section"><h2>Your blog</h2><p className="meta">Where the Writer agent can put an article once you&apos;ve read it.</p>{list(blog)}</section>}
@@ -104,26 +103,26 @@ export function Accounts({ accounts, platforms, sandbox, children }: { accounts:
   return (
     <>
       <Head title="Channels" meta={`${accounts.length} connected`}>
-        <button type="button" className="btn primary" onClick={() => search.current?.focus()}><Icon name="plus" size={16} />Connect a channel</button>
+        <button type="button" className={ending.length ? "btn" : "btn primary"} onClick={() => search.current?.focus()}><Icon name="plus" size={16} />Connect a channel</button>
       </Head>
       <div className="page mid">
         {children}
-        {ending.map((a) => (
+        {ending.map((a, i) => (
           <div className={`banner ${a.status === "expired" ? "failed" : "warned"}`} key={a.id}>
             <div className="actions"><Glyph id={a.platform} name={info(a.platform)?.name ?? a.platform} size="s" /><span><b>{info(a.platform)?.name} {a.status === "expired" ? "needs reconnecting" : `access ends ${inDays(a.endsAt!)}`}</b><br /><span className="muted">{a.handle}. Reconnect so its approved posts keep going out.</span></span></div>
-            <button type="button" className="btn primary" disabled={!!busy} onClick={() => start(info(a.platform)!)}>Reconnect</button>
+            <button type="button" className={i ? "btn" : "btn primary"} disabled={!!busy} onClick={() => start(info(a.platform)!)}>Reconnect</button>
           </div>
         ))}
         {accounts.length ? (
           <div className="table list"><table aria-label="Connected channels">
-            <thead><tr><th>Account</th><th>Status</th><th>Publishing</th><th>First comment</th><th>Analytics</th><th><span className="sr">Actions</span></th></tr></thead>
+            <thead><tr><th>Account</th><th>Status</th><th>Publishing</th><th>Analytics</th><th><span className="sr">Actions</span></th></tr></thead>
             <tbody>{accounts.map((a) => {
               const p = info(a.platform);
               return (
                 <tr key={a.id}>
                   <td className="wide"><span className="actions" style={{ flexWrap: "nowrap" }}><Glyph id={a.platform} name={p?.name ?? a.platform} size="l" /><span><span style={{ fontWeight: 500 }}>{a.name || a.handle}</span><br /><span className="meta">{a.handle}{a.sandbox ? " · test account, publishes nothing" : a.ownApp ? " · through your own app" : ""}</span></span></span></td>
                   <td>{a.status === "expired" ? <span className="err state">● Reconnect</span> : a.endsAt && daysLeft(a.endsAt) <= 7 ? <span className="warn state">◐ Ends {inDays(a.endsAt)}</span> : <span className="ok state">● Connected</span>}</td>
-                  <td data-label="Publishing">{p?.publishing === "assisted" ? "Reminder + copy" : "Automatic"}</td><td data-label="First comment">{p?.firstComment ? "Yes" : <span className="muted">No</span>}</td><td data-label="Analytics">{p?.metrics.length ? "Yes" : <span className="muted">Not shared</span>}</td>
+                  <td data-label="Publishing">{p?.publishing === "assisted" ? "Reminder + copy" : "Automatic"}</td><td data-label="Analytics">{p?.metrics.length ? "Yes" : <span className="muted">Not shared</span>}</td>
                   <td className="n"><Menu className="btn icon ghost small" align="end" name={`Actions for ${a.handle}`} label={<Icon name="more" />}>
                     <button type="button" className="opt" onClick={() => setTelling(a.platform)}>Give instructions</button>
                     {p?.connect.available && <button type="button" className="opt" onClick={() => start(p)}>Reconnect</button>}

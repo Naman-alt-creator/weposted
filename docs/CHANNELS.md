@@ -1,19 +1,24 @@
 # Channels
 
-WePosted focuses on 6 channels. LinkedIn is the only one that has published a real post so far. **Every channel marked "test servers" was written from the platform's documentation and tested against a pretend server, never with a real account.** If you use one, tell us what happened in an issue.
+WePosted focuses on 9 channels. LinkedIn is the only one that has published a real post so far. **Every channel marked "test servers" was written from the platform's documentation and tested against a pretend server, never with a real account.** If you use one, tell us what happened in an issue.
 
 To add another, see [Adding a platform](ADDING_A_PLATFORM.md).
 
-## The 6 channels
+## The 9 channels
 
 The most valuable first. Fixes, new formats and trials with real accounts go to these. The order is `PLATFORMS` in `src/platforms/index.ts`.
 
 1. LinkedIn
 2. X
 3. Instagram
-4. TikTok
-5. Facebook Pages
-6. Reddit
+4. Facebook Pages
+5. Reddit
+6. Bluesky
+7. Mastodon
+8. Dev.to
+9. Product Hunt
+
+Planned weeks leave out Dev.to and Product Hunt: an article or a launch is written when you ask for one.
 
 Articles from the Writer agent can also go to WordPress, Webflow, Wix, HubSpot, Ghost, Dev.to and Hashnode. If they are Markdown files in a GitHub repository, connect it as described in [Coding agent](CODING_AGENT.md) and WePosted proposes each one in a pull request.
 

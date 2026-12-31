@@ -2,7 +2,7 @@ import NextAuth, { type DefaultSession } from "next-auth";
 import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import type { Provider } from "next-auth/providers";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { maySignIn, mayUse, owner } from "@/core/access";
 import { ownerWith } from "@/core/limits";
 import { getDb, schema } from "@/db";
@@ -46,7 +46,7 @@ async function upsertUser(email: string, name?: string | null, image?: string | 
   const [row] = await db
     .insert(schema.users)
     .values({ email: email.toLowerCase(), name, image })
-    .onConflictDoUpdate({ target: schema.users.email, set: { name, image } })
+    .onConflictDoUpdate({ target: schema.users.email, set: { name: sql`coalesce(${schema.users.name}, excluded.name)`, image } }) // a name they changed in setup stays
     .returning();
   return row;
 }
