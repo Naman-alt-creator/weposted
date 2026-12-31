@@ -12,7 +12,17 @@ const DAY = 86_400;
 export async function drain({ budgetMs = 200_000, concurrency = 3 } = {}) {
   const stop = Date.now() + budgetMs;
   await releaseDue();
-  await Promise.all(Array.from({ length: concurrency }, async () => { while (Date.now() < stop && (await runNext())); }));
+  // One job can start others, so a worker with nothing to do waits while another is still busy.
+  let busy = 0;
+  await Promise.all(Array.from({ length: concurrency }, async () => {
+    while (Date.now() < stop) {
+      busy++;
+      const did = await runNext().finally(() => { busy--; });
+      if (did) continue;
+      if (!busy) return;
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  }));
 }
 
 /** When the next post, job or check on an interrupted job is due. */

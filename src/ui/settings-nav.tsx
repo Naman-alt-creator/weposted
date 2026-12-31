@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-const PAGES = [["workspace", "Brand and times"], ["brand-voice", "Brand voice"], ["pillars", "Content pillars"], ["signatures", "Signatures"], ["team", "Team and clients"], ["plan", "Plan"], ["developer", "Developer · MCP & CLI"]];
+const PAGES = [["workspace", "Brand and times"], ["brand-voice", "Brand voice"], ["pillars", "Content pillars"], ["signatures", "Signatures"], ["approvals", "Approval links"], ["plan", "Plan"], ["developer", "Developer · MCP & CLI"], ["account", "Your account"]];
 export function SettingsNav({ paid }: { paid: boolean }) {
   const path = usePathname();
   const nav = useRef<HTMLElement>(null);

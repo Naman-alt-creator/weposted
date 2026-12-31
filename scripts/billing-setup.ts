@@ -17,7 +17,7 @@ async function main() {
     }
     const made = await dodo<Product>("POST", "/products", {
       name: `WePosted ${p.name}`, tax_category: "saas", metadata: { [PLAN_TAG]: p.id },
-      description: `${p.drafts} AI drafts a month, ${p.channels === Infinity ? "all" : `up to ${p.channels}`} channels, ${p.brands} brand${p.brands === 1 ? "" : "s"}.`,
+      description: `${p.drafts} AI drafts and ${p.extras.article} articles a month, for one brand with one account on each channel.`,
       price: { type: "recurring_price", currency: "USD", price: p.price, discount: 0, purchasing_power_parity: false, tax_inclusive: false, ...MONTHLY },
     });
     console.log(`${p.name}: made at $${p.price / 100} a month (${made.product_id})`);

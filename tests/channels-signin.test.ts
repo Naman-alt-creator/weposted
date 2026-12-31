@@ -171,7 +171,11 @@ describe("Tumblr", () => {
     net = internet({ "POST /oauth2/token": (r) => (new URLSearchParams(r.body).get("refresh_token") === live ? { json: { access_token: `a${++n}`, refresh_token: (live = `r${n}`), expires_in: 2520 } } : { status: 400, json: { error: "invalid_grant" } }) });
     const { workspaceId } = await person("tess");
     const soon = () => new Date(Date.now() + 30_000);
-    const add = (name: string, refreshToken = "r1") => saveAccount(workspaceId, "tumblr", { externalId: name, handle: name, name }, { accessToken: "a1", refreshToken, expiresAt: soon() });
+    // Several blogs in one brand are from before WePosted kept to one, so each is made elsewhere and moved in.
+    const add = async (name: string, refreshToken = "r1") => {
+      const made = await saveAccount((await person(`tess-${name}`)).workspaceId, "tumblr", { externalId: name, handle: name, name }, { accessToken: "a1", refreshToken, expiresAt: soon() });
+      return (await (await getDb()).update(schema.accounts).set({ workspaceId }).where(eq(schema.accounts.id, made.id)).returning())[0];
+    };
     const [one, two, other] = [await add("one"), await add("two"), await add("other", "someone-else")];
     const [a, b] = await Promise.all([freshAccount(one.id), freshAccount(two.id)]);
     expect([a.status, b.status]).toEqual(["active", "active"]);

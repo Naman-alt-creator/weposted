@@ -97,7 +97,6 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
   const tabs = [...versions.map((v) => ({ key: v.id, platform: v.platform, v })), ...missing.map((p) => ({ key: p, platform: p, v: undefined }))].sort((a, b) => order(a.platform) - order(b.platform));
   const current = tabs.find((t) => t.key === tab) ?? tabs[0];
   const version = current?.v;
-  const spare = version && accounts.find((a) => a.platform === version.platform && !versions.some((v) => v.account?.id === a.id));
   const replies = chosen.filter((p) => info(p)?.firstComment);
   const [titled, setTitled] = useState(Boolean(title));
   const canTitle = chosen.some((p) => info(p)?.formats.some((f) => f.needsTitle));
@@ -121,7 +120,6 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
       } catch (e) { toast(messageOf(e), true); } finally { setWriting((w) => w.filter((x) => x !== p)); }
     }));
   });
-  const addVersion = (p: string, accountId: string) => run("add", async () => { await flush(); const v = await api<Version>("POST", `/posts/${id.current}/versions`, { platform: p, accountId }); put([v]); setTab(v.id); });
   const schedule = async () => { if (missing.length) await adapt(missing); setScheduling(true); };
 
   const name = nameOf({ title, body });
@@ -175,7 +173,6 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
             <>
               {version.outdated && version.status === "draft" && <p className="meta warn">Your post changed after this was written.</p>}
               <VersionPane key={`${version.id}-${rounds[version.id] ?? 0}-${version.status}`} original={body} rewriting={writing.includes(version.platform)} again={rewrite} flushRef={flushPane} onSchedule={() => setScheduling(version.id)} v={version} platform={info(version.platform)!} accounts={accounts.filter((a) => a.platform === version.platform)} timezone={workspace.timezone} onSaved={(v) => put([v])} onDeleted={() => { setVersions((l) => l.filter((v) => v.id !== version.id)); if (versions.filter((v) => v.platform === version.platform).length === 1) setTargets((t) => t.filter((x) => x !== version.platform)); }} />
-              {spare && <p className="meta">Also posting as {spare.handle}? <button className="link" disabled={!!busy} onClick={() => addVersion(version.platform, spare.id)}>Add a version for that account</button></p>}
             </>
           ) : current && (
             <>

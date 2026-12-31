@@ -48,9 +48,10 @@ const PAGES: Record<string, [number, string, string?]> = {
   "/about": [200, html(`<title>Acme payroll</title><!-- <meta name="robots" content="noindex"> -->`, `<h1>About</h1><p>${LONG}</p>`)],
   "/pricing": [200, html(`<title>${"Prices for every kind of bakery, large or small, and more ".repeat(2)}</title><meta name="description" content="What it costs"><link rel="canonical" href="/old-prices">`, `<div id="app"></div><script>render("lots of words that never count")</script>`)],
   "/gone": [404, "no"],
+  "/login": [200, html(`<title>Log in</title><meta name="robots" content="noindex">`, `<h1>Log in</h1><p>${LONG}</p>`)],
   "/thanks": [200, html(`<meta name="robots" content="noindex, follow">`, "Thanks")],
   "/robots.txt": [200, "User-agent: PerplexityBot\nUser-agent: Claude-User\nDisallow: /\n\nUser-agent: *\nDisallow: /admin", "text/plain"],
-  "/sitemap.xml": [200, `<urlset><url><loc>SITE/about</loc></url><url><loc>SITE/hidden</loc></url></urlset>`, "application/xml"],
+  "/sitemap.xml": [200, `<urlset><url><loc>SITE/about</loc></url><url><loc>SITE/hidden</loc></url><url><loc>SITE/login</loc></url></urlset>`, "application/xml"],
   "/hidden": [200, html(`<title>Hidden</title><meta name="description" content="Only in the sitemap">`, `<h1>Hidden</h1><p>${LONG}</p>`)],
 };
 let server: http.Server;
@@ -106,9 +107,9 @@ describe("the SEO agent", () => {
     expect((await me.web("POST", "/seo/check", { link: "linkedin.com/in/ana" })).data.error.message).toMatch(/a page on LinkedIn/);
     const { check } = ok(await me.web("POST", "/seo/check", { link: site }));
     const pagesOf = (id: string) => check.issues.find((i: any) => i.id === id)?.pages.map((p: any) => new URL(p.url).pathname).sort();
-    expect(check.pages.map((p: any) => new URL(p.url).pathname).sort()).toEqual(["/", "/about", "/hidden", "/pricing", "/thanks"]);
+    expect(check.pages.map((p: any) => new URL(p.url).pathname).sort()).toEqual(["/", "/about", "/hidden", "/login", "/pricing", "/thanks"]);
     expect(pagesOf("broken")).toEqual(["/gone"]);
-    expect(pagesOf("noindex")).toEqual(["/thanks"]);
+    expect(pagesOf("noindex")).toEqual(["/thanks"]); // not /login: keeping that out of search is right
     expect(pagesOf("same-title")).toEqual(["/", "/about"]);
     expect(pagesOf("description")).toEqual(["/about"]); // not /thanks, which is kept out on purpose
     expect(pagesOf("canonical")).toEqual(["/pricing"]);
@@ -116,7 +117,7 @@ describe("the SEO agent", () => {
     expect(pagesOf("long-title")).toEqual(["/pricing"]);
     expect(check.issues.find((i: any) => i.id === "alt").pages[0].found).toBe("1 of 2 pictures");
     expect(pagesOf("sitemap")).toBeUndefined();
-    expect(check).toMatchObject({ sitemap: 2, before: null });
+    expect(check).toMatchObject({ sitemap: 3, before: null });
     expect(asked).toHaveLength(0); // no AI
     const again = ok(await me.web("POST", "/seo/check", {}));
     expect(again.link).toBe(`${site}/`);

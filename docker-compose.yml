@@ -1,5 +1,5 @@
 # The app, the worker that publishes posts, and Postgres. The steps are in docs/SELF_HOSTING.md:
-#   cp .env.example .env          then fill in AUTH_SECRET and the Google sign-in
+#   cp .env.example .env          then fill in AUTH_SECRET, WEPOSTED_OWNER_EMAIL and WEPOSTED_OWNER_PASSWORD
 #   docker compose up -d --build  then open http://localhost:3000
 # Only the database, for development:  docker compose up -d db
 #   and DATABASE_URL=postgres://weposted:weposted@localhost:5432/weposted in .env
@@ -38,7 +38,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-weposted}
       POSTGRES_DB: weposted
     ports:
-      - "127.0.0.1:5432:5432" # this computer only
+      - "127.0.0.1:${WEPOSTED_DB_PORT:-5432}:5432" # this computer only
     volumes:
       - weposted-db:/var/lib/postgresql/data
     healthcheck:

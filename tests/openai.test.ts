@@ -65,13 +65,14 @@ describe("writing with OpenAI", () => {
   });
   it("keeps a strategy to what the pages say", async () => {
     const text = "Description: Payroll for bakeries. We started after a missed payday in 2019.";
-    answers.push({ json: { about: "Payroll for bakeries.", audience: "", tone: "", message: "m".repeat(400), perWeek: 3, topics: [{ name: "Payday", why: "It matters." }], ideas: [
+    answers.push({ json: { name: "Loafly", about: "Payroll for bakeries.", audience: "", tone: "", message: "m".repeat(400), perWeek: 3, model: "They sell payroll.", features: ["Pays staff", " "], voice: ["Short  sentences."], marketing: ["f".repeat(400)], topics: [{ name: "Payday", why: "It matters." }], ideas: [
       { topic: "payday", title: "A missed payday started it", angle: "", lines: ["We started after a missed payday in 2019."] },
       { topic: "Growth", title: "We doubled revenue", angle: "", lines: ["Revenue doubled"] },
     ] } });
     const plan = await draftPlan(brand, [{ url: "https://acme.test/", text }]);
     expect(plan.ideas).toEqual([{ topic: "Payday", title: "A missed payday started it", angle: "", lines: ["We started after a missed payday in 2019."] }]);
     expect(plan.message).toHaveLength(300);
+    expect(plan).toMatchObject({ name: "Loafly", model: "They sell payroll.", features: ["Pays staff"], voice: ["Short sentences."], marketing: ["f".repeat(300)] });
   });
   it("writes a planned post again when it claims something the pages don't say", async () => {
     answers.push({ json: { title: "A", body: "We cut payroll time by 40%." } }, { json: { claims: ["Payroll time fell by 40%"] } }, { json: { title: "B", body: "We started after a missed payday." } }, { json: { claims: [] } });

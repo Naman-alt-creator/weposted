@@ -18,7 +18,11 @@ const config: NextConfig = {
     ].map(([source, destination]) => ({ source, destination, permanent: false })),
   ],
   // Another site must not be able to show "Let it use WePosted?" inside itself and trick someone into pressing Allow.
-  headers: async () => [{ source: "/oauth/:path*", headers: [{ key: "x-frame-options", value: "DENY" }, { key: "content-security-policy", value: "frame-ancestors 'none'" }] }],
+  // The same goes for every other page. Browsers also shouldn't guess file types, or tell other sites which page someone came from.
+  headers: async () => [{ source: "/:path*", headers: [
+    { key: "x-frame-options", value: "DENY" }, { key: "x-content-type-options", value: "nosniff" }, { key: "referrer-policy", value: "strict-origin-when-cross-origin" },
+    { key: "permissions-policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+  ] }, { source: "/((?!api/).*)", headers: [{ key: "content-security-policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" }] }, { source: "/oauth/:path*", headers: [{ key: "x-frame-options", value: "DENY" }, { key: "content-security-policy", value: "frame-ancestors 'none'" }] }],
   // A kept page that is more than 5 minutes old is drawn anew before anyone sees it. Otherwise the first visitor to a post
   // that has just come out could still get the "not found" page kept from before.
   expireTime: 300,

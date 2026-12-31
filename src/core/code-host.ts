@@ -5,6 +5,7 @@ import { and, eq, gt, lt } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { CodeRepo } from "@/db/schema";
 import { call } from "@/platforms/http";
+import { begin } from "./auto";
 import { decrypt, encrypt, token } from "./crypto";
 import { AppError, PlatformError } from "./errors";
 import { hostOf } from "./links";
@@ -37,6 +38,7 @@ export const linkOf = async (workspaceId: string): Promise<Link | undefined> => 
 const save = async (workspaceId: string, set: Omit<typeof links.$inferInsert, "workspaceId">) => {
   const values = { ...set, updatedAt: new Date() };
   await (await getDb()).insert(links).values({ workspaceId, ...values }).onConflictDoUpdate({ target: links.workspaceId, set: values });
+  if (set.repo) await begin(workspaceId, "code"); // it looks for something to fix every day from now on
 };
 /** Pull requests in a repository that is no longer connected can't be looked at any more. */
 const leave = async (workspaceId: string) => { await (await getDb()).update(fixes).set({ status: "left" }).where(and(eq(fixes.workspaceId, workspaceId), eq(fixes.status, "open"))); };

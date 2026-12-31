@@ -213,7 +213,7 @@ export const contentOps = [
     },
   }),
   op({
-    name: "versions.create", summary: "Add a version by hand, for example for a second account on the same platform. Starts from the original text unless you give your own.", scope: "write", method: "POST", path: "/posts/{postId}/versions",
+    name: "versions.create", summary: "Add a version by hand, without the AI. Starts from the original text unless you give your own.", scope: "write", method: "POST", path: "/posts/{postId}/versions",
     input: z.object({ postId: id, platform: z.string(), accountId: id.optional(), format: z.string().optional(), title: title.optional(), text: body.optional(), parts: z.array(body).max(50).optional(), mediaIds: mediaIds.optional(), settings: z.record(z.string(), z.unknown()).optional() }),
     run: addVersion,
   }),

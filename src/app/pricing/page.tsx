@@ -8,8 +8,8 @@ export const metadata = pageMetadata("/pricing");
 
 const yes = (b: boolean) => (b ? "Yes" : "No");
 const ROWS: [name: string, self: string, paid: (p: Plan) => string][] = [
-  ["Brands", "No limit", (p) => String(p.brands)],
-  ["Connected channels", "No limit", (p) => `Up to ${p.channels}`],
+  ["Brands", "1 for each person", () => "1"],
+  ["Accounts on each channel", "1", () => "1"],
   ["AI drafts a month", "No limit, with your own AI key", (p) => String(p.drafts)],
   ["AI pictures a month", "No limit, with your own OpenAI key", (p) => String(p.extras.picture)],
   ["Articles for your site a month", "No limit, with your own AI key", (p) => String(p.extras.article)],
@@ -22,8 +22,7 @@ const ROWS: [name: string, self: string, paid: (p: Plan) => string][] = [
   ["X posts a month", "No limit, through your own X app", (p) => String(p.paidPosts)],
   ["X posts with a link", "No limit, through your own X app", (p) => String(p.paidLinks)],
   ["Learns from your edits", "Yes", (p) => yes(p.learning)],
-  ["Teammates", "No limit", (p) => (p.team ? "No limit" : "Just you")],
-  ["Approval links for clients", "Yes", (p) => yes(p.team)],
+  ["Approval links", "Yes", (p) => yes(p.approvals)],
   ["API, command line and MCP", "Yes", () => "Yes"],
   ["Who keeps it running", "You", () => "We do"],
 ];
@@ -33,6 +32,7 @@ const QUESTIONS: [string, string][] = [
   ["What counts as one AI draft?", `One post, with its versions for up to ${CHANNELS_PER_DRAFT} channels. Rewriting it doesn’t use another one. Pictures, articles, Reddit replies, tracked questions, AEO checks and pull requests have their own amounts, so they don’t use up your drafts, and SEO checks don’t count at all. In a very heavy month, extra rewrites and chat can pause until the next month, but the drafts in your plan always get written.`],
   ["What do the AI pictures look like?", "An illustration, a photo or simple shapes, made from your post or from what you describe. They have no words or logos in them and show no real people. Every one you make counts, including when you ask for a change, and they all stay in your files. WePosted doesn’t make video."],
   ["What happens when I’ve used all my drafts?", "You can still write posts yourself and publish them. Your drafts start again a month after your plan began, or right away if you move to a bigger plan."],
+  ["Can I add a second brand or a second X account?", "No. WePosted is for one person and one brand, with one account on each channel. That keeps each channel’s agent on one voice. You can disconnect an account and connect another at any time."],
   ["Why is there a limit on X posts?", "X charges for every post an app sends, and much more for one with a link. Connect your own X app and our limit goes away: X then bills you directly."],
   ["What does running it myself cost?", "WePosted itself costs nothing. You pay for your server, your AI provider and any network that charges you, such as X."],
   ["Can I change plan or cancel?", "Yes, in Settings under Plan. A bigger plan starts right away, and you pay its price less what’s left of your current month. A smaller one starts when your paid month ends. If you cancel, you keep your plan until then."],

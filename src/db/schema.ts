@@ -66,7 +66,18 @@ export type Plan = {
   about: string; audience: string; tone: string; message: string; perWeek: number;
   topics: { name: string; why: string }[];
   ideas: { topic: string; title: string; angle: string; lines: string[]; postId?: string }[];
+  // The rest came with the site analysis, so older strategies have none of it.
+  /** What they sell and how they earn, in one or two sentences. */
+  model?: string;
+  features?: string[];
+  /** Rules for sounding like them, one per line. */
+  voice?: string[];
+  /** What to do first in their marketing and why, one per line. */
+  marketing?: string[];
+  /** Who a buyer compares them with. `differs` rests on what the search found. */
+  rivals?: Competitor[];
 };
+export type Competitor = { name: string; link: string; about: string; differs: string };
 
 /** The content strategy drafted from what someone pasted about themselves. One per workspace. */
 export const strategies = pgTable("strategies", {
@@ -370,6 +381,27 @@ export const weekPosts = pgTable("week_posts", {
   createdAt: created(),
 });
 
+export type StepId = "plan" | "seo" | "rivals" | "geo" | "posts" | "fixes" | "aeo" | "reddit" | "writer" | "code";
+/** `held` waits for a paid plan. `said` is what it reported, line by line. */
+export type RunStep = { id: StepId; state: "waiting" | "working" | "done" | "skipped" | "held" | "failed"; said: string[]; at?: string };
+/** The analysis of a brand's website, from reading it to the agents' first work. One per brand, the last one. */
+export const siteRuns = pgTable("site_runs", {
+  workspaceId: text("workspace_id").primaryKey().references(() => workspaces.id, { onDelete: "cascade" }),
+  id: text("id").notNull(),
+  link: text("link").notNull(),
+  steps: jsonb("steps").$type<RunStep[]>().notNull().default([]),
+  startedAt: ts("started_at").notNull().defaultNow(),
+  finishedAt: ts("finished_at"),
+});
+
+/** What someone did with a finding in the Agents Feed. Posts, articles and threads remember it themselves. */
+export const feedMarks = pgTable("feed_marks", {
+  workspaceId: ws(),
+  item: text("item").notNull(),
+  state: text("state").$type<"done" | "skipped">().notNull(),
+  at: ts("at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.workspaceId, t.item] })]);
+
 /** What someone pays for. It covers every brand they own. Kept in step with the payment service, which has the last word. */
 export const subscriptions = pgTable("subscriptions", {
   userId: text("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
@@ -399,17 +431,7 @@ export const usage = pgTable("usage", {
   createdAt: created(),
 });
 
-/** A link that adds one teammate to a brand. The link itself is signed from the id, not stored. */
-export const invites = pgTable("invites", {
-  id: id(),
-  workspaceId: ws(),
-  createdBy: text("created_by").notNull().references(() => users.id, { onDelete: "cascade" }),
-  name: text("name").notNull(), // who it is for
-  expiresAt: ts("expires_at").notNull(),
-  createdAt: created(),
-});
-
-/** A link where a client reads posts and approves them without an account. */
+/** A link where someone else reads posts and approves them without an account. */
 export const approvalLinks = pgTable("approval_links", {
   id: id(),
   workspaceId: ws(),
@@ -420,7 +442,7 @@ export const approvalLinks = pgTable("approval_links", {
   createdAt: created(),
 });
 
-/** The client's last answer for each version. It stops counting when the text changes. */
+/** The reader's last answer for each version. It stops counting when the text changes. */
 export const approvals = pgTable("approvals", {
   versionId: text("version_id").primaryKey().references(() => versions.id, { onDelete: "cascade" }),
   workspaceId: ws(),
@@ -607,3 +629,6 @@ export const articles = pgTable("articles", {
   createdAt: created(),
   updatedAt: updated(),
 });
+
+/** How often each person's API keys and agents called in the current minute. */
+export const rateLimits = pgTable("rate_limits", { id: text("id").primaryKey(), since: ts("since").notNull().defaultNow(), count: integer("count").notNull().default(1) });

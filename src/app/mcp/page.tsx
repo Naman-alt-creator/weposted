@@ -22,13 +22,13 @@ const QUESTIONS: [string, string][] = [
   ["Do I still need to open WePosted?", "To connect your channels, yes. That part never goes through an agent. After that you can plan and write in the chat, and open WePosted when there’s something to approve."],
   ["Which AI writes the posts?", "Either. Your agent can write the text itself, or ask WePosted’s own AI, which knows your strategy, your voice and each channel’s limits. Only drafts by WePosted’s AI count towards your plan."],
   ["What does it cost?", `Nothing extra. It’s part of every plan, from $${cheapest} a month, and of your own copy, which is free to run.`],
-  ["What can an agent never do?", "It can’t connect channels, invite people, see or change your plan, make keys, or open a brand you didn’t pick. Your password is never shared with it."],
+  ["What can an agent never do?", "It can’t connect channels, see or change your plan, or make keys. Your password is never shared with it."],
 ];
 const FOR: [IconName, string, string][] = [
   ["person", "Founders", "Tell your agent what shipped while you remember why it matters. The post is a draft before you’re back in the editor."],
   ["code", "Developers", "Turn commits and release notes into posts without leaving Claude Code or Codex."],
   ["pen", "Creators", "Talk an idea through first, then keep the good version. It fits each channel’s limits by itself."],
-  ["people", "Agencies", "Connect one brand at a time. An agent only ever sees the client you picked for it."],
+  ["person", "Consultants", "Tell your agent what a client call taught you, without the names. It becomes a draft for LinkedIn before the next one."],
 ];
 
 const by = (id: string) => AGENTS.find((a) => a.id === id)!;

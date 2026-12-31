@@ -79,14 +79,10 @@ describe("smart crossposting", () => {
     expect(r).toMatchObject({ status: 400 });
     expect(r.data.error.message).toContain("X allows 280");
   });
-  it("supports two accounts on the same platform", async () => {
+  it("refuses an account from another platform for a version", async () => {
     const { post } = await adapted(BODY, ["linkedin"]);
-    const second = ok(await web("POST", "/accounts/sandbox", { platform: "linkedin" }));
-    const v = ok(await web("POST", `/posts/${post.id}/versions`, { platform: "linkedin", accountId: second.id }));
-    expect(v.account.id).toBe(second.id);
     const x = ok(await web("GET", "/accounts")).find((a: any) => a.platform === "x");
     expect((await web("POST", `/posts/${post.id}/versions`, { platform: "linkedin", accountId: x.id })).status).toBe(400);
-    ok(await web("DELETE", `/accounts/${second.id}`));
   });
 });
 
@@ -175,9 +171,9 @@ describe("scheduling and publishing", () => {
     expect((await version(id)).status).toBe("published");
   });
   it("returns scheduled posts to drafts when their account is disconnected", async () => {
-    const extra = ok(await web("POST", "/accounts/sandbox", { platform: "threads" }));
+    const extra = ok(await web("POST", "/accounts/sandbox", { platform: "bluesky" }));
     const { post } = await adapted(BODY, ["linkedin"]);
-    const v = ok(await web("POST", `/posts/${post.id}/versions`, { platform: "threads", accountId: extra.id, text: "Short" }));
+    const v = ok(await web("POST", `/posts/${post.id}/versions`, { platform: "bluesky", accountId: extra.id, text: "Short" }));
     ok(await web("POST", `/posts/${post.id}/schedule`, { mode: "at", at: new Date(Date.now() + 86400_000).toISOString(), versionIds: [v.id] }));
     ok(await web("DELETE", `/accounts/${extra.id}`));
     expect(await version(v.id)).toMatchObject({ status: "draft", account: null, ready: false });

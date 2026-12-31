@@ -7,7 +7,7 @@ export type Area = keyof typeof AREAS;
 /** What each check says when nothing is wrong. */
 export const CHECKS: Record<string, readonly [Area, string]> = {
   blocked: ["technical", "Search engines may read your pages"],
-  noindex: ["technical", "No page asks to be left out of search"],
+  noindex: ["technical", "No page people should find is kept out of search"],
   broken: ["technical", "Every page it opened works"],
   https: ["technical", "The site uses HTTPS"],
   canonical: ["technical", "Pages don't point search engines elsewhere"],

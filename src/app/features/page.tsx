@@ -10,15 +10,15 @@ export default function Page() {
       <section className={s.part} id="start">
         <h2 className={s.h2}>How it works</h2>
         <ol className={`${s.grid} ${s.four}`}>
-          <li><h3>Add your website</h3><p>That’s all it asks for. It reads up to five public pages to learn what you do, who it’s for and how you sound.</p></li>
-          <li><h3>Approve a strategy</h3><p>It drafts who you’re for, what to be known for, your topics and your first post ideas. Nothing is written from it until you’ve changed what’s off and approved it.</p></li>
+          <li><h3>Add your website</h3><p>That’s all it asks for. It reads your public pages, checks the site for Google and AI answers, and shows each step as it happens.</p></li>
+          <li><h3>Read your strategy</h3><p>A product profile, a voice guide, your competitors, what to do first and what to post about. Every agent works from these files, so change what’s off.</p></li>
           <li><h3>Connect a channel</h3><p>You sign in on the platform’s own page, or paste a key where the platform works that way. One channel is enough to start.</p><Icons only={["linkedin","x","instagram","tiktok","facebook","reddit"]} size={24} /></li>
-          <li><h3>Approve your week</h3><p>It writes the week’s posts, a version for each channel, and picks the times. After that it writes the next week every Friday, until you switch it off or leave a week unapproved.</p></li>
+          <li><h3>Approve what goes out</h3><p>Posts, articles, Reddit replies and site fixes land in the Agents Feed, with new drafts every day. Approve, edit or skip each one. If five posts wait for you, it stops writing more.</p></li>
         </ol>
       </section>
       <Part id="jobs" title="The five jobs it takes on" items={[
         ["Research", "It reads your website to learn what you do and who it’s for. It also watches up to three competitors’ sites for new pages, and shows who AI answers name instead of you."],
-        ["Strategy", "It drafts who to reach, what to be known for, your topics and your first ideas. You correct it and approve it."],
+        ["Strategy", "It writes who to reach, how to sound, who you’re compared with, what to do first and what to post about. You can change every line."],
         ["Content", "Posts and threads for each channel, and articles for your own site."],
         ["Distribution", <>It adapts each post, publishes what you approve and tries again after a short outage. On Reddit you paste the post yourself. <a className={s.u} href="/platforms">See all the channels</a></>],
         ["Learning", "It reads the numbers each channel shares and leans toward what did better for you. On Pro it also learns from how you edit."],
@@ -28,7 +28,6 @@ export default function Page() {
         ["People building alone", "You make the product and answer the support mail too. It writes the week, and finds threads where people ask for what you made."],
         ["Small businesses", "You know your trade, and what to post is the hard part. It works that out from your website."],
         ["Marketing teams of one or two", "Several channels need several versions. It drafts them all, and you spend your time on the edits."],
-        ["Agencies", "Each client gets a strategy, a voice and channels of their own, up to 10 brands. They approve posts from a link, without an account."],
       ]} />
       <Part id="writing" title="Writing for each channel" items={[
         ["An agent for every channel", "The LinkedIn agent knows LinkedIn’s limits, formats and what LinkedIn says about its own feed. The X agent knows X. You can give each one rules of its own."],
@@ -53,9 +52,8 @@ export default function Page() {
       ]} />
       <Part id="approving" title="You have the last word" items={[
         ["Every post waits for a yes", "Nothing goes out until a person approves it. You can approve one post or a whole week."],
-        ["Clients can approve without an account", "Send a link. They see each post as it will look and approve it or ask for changes. If the text changes later, their approval no longer counts."],
-        ["Several accounts on one platform", "Connect two X accounts, say, and add a version of the post for each. A planned week writes for the account you connected first."],
-        ["Several brands", "Each has its own strategy, voice, channels and posts. Teammates join with a link."],
+        ["Someone else can check a post first", "On Pro, send a link. They need no account, and see each post as it will look and approve it or ask for changes. If the text changes later, their approval no longer counts."],
+        ["One brand, one account on each channel", "WePosted works for one person and one brand. Each channel has one account and one agent, so it always writes in the same voice."],
       ]} />
       <Part id="publishing" title="After you approve a post" items={[
         ["Set a time, use the queue, or post now", "One calendar shows everything. Until its time comes, any version can be edited, moved or taken off."],

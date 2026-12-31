@@ -26,8 +26,8 @@ describe("text sizes", () => {
 it("shows everyone the public page at the main address, signed in or not", async () => {
   const { default: config } = await import("../next.config");
   expect((await config.rewrites!() as { beforeFiles: unknown[] }).beforeFiles).toEqual([{ source: "/", destination: "/landing.html" }]);
-  // The app's own way home is /home. A plain <a href="/"> goes to the public page on purpose.
-  for (const f of files("src").filter((f) => /\.tsx?$/.test(f))) expect(read(f), f).not.toMatch(/<Link[^>]*href="\/"|(?:push|replace|assign|redirect)\("\/"\)|redirectTo: "\/"/);
+  // The app's own way home is /home. A plain <a href="/">, or location.assign("/") after an account is deleted, goes to the public page on purpose.
+  for (const f of files("src").filter((f) => /\.tsx?$/.test(f))) expect(read(f), f).not.toMatch(/<Link[^>]*href="\/"|(?:push|replace|redirect)\("\/"\)|redirectTo: "\/"/);
 });
 
 it("closes the post window on every other page", () => {

@@ -1,12 +1,12 @@
 // A planned week: what gets chosen, what waits for a yes, and what happens when something goes wrong.
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as adapting from "@/core/adapt";
 import { AppError } from "@/core/errors";
 import { addDays, dayKey, dayStart, monday } from "@/core/time";
-import { approveWeek, planAhead, postingTimes } from "@/core/week";
+import { approveWeek, postingTimes, sweepAhead, writeAhead } from "@/core/week";
 import { getDb, schema } from "@/db";
 import { asKey, ok, person, skipWaits, work, type Client } from "./helpers";
 
@@ -210,36 +210,50 @@ describe("approving a week", () => {
   });
 });
 
-describe("planning ahead", () => {
-  const friday = () => new Date(+dayStart(addDays(current(), 4), "UTC") + 12 * 3600_000);
-  const approved = async (workspaceId: string, starts = current()) => (await getDb()).insert(schema.weeks).values({ workspaceId, starts, status: "planned", approvedAt: new Date() });
-  const weeksOf = async (workspaceId: string) => (await getDb()).select().from(schema.weeks).where(and(eq(schema.weeks.workspaceId, workspaceId), sql`${schema.weeks.starts} > ${current()}::date`));
+describe("writing ahead", () => {
+  // A Monday morning, so the queue's workdays are the same whenever this runs.
+  const start = () => new Date(+dayStart(next(), "UTC") + 6 * 3600_000);
+  const postsOf = async (workspaceId: string) => (await getDb()).select().from(schema.weekPosts).where(eq(schema.weekPosts.workspaceId, workspaceId)).orderBy(schema.weekPosts.at);
+  const asked = async (workspaceId: string) => (await getDb()).select().from(schema.jobs).where(and(eq(schema.jobs.workspaceId, workspaceId), eq(schema.jobs.type, "write_ahead")));
 
-  it("plans the next week from Friday after an approved week, once", async () => {
-    const { web, workspaceId } = await ready("regular", 1);
-    await planAhead(friday());
-    expect(await weeksOf(workspaceId)).toHaveLength(0); // nobody approved a week yet
-    await approved(workspaceId);
-    await planAhead(new Date(+friday() - 86400_000));
-    expect(await weeksOf(workspaceId)).toHaveLength(0); // Thursday is too early
-    await planAhead(friday());
-    await planAhead(friday());
+  it("fills the free days of the coming week, and stops while five wait", async () => {
+    const { web, workspaceId } = await ready("regular", 3);
+    expect(await writeAhead(workspaceId, start())).toMatchObject({ started: 3, channels: ["LinkedIn", "Mastodon"] });
     await work();
-    expect(await weeksOf(workspaceId)).toMatchObject([{ starts: next(), status: "planned", approvedAt: null }]);
-    expect(ok(await web("GET", "/week")).posts).toHaveLength(1);
-    expect(ok(await web("GET", "/counts")).scheduled).toBe(0);
-    expect(await notices(web)).toHaveLength(1);
+    const posts = await postsOf(workspaceId);
+    expect(posts.map((p) => [dayKey(p.at, "UTC"), p.status])).toEqual([0, 2, 4].map((n) => [addDays(next(), n), "written"]));
+    expect((await writeAhead(workspaceId, start())).started).toBe(0); // every day has its post
+    expect((await writeAhead(workspaceId, new Date(+start() + 7 * 86400_000))).started).toBe(2); // two more make five
+    await work();
+    expect((await writeAhead(workspaceId, new Date(+start() + 14 * 86400_000))).started).toBe(0);
+    expect(ok(await web("GET", "/counts"))).toMatchObject({ scheduled: 0, feed: 5 });
   });
 
-  it("stays off when it's switched off or the strategy needs another yes", async () => {
-    const off = await ready("manual", 1);
+  it("writes before a channel is connected, and connecting one lets it out", async () => {
+    const p = await person("eager");
+    ok(await p.web("POST", "/strategy", { link: address })); ok(await p.web("POST", "/strategy/approve"));
+    const { started, channels } = await writeAhead(p.workspaceId, start());
+    expect(started).toBeGreaterThan(0); expect(channels.length).toBeGreaterThan(0);
+    await work();
+    const [item] = ok(await p.web("GET", "/feed")).items;
+    expect(item).toMatchObject({ kind: "post", state: "ready", can: ["approve", "skip"] });
+    expect((await p.web("POST", "/feed/approve", { id: item.id })).data.error.message).toMatch(/connect/i);
+    await connect(p.web, ...item.channels.map((c: any) => c.id));
+    expect(ok(await p.web("POST", "/feed/approve", { id: item.id }))).toMatchObject({ posts: 1, scheduled: item.channels.length, failed: [] });
+    expect(ok(await p.web("GET", "/feed")).items.map((x: any) => x.id)).not.toContain(item.id);
+    expect(ok(await p.web("GET", "/counts")).scheduled).toBe(1); // only that one
+  });
+
+  it("starts by itself once a day, unless it's switched off or the strategy needs another yes", async () => {
+    const [on, off, changed] = [await ready("daily", 1), await ready("manual", 1), await ready("rethinking", 1)];
     ok(await off.web("PATCH", "/workspace", { autoPlan: false }));
-    await approved(off.workspaceId);
-    const changed = await ready("rethinking", 1);
     ok(await changed.web("PATCH", "/strategy", { message: "Something else" }));
-    await approved(changed.workspaceId);
-    await planAhead(friday());
-    expect(await weeksOf(off.workspaceId)).toHaveLength(0);
-    expect(await weeksOf(changed.workspaceId)).toHaveLength(0);
+    await sweepAhead(); await work(); await sweepAhead();
+    expect(await asked(on.workspaceId)).toHaveLength(1);
+    expect(await postsOf(on.workspaceId)).toHaveLength(1);
+    await sweepAhead(new Date(Date.now() + 21 * 3600_000));
+    expect(await asked(on.workspaceId)).toHaveLength(2);
+    expect(await asked(off.workspaceId)).toHaveLength(0);
+    expect(await asked(changed.workspaceId)).toHaveLength(0);
   });
 });

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { isFounder } from "@/core/access";
-import { accessOf, assertTeam, billingOn } from "@/core/plans";
+import { accessOf, assertApprovals, billingOn } from "@/core/plans";
 import { PLATFORMS } from "@/platforms";
 import { load, viewer } from "@/server/page";
 import { Chat } from "@/ui/chat";
@@ -15,13 +15,13 @@ export const metadata: Metadata = { robots: { index: false } };
 /** `modal` is the window a post is written in. It opens over whatever page someone is on (see @modal). */
 export default async function AppLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
   const { user, caller } = await viewer();
-  const [workspace, { unread, notifications }, counts, { agents }, brand, brands, team, access, jar] = await Promise.all([
+  const [workspace, { unread, notifications }, counts, { agents }, brand, brands, approvals, access, jar] = await Promise.all([
     load<Workspace>("workspace.get"), load<{ unread: number; notifications: Notice[] }>("notifications.list", { limit: 12 }), load<Counts>("home.counts"), load<{ agents: AgentRow[] }>("agents.list"), load<Brand>("brand.get"), load<BrandRow[]>("brands.list"),
-    assertTeam(caller.workspaceId!, "").then(() => true, () => false), accessOf(caller.workspaceId!), cookies(),
+    assertApprovals(caller.workspaceId!).then(() => true, () => false), accessOf(caller.workspaceId!), cookies(),
   ]);
   return (
     <>
-      <div className={`app${team ? "" : " solo"}`} data-brand={workspace.id}>
+      <div className={`app${approvals ? "" : " solo"}`} data-brand={workspace.id}>
         <a className="skip" href="#page-content">Skip to content</a>
         <Sidebar brands={brands} workspace={workspace.name} website={brand.website} timezone={workspace.timezone} user={user.name ?? user.email} plan={billingOn() ? access.plan?.name ?? "No plan" : user.name ? user.email : ""} counts={counts} unread={unread} notices={notifications} agents={agents} always={PLATFORMS.filter((p) => p.threads).map(({ id, name }) => ({ id, name }))}
           more={isFounder(user.email) ? <a className="opt" href="/blog-editor">Write the blog</a> : null} // drawn here, so nobody else is sent even its name

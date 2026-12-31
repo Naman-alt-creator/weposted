@@ -38,7 +38,7 @@ export const OUR_AGENTS: OurAgent[] = [
     id: "linkedin", name: "LinkedIn agent", line: "Posts in your own voice", channel: "linkedin", open: "/agents/linkedin",
     title: "LinkedIn agent: posts in your own voice | WePosted", about: "It writes LinkedIn posts from your strategy, in your voice, and publishes the ones you approve. It learns from what you change and from your results.",
     h1: "A LinkedIn agent that sounds like you", intro: "One idea per post, the point in the first two lines, and nothing you didn’t say. You approve each one.",
-    steps: [["It reads your website", "Then drafts who you’re for and what to be known for. You change it and approve it."], ["It writes the week", "Posts from your strategy, your release notes or a rough thought, up to one a day."], ["You read, it publishes", "Approve one post or the whole week. It goes out at the times you agreed to."]],
+    steps: [["It reads your website", "Then drafts who you’re for and what to be known for. You can change every line."], ["It writes the week", "Posts from your strategy, your release notes or a rough thought, up to one a day."], ["You read, it publishes", "Approve one post or the whole week. It goes out at the times you agreed to."]],
     does: [["Checks what it wrote", "Numbers, names and claims that aren’t in your material are pointed out before you approve."], ["Your voice", "Give it posts you like and words you never use. Tell this agent things the others don’t need to know."], ["Document posts", "It writes the words for each slide of a carousel, and you add the PDF."], ["Rewrites on request", "Another opening, shorter, or a different tone."], ["One calendar", "LinkedIn next to every other channel, and the same idea written differently for each."], ["Results", "Where LinkedIn shares the numbers, you see each post next to your own average."]],
     keeps: [["It doesn’t comment or connect for you", "No automatic likes, comments or connection requests."], ["LinkedIn’s long articles", "LinkedIn doesn’t let apps publish those. The Writer agent writes articles for your own site instead, and this one writes the post about it."], ["What LinkedIn doesn’t share", "Some numbers for personal profiles need LinkedIn’s permission, and then we leave them out instead of guessing."]],
     asks: [["Will people notice that AI wrote it?", "It starts from what you do and how you write, and you change what isn’t right. Posts nobody checks are the ones people notice."], ["Can it post to a company page?", "It can, once LinkedIn has approved the app for pages."], ["How often should I post?", "Start with a number you can keep up. You choose one to seven a week."]],
@@ -104,5 +104,5 @@ export const OUR_AGENTS: OurAgent[] = [
 export const ourPath = (a: { id: string }) => `/agent/${a.id}` as const;
 export const ourAgent = (id: string) => OUR_AGENTS.find((a) => a.id === id);
 /** For src/core/site.ts. */
-const CHANGED = "2026-12-30";
+const CHANGED = "2026-12-31";
 export const OUR_PAGES = Object.fromEntries(OUR_AGENTS.map((a) => [ourPath(a), { name: a.name, title: a.title, description: a.about, changed: CHANGED }]));

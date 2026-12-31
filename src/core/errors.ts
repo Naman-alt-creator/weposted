@@ -1,7 +1,7 @@
 /** An error whose message is safe and useful to show to the person or agent making the call. "plan" means the plan doesn't cover it. */
 export class AppError extends Error {
   constructor(
-    public code: "invalid" | "not_found" | "conflict" | "unauthorized" | "forbidden" | "plan" | "unavailable",
+    public code: "invalid" | "not_found" | "conflict" | "unauthorized" | "forbidden" | "plan" | "too_many" | "unavailable",
     message: string,
     public details?: unknown,
   ) {
@@ -9,7 +9,7 @@ export class AppError extends Error {
   }
 }
 export const HTTP_STATUS: Record<AppError["code"], number> = {
-  invalid: 400, unauthorized: 401, plan: 402, forbidden: 403, not_found: 404, conflict: 409, unavailable: 503,
+  invalid: 400, unauthorized: 401, plan: 402, forbidden: 403, not_found: 404, conflict: 409, too_many: 429, unavailable: 503,
 };
 
 /**

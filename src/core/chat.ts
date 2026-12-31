@@ -10,6 +10,7 @@ import { connectedPlatforms } from "./adapt";
 import { agentName } from "./agents";
 import { overview, topPosts } from "./analytics";
 import { AppError } from "./errors";
+import { feedOf } from "./feed";
 import { todo } from "./home";
 import { dayKey, zoned } from "./time";
 import { getBrand } from "./versions";
@@ -30,7 +31,7 @@ const showMessage = (x: typeof m.$inferSelect) => ({
 });
 const showChat = (x: typeof c.$inferSelect) => ({ id: x.id, title: x.title, platform: x.platform, updatedAt: x.updatedAt });
 
-/** Someone's own chat. A teammate's reads as not found. */
+/** Someone's own chat. Anyone else's reads as not found. */
 async function mine(who: Who, id: string) {
   const [row] = await (await getDb()).select().from(c).where(and(eq(c.id, id), eq(c.workspaceId, who.workspaceId), eq(c.userId, who.userId)));
   if (!row) throw new AppError("not_found", "WePosted can\'t find that chat. It may have been deleted.");
@@ -62,12 +63,12 @@ async function known(workspaceId: string, agent: string | null) {
   const tz = workspace.timezone;
   const at = (d: Date) => { const z = zoned(d, tz); return `${dayKey(d, tz)} ${String(z.hour).padStart(2, "0")}:${String(z.minute).padStart(2, "0")}`; };
   const first = (x: { content: { title: string; text: string; parts: string[] } }) => line(x.content.title || x.content.text || x.content.parts[0] || "");
-  const [next, drafts, results, best, waiting] = await Promise.all([
+  const [next, drafts, results, best, waiting, feed] = await Promise.all([
     db.select().from(v).where(and(eq(v.workspaceId, workspaceId), eq(v.status, "scheduled"), only)).orderBy(asc(v.scheduledAt)).limit(12),
     db.select({ title: p.title, body: sql<string>`left(${p.body}, 200)` }).from(p).where(and(eq(p.workspaceId, workspaceId), sql`NOT EXISTS (SELECT 1 FROM versions x WHERE x.post_id = ${p.id} AND x.status <> 'draft')`)).orderBy(desc(p.updatedAt)).limit(8),
     overview(workspaceId, 28, tz, agent ?? undefined),
     topPosts(workspaceId, { days: 90, platform: agent ?? undefined, limit: 5, sort: "engagements" }),
-    todo(workspaceId),
+    todo(workspaceId), feedOf(workspaceId),
   ]);
   const plan = strategy?.plan;
   const list = (title: string, rows: string[], none: string) => `${title}:\n${rows.length ? rows.map((r) => `- ${r}`).join("\n") : none}`;
@@ -76,6 +77,7 @@ async function known(workspaceId: string, agent: string | null) {
     plan ? `Strategy (${strategy.approvedAt ? "approved" : "not approved yet"}): for ${plan.audience || "an audience not described yet"}. Wants to be known for: ${plan.message}. ${plan.perWeek} posts a week.\n${list("Topics", plan.topics.map((t) => `${t.name}: ${t.why}`), "none")}\n${list("Ideas not written yet", plan.ideas.filter((i) => !i.postId).slice(0, 8).map((i) => i.title), "none")}` : "Strategy: none yet.",
     workspace.pillars.length ? `Content pillars: ${workspace.pillars.join(", ")}.` : "",
     list("Waiting for the person", waiting.map((t) => `${t.title}. ${t.detail}`), "nothing"),
+    list("In the Agents Feed on the Home page, waiting for a yes", feed.map((x) => `${x.agentName}: ${line(x.title)}${x.state === "writing" ? " (being written)" : ""}`), "nothing"),
     list("Coming up", next.filter((x) => hasPlatform(x.platform)).map((x) => `${at(x.scheduledAt!)}, ${platform(x.platform).name}: ${first(x)}`), "nothing"),
     list("Latest drafts", drafts.map((d) => line(d.title || d.body)), "none"),
     `Last 28 days${agent ? ` on ${platform(agent).name}` : ""}: ${JSON.stringify(results.totals)}. The 28 days before: ${results.previous ? JSON.stringify(results.previous) : "nothing published"}. A null means the platform didn't report it.`,

@@ -211,7 +211,7 @@ describe("the Coding agent", () => {
     expect(await no({ repo: "acme/site", key: KEY })).toMatch(/didn't accept that key/);
     refuse = {};
     const c = ok(await me.web("POST", "/code/key", { repo: "acme/site", key: KEY }));
-    expect(c).toMatchObject({ connected: true, kind: "key", repo: "acme/site", branch: "main", public: false, every: "off" });
+    expect(c).toMatchObject({ connected: true, kind: "key", repo: "acme/site", branch: "main", public: false, every: "day" });
     expect(JSON.stringify([c, ok(await me.web("GET", "/code"))])).not.toContain(KEY);
     const [row] = await (await getDb()).select().from(schema.codeLinks).where(eq(schema.codeLinks.workspaceId, me.workspaceId));
     expect(row.accessToken).not.toContain(KEY);

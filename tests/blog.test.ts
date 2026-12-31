@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { eq, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +8,6 @@ vi.mock("@/auth", () => ({ currentUser: async () => who.user }));
 vi.mock("next/cache", () => ({ revalidatePath: (p: string) => { who.refreshed.push(p); } }));
 
 import * as act from "@/app/blog-editor/act/route";
-import * as image from "@/app/blog-editor/image/route";
 import { GET as latest } from "@/app/blog/latest/[count]/route";
 import { GET as media } from "@/app/blog/media/[file]/route";
 import sitemap from "@/app/sitemap";
@@ -16,6 +15,7 @@ import { isFounder, maySignIn } from "@/core/access";
 import { liveAddresses, livePost, livePosts } from "@/core/blog";
 import { mediaOf, relatedTo, slugify, stageOf, type BlogPost } from "@/core/blog-shared";
 import { SITE } from "@/core/site";
+import { storage } from "@/core/storage";
 import { getDb, rowsOf, schema } from "@/db";
 
 const FOUNDER = "founder@example.com", HERE = "https://weposted.example.com";
@@ -54,14 +54,12 @@ describe("who may write", () => {
     who.user = user;
     vi.stubEnv("FOUNDER_EMAIL", setting);
     for (const a of actions.map((x) => ("id" in x ? { ...x, id: mine.id } : x))) { const r = await post(a); expect([r.status, await r.text()], a.do).toEqual([404, "Not found"]); }
-    for (const body of [JSON.stringify({ bytes: 10 }), JSON.stringify({ id: p })]) expect((await image.POST(new Request(`${HERE}/blog-editor/image`, { method: "POST", headers: { origin: HERE, "content-type": "application/json" }, body }))).status).toBe(404);
-    expect((await image.POST(new Request(`${HERE}/blog-editor/image`, { method: "POST", headers: { origin: HERE }, body: new Uint8Array(await PNG()) }))).status).toBe(404);
     const rows = await (await getDb()).select().from(schema.blogPosts);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ title: "A first post", status: "draft" });
   });
   it("answers other ways of asking the same way", async () => {
-    for (const route of [act, image]) for (const m of ["GET", "PUT", "DELETE", "OPTIONS"] as const) expect((await route[m]()).status).toBe(404);
+    for (const m of ["GET", "PUT", "DELETE", "OPTIONS"] as const) expect((await act[m]()).status).toBe(404);
   });
   it("refuses a request sent from another website", async () => {
     expect((await post({ do: "create" }, { origin: "https://evil.example" })).status).toBe(403);
@@ -205,11 +203,14 @@ describe("planning", () => {
 });
 
 describe("pictures", () => {
-  const send = (body: BodyInit) => image.POST(new Request(`${HERE}/blog-editor/image`, { method: "POST", headers: { origin: HERE, host: "weposted.example.com" }, body }));
   const show = (src: string) => { const u = new URL(src, HERE); return media(new Request(u), { params: Promise.resolve({ file: u.pathname.split("/").at(-1)! }) }); };
-  it("are served from this site, resized and kept", async () => {
-    const r = await send(new Uint8Array(await PNG())), { src } = await r.json() as { src: string };
-    expect(r.status).toBe(200);
+  it("can't be added while writing", () => {
+    expect(existsSync("src/app/blog-editor/image")).toBe(false);
+    for (const f of ["editor", "rich-text"]) expect(readFileSync(`src/ui/blog/${f}.tsx`, "utf8"), f).not.toMatch(/type="file"|Add a cover|icon="image"/);
+  });
+  it("in older posts are served from this site, resized and kept", async () => {
+    const id = crypto.randomUUID(), src = `/blog/media/${id}-900x600`;
+    await storage.put(`blog/${id}`, await PNG());
     expect(mediaOf(src)).toMatchObject({ width: 900, height: 600 });
     const small = await show(`${src}?w=640`), card = await show(`${src}?share`);
     expect([small.status, small.headers.get("cache-control"), small.headers.get("x-content-type-options")]).toEqual([200, expect.stringContaining("immutable"), "nosniff"]);
@@ -217,10 +218,12 @@ describe("pictures", () => {
     expect(await sharp(Buffer.from(await card.arrayBuffer())).metadata()).toMatchObject({ width: 1200, height: 630, format: "jpeg" });
     expect((await show(`/blog/media/${crypto.randomUUID()}-10x10`)).status).toBe(404);
   });
-  it("must really be pictures of up to 5 MB, whatever they are called", async () => {
-    for (const bad of ["<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>", "<html><script>alert(1)</script></html>", "GIF89a but not really"]) expect((await send(bad)).status).toBe(400);
-    expect((await send(new Uint8Array(await sharp(await PNG()).tiff().toBuffer()))).status).toBe(400);
-    expect((await send(new Uint8Array(5_000_001))).status).toBe(400);
+  it("are never served as anything but a picture", async () => {
+    for (const bad of ["<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>", "<html><script>alert(1)</script></html>", "GIF89a but not really"]) {
+      const id = crypto.randomUUID();
+      await storage.put(`blog/${id}`, Buffer.from(bad));
+      expect((await show(`/blog/media/${id}-10x10`)).status).toBe(404);
+    }
   });
 });
 

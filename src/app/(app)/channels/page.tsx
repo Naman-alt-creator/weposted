@@ -12,7 +12,7 @@ export default async function ChannelsPage({ searchParams }: { searchParams: Pro
   const result = !name ? null : q.connect === "done" ? `${name} is connected.` : q.connect === "cancelled" ? `${name} wasn't connected because the sign-in was cancelled.` : q.connect === "failed" ? `${name} wasn't connected. ${(q.message ?? "").slice(0, 300)}` : null;
   const picks = name && q.connect === "choose" && q.choose ? await load<{ destinations: { id: string; handle: string; name: string }[] }>("accounts.destinations", { state: q.choose }) : null;
   return (
-    <Accounts accounts={accounts} {...platforms} returning={q.connect === "done" || q.connect === "cancelled"}>
+    <Accounts accounts={accounts} {...platforms}>
       {result && <div role="status" className={`banner${q.connect === "done" ? "" : " failed"}`}>{result}</div>}
       {picks && <ChooseDestinations state={q.choose!} platformName={name!} destinations={picks.destinations} />}
     </Accounts>

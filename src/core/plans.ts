@@ -15,20 +15,20 @@ export const EXTRAS = Object.keys(EXTRA_CENTS) as Extra[];
 /** Prices and costs are in US cents. `costs` is the most each part may cost us in a month; tests/billing.test.ts checks the margin. */
 export type Plan = {
   id: string; name: string; price: number;
-  brands: number; channels: number; drafts: number;
+  drafts: number;
   /** Counted apart from drafts, so articles and replies never use them up. `question` is one question asked once: `tracked` of them, each week. */
   tracked: number; extras: Record<Extra, number>;
   /** Posts on networks that charge per post (X), sent through this server's own app. Those with a link cost far more, so they have a limit of their own. */
   paidPosts: number; paidLinks: number;
-  learning: boolean; team: boolean;
+  learning: boolean; approvals: boolean;
   costs: { ai: number; hosting: number };
 };
 
 export const PLANS: Plan[] = [
-  { id: "starter", name: "Starter", price: 4900, brands: 1, channels: 5, drafts: 60, tracked: 5, extras: { question: 25, article: 8, reply: 10, search: 5, picture: 20, answer: 5, fix: 5 }, paidPosts: 30, paidLinks: 2, learning: false, team: false, costs: { ai: 230, hosting: 50 } },
-  { id: "pro", name: "Pro", price: 9900, brands: 3, channels: 15, drafts: 180, tracked: 10, extras: { question: 50, article: 30, reply: 15, search: 13, picture: 35, answer: 15, fix: 10 }, paidPosts: 60, paidLinks: 2, learning: true, team: true, costs: { ai: 547, hosting: 100 } },
+  { id: "starter", name: "Starter", price: 4900, drafts: 60, tracked: 5, extras: { question: 25, article: 8, reply: 10, search: 5, picture: 20, answer: 5, fix: 5 }, paidPosts: 30, paidLinks: 2, learning: false, approvals: false, costs: { ai: 230, hosting: 50 } },
+  { id: "pro", name: "Pro", price: 9900, drafts: 180, tracked: 10, extras: { question: 50, article: 30, reply: 15, search: 13, picture: 35, answer: 15, fix: 10 }, paidPosts: 60, paidLinks: 2, learning: true, approvals: true, costs: { ai: 547, hosting: 100 } },
 ];
-const NO_LIMITS: Plan = { id: "none", name: "No limits", price: 0, brands: Infinity, channels: Infinity, drafts: Infinity, tracked: 25, extras: { question: Infinity, article: Infinity, reply: Infinity, search: Infinity, picture: Infinity, answer: Infinity, fix: Infinity }, paidPosts: Infinity, paidLinks: Infinity, learning: true, team: true, costs: { ai: Infinity, hosting: 0 } };
+const NO_LIMITS: Plan = { id: "none", name: "No limits", price: 0, drafts: Infinity, tracked: 25, extras: { question: Infinity, article: Infinity, reply: Infinity, search: Infinity, picture: Infinity, answer: Infinity, fix: Infinity }, paidPosts: Infinity, paidLinks: Infinity, learning: true, approvals: true, costs: { ai: Infinity, hosting: 0 } };
 
 /** One draft covers a post and its versions for this many channels. More channels count as another draft. */
 export const CHANNELS_PER_DRAFT = 10;
@@ -96,40 +96,36 @@ async function channelsOf(brands: string[], db?: DB) {
   return brands.length ? (db ?? (await getDb())).select({ id: a.id }).from(a).where(and(inArray(a.workspaceId, brands), ne(a.status, "disconnected"))).orderBy(asc(a.createdAt), asc(a.id)) : [];
 }
 
-/** The plan that covers this brand. After moving to a smaller plan, the oldest brands stay covered. */
+/** The plan that covers this brand. A person has one. Someone who made more before that was so has a paid plan for the oldest. */
 export async function planFor(workspaceId: string, db?: DB): Promise<Access & { plan: Plan }> {
   const a = await accessOf(workspaceId, db);
   if (!a.plan) throw refuse(CHOOSE);
-  if (a.plan.brands < Infinity) {
-    const covered = (await ownedBrands(a.ownerId, db)).slice(0, a.plan.brands);
-    if (!covered.some((b) => b.id === workspaceId)) throw refuse(`${a.plan.name} covers ${count(a.plan.brands, "brand")}, and this isn't one of them.${up(a.plan)}`);
-  }
+  if (a.plan !== NO_LIMITS && (await ownedBrands(a.ownerId, db))[0]?.id !== workspaceId) throw refuse(`${a.plan.name} covers one brand, and this isn't the one.`);
   return a as Access & { plan: Plan };
 }
 
 /** Take turns, so two requests at once can't both use the last place in a plan. */
 export const lockOwner = (db: DB, userId: string) => db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.id, userId)).for("update");
 
+/** One brand for each person, on every server. */
 export async function assertRoomForBrand(userId: string, db: DB) {
-  const { plan } = await accessOfUser(userId, db);
-  const has = (await ownedBrands(userId, db)).length;
-  if (!has) return; // everyone gets one to look around in
-  if (!plan) throw refuse(CHOOSE);
-  if (has >= plan.brands) throw refuse(`${plan.name} covers ${count(plan.brands, "brand")}.${up(plan)}`);
+  const [has] = await ownedBrands(userId, db);
+  if (has) throw new AppError("conflict", `WePosted works on one brand for each person, and yours is ${has.name}. To start with another, delete that one first, in Settings under Brand and times.`);
 }
 
-export async function assertRoomForChannel(workspaceId: string, db?: DB) {
-  const { plan, ownerId } = await planFor(workspaceId, db);
-  if (plan.channels === Infinity) return;
-  if ((await channelsOf((await ownedBrands(ownerId, db)).map((b) => b.id), db)).length >= plan.channels) throw refuse(`${plan.name} covers ${plan.channels} connected channels. Disconnect one first.${up(plan)}`);
+/** One account on each channel, on every server. `externalId` is the account that wants in; the one that is here may always come back. */
+export async function assertRoomForAccount(workspaceId: string, platformId: string, externalId: string, db: DB) {
+  const a = schema.accounts;
+  const here = await db.select({ externalId: a.externalId, handle: a.handle }).from(a).where(and(eq(a.workspaceId, workspaceId), eq(a.platform, platformId), ne(a.status, "disconnected"))).orderBy(asc(a.createdAt));
+  if (here.length && !here.some((x) => x.externalId === externalId)) throw new AppError("conflict", `WePosted uses one account on each channel, and ${here[0].handle} is already connected on ${platform(platformId).name}. To use another one, disconnect it first in Channels.`);
 }
 
-export async function assertTeam(workspaceId: string, what: string) {
-  if (!(await planFor(workspaceId)).plan.team) throw refuse(`${what} are part of the Pro plan. You can move to it in Settings under Plan.`);
+export async function assertApprovals(workspaceId: string) {
+  if (!(await planFor(workspaceId)).plan.approvals) throw refuse("Approval links are part of the Pro plan. You can move to it in Settings under Plan.");
 }
 
-/** Teammates work in a brand for as long as its owner's plan includes them. The owner always can. */
-export const mayWorkIn = async (workspaceId: string, role: string) => role === "owner" || !billingOn() || Boolean((await accessOf(workspaceId)).plan?.team);
+/** A brand is run by the one person who owns it. */
+export const mayWorkIn = (role: string) => role === "owner";
 
 // ---------- AI drafts ----------
 const u = schema.usage;
@@ -267,7 +263,6 @@ export async function assertCanPublish(v: Going & { id: string; workspaceId: str
     const tx = t as unknown as DB;
     await lockOwner(tx, ownerId);
     const brands = (await ownedBrands(ownerId, tx)).map((b) => b.id);
-    if (plan.channels < Infinity && !(await channelsOf(brands, tx)).slice(0, plan.channels).some((c) => c.id === v.accountId)) throw refuse(`${plan.name} covers ${plan.channels} connected channels, and this isn't one of them. Disconnect another one.${up(plan)}`);
     const [account] = await tx.select().from(schema.accounts).where(eq(schema.accounts.id, v.accountId!));
     const [post] = await tx.select({ firstComment: schema.posts.firstComment }).from(schema.posts).where(eq(schema.posts.id, v.postId));
     const now = charged(v, post?.firstComment);

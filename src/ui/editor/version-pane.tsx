@@ -8,7 +8,7 @@ import { Assist } from "./assist";
 import { SAVE_TEXT, useAutosave } from "./autosave";
 import { MediaPicker, type File_ } from "./media";
 import { Composer } from "./composer";
-import { Said } from "../team";
+import { Said } from "../approval-links";
 import { useBeforeClose } from "../window";
 import { SettingsForm } from "./settings-form";
 

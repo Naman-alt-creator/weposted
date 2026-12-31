@@ -25,7 +25,8 @@ describe("networks of many servers", () => {
     expect((await me.web("POST", "/accounts/connect", { platform: "servers" })).data.error.message).toContain("Server address");
     const { url } = ok(await me.web("POST", "/accounts/connect", { platform: "servers", fields: { server: "one.test" } }));
     expect(url).toMatch(/^https:\/\/one\.test\/authorize\?client_id=id%40one\.test/);
-    await finishConnect(me.userId, "servers", stateOf(url), "code1");
+    const { accounts: [a] } = await finishConnect(me.userId, "servers", stateOf(url), "code1");
+    ok(await me.web("DELETE", `/accounts/${a.id}`)); // one account on each channel
     const two = ok(await me.web("POST", "/accounts/connect", { platform: "servers", fields: { server: "two.test" } }));
     const { accounts: [b] } = await finishConnect(me.userId, "servers", stateOf(two.url), "code2");
     ok(await (await post({ platform: "servers", accountId: b.id })).go());
@@ -37,7 +38,7 @@ describe("networks of many servers", () => {
 });
 
 describe("one sign-in with several places to post", () => {
-  it("lets the person pick, and gives each place its own token", async () => {
+  it("lets the person pick one, and uses that place's own token", async () => {
     const other = await person("gil");
     const { url } = ok(await me.web("POST", "/accounts/connect", { platform: "pages" }));
     const done = await finishConnect(me.userId, "pages", stateOf(url), "code");
@@ -46,10 +47,11 @@ describe("one sign-in with several places to post", () => {
     expect(list.destinations.map((d: any) => d.handle)).toEqual(["page-a", "page-b", "page-c"]);
     expect(JSON.stringify(list)).not.toContain("token");
     expect((await other.web("GET", `/accounts/choose/${done.choose}`)).status).toBe(404);
-    const picked = ok(await me.web("POST", `/accounts/choose/${done.choose}`, { ids: ["a", "c"] }));
-    expect(picked).toHaveLength(2);
+    expect((await me.web("POST", `/accounts/choose/${done.choose}`, { ids: ["a", "c"] })).status).toBe(400);
+    const picked = ok(await me.web("POST", `/accounts/choose/${done.choose}`, { ids: ["c"] }));
+    expect(picked).toHaveLength(1);
     expect((await me.web("GET", `/accounts/choose/${done.choose}`)).status).toBe(404);
-    ok(await (await post({ platform: "pages", accountId: picked[1].id })).go());
+    ok(await (await post({ platform: "pages", accountId: picked[0].id })).go());
     await work();
     expect(published[0].c).toMatchObject({ token: "token-c", meta: { page: "c" } });
   });

@@ -45,6 +45,16 @@ export async function findNew(workspaceId: string): Promise<number> {
   return found.length;
 }
 
+/** Look for threads and draft an answer to the best new one. Without a reply left in the plan, the threads are still worth having. */
+export async function lookAndReply(workspaceId: string): Promise<{ found: number; drafted: string }> {
+  const found = await findNew(workspaceId);
+  if (!found) return { found, drafted: "" };
+  const rows = await (await getDb()).select().from(t).where(and(eq(t.workspaceId, workspaceId), eq(t.status, "new"), eq(t.reply, ""))).orderBy(desc(t.createdAt)).limit(found);
+  const best = rows.find((r) => r.fit === "strong") ?? rows[0];
+  try { if (best) await draftReply(workspaceId, best.id); } catch (e) { if (!(e instanceof AppError)) throw e; return { found, drafted: "" }; }
+  return { found, drafted: best?.title ?? "" };
+}
+
 async function one(workspaceId: string, id: string) {
   const [row] = await (await getDb()).select().from(t).where(and(eq(t.id, id), eq(t.workspaceId, workspaceId)));
   if (!row) throw new AppError("not_found", "WePosted can\'t find that thread. It may have been deleted.");

@@ -56,6 +56,44 @@ export function DeleteBrand({ name }: { name: string }) {
   );
 }
 
+/** A file with everything made in the open brand. */
+export function CopyOfBrand({ name }: { name: string }) {
+  const { busy, run } = useAction();
+  const toast = useToast();
+  return (
+    <section className="section">
+      <div><h2>Take a copy</h2><p className="muted">One file with the posts, strategy, articles and checks in {name}, and a link to each picture and video. The links work for a day.</p></div>
+      <div><button type="button" className="btn" disabled={!!busy} onClick={() => run("copy", async () => {
+        const href = URL.createObjectURL(new Blob([JSON.stringify(await api("GET", "/workspace/export"), null, 2)], { type: "application/json" }));
+        const link = Object.assign(document.createElement("a"), { href, download: `${name.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "brand"}.json` });
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(href), 10_000);
+        toast("Saved to your downloads.");
+      })}>{busy ? "Getting it ready…" : `Download ${name}`}</button></div>
+    </section>
+  );
+}
+
+/** Asks for the email address, because this can't be undone. */
+export function DeleteAccount({ email, paid }: { email: string; paid: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const { busy, run } = useAction();
+  return (
+    <section className="section">
+      <div><h2>Delete your account</h2><p className="muted">Your brand is deleted for good. What is already published stays up.{paid && " A paid plan ends, and you aren\u2019t charged again."}</p></div>
+      <div><button type="button" className="btn err" onClick={() => { setTyped(""); setOpen(true); }}>Delete my account…</button></div>
+      {open && <Dialog title="Delete your account?" onClose={() => setOpen(false)}>
+        <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); run("delete", async () => { await api("POST", "/account/delete", { email: typed }); window.location.assign("/"); await new Promise(() => {}); }); }}>
+          <p className="muted">Your brand, posts, files and connected channels are deleted, and approved posts won&apos;t go out. This can&apos;t be undone.</p>
+          <div className="field"><label htmlFor="sure-email">Type {email} to confirm</label><input id="sure-email" type="email" autoFocus autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} /></div>
+          <div className="foot"><button type="button" className="btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Cancel</button><button className="btn primary" disabled={!!busy || typed.trim().toLowerCase() !== email.toLowerCase()}>{busy ? "Deleting…" : "Delete for good"}</button></div>
+        </form>
+      </Dialog>}
+    </section>
+  );
+}
+
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 /** The weekly times that "next queue time" picks from. Each change saves at once. */
 export function QueueForm({ slots, platforms }: { slots: Slot[]; platforms: { id: string; name: string; connected: boolean }[] }) {

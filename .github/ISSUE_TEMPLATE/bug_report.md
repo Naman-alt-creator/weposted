@@ -9,4 +9,6 @@ about: Something doesn't work as expected
 
 **Steps to reproduce**
 
-**Setup:** Node version, PGlite or Postgres, demo or Claude mode
+**Setup:** Docker, Node or Vercel. The built-in database or Postgres. Claude, OpenAI or no AI key.
+
+**Logs:** the last lines, without keys or email addresses

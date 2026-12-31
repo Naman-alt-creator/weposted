@@ -52,9 +52,11 @@
 .prose [data-table] { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; }
 .prose [data-table] table { width: 100%; margin: 0; border-collapse: collapse; font-size: var(--t-body); line-height: 1.5; }
 .prose [data-table] table thead { display: table-header-group; } .prose [data-table] table tr { display: table-row; }
-.prose [data-table] table :is(th, td) { display: table-cell; min-width: 120px; padding: 12px 16px; border: 0; border-top: 1px solid var(--divider); text-align: left; vertical-align: top; font-size: inherit; font-weight: 400; overflow-wrap: break-word; }
+.prose [data-table] table :is(th, td) { display: table-cell; min-width: 104px; padding: 10px 14px; border: 0; border-top: 1px solid var(--divider); text-align: left; vertical-align: top; font-size: inherit; font-weight: 400; overflow-wrap: break-word; }
 .prose [data-table] table thead th { border-top: 0; font-weight: 500; background: var(--bg-sidebar); color: var(--text-primary); } .prose [data-table] table td::before { content: none; }
 @media (hover: hover) and (pointer: fine) { .cards a:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } .toc a:hover, .topics a:hover { color: var(--text-primary); } .prose a:hover { text-decoration-color: currentColor; } }
+/* Beside the text there is room for a table with many columns. */
+@media (min-width: 1101px) { .body .prose [data-table] { width: max-content; min-width: 100%; max-width: 740px; } }
 @media (max-width: 1000px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .body { grid-template-columns: minmax(0, var(--line)); gap: 32px; } .toc { position: static; max-height: none; padding: 20px 24px; border: 1px solid var(--border); border-radius: 14px; } }
 @media (max-width: 700px) { .index, .more { padding: 0 16px; } .index { margin-top: 32px; } .article, .paper { padding: 32px 16px 0; } .cards { grid-template-columns: minmax(0, 1fr); } .topics a, .toc a, .links a { min-height: 44px; display: inline-flex; align-items: center; } .toc ol { gap: 0; } .cover { margin-top: 28px; } .body { margin-top: 32px; } }
 

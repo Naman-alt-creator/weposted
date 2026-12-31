@@ -3,7 +3,8 @@ import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import type { Provider } from "next-auth/providers";
 import { eq } from "drizzle-orm";
-import { maySignIn, mayUse } from "@/core/access";
+import { maySignIn, mayUse, owner } from "@/core/access";
+import { ownerWith } from "@/core/limits";
 import { getDb, schema } from "@/db";
 
 declare module "next-auth" {
@@ -15,8 +16,20 @@ declare module "next-auth" {
 export const devLoginEnabled = process.env.AUTH_DEV_LOGIN === "true" && process.env.NODE_ENV !== "production";
 export const googleEnabled = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
 
+export const passwordEnabled = Boolean(owner());
+
 const providers: Provider[] = [];
 if (googleEnabled) providers.push(Google);
+if (passwordEnabled) {
+  providers.push(
+    Credentials({
+      id: "owner",
+      name: "Password",
+      credentials: { password: { type: "password" } },
+      authorize: ({ password }, request) => ownerWith(password, request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? ""),
+    }),
+  );
+}
 if (devLoginEnabled) {
   providers.push(
     Credentials({

@@ -2,6 +2,7 @@ import { and, asc, eq, gt, isNull, lt, or } from "drizzle-orm";
 import { mayUse } from "@/core/access";
 import { sha256 } from "@/core/crypto";
 import { AppError } from "@/core/errors";
+import { countCall } from "@/core/limits";
 import { baseUrl } from "@/core/media";
 import { mayWorkIn } from "@/core/plans";
 import { getDb, schema } from "@/db";
@@ -17,7 +18,8 @@ export async function callerFromKey(req: Request): Promise<Caller | null> {
     .innerJoin(schema.members, and(eq(schema.members.workspaceId, k.workspaceId), eq(schema.members.userId, k.userId)))
     .innerJoin(schema.users, eq(schema.users.id, k.userId))
     .where(and(eq(k.hash, sha256(key)), isNull(k.revokedAt), or(isNull(k.expiresAt), gt(k.expiresAt, new Date()))));
-  if (!row || !mayUse(row.email) || !(await mayWorkIn(row.key.workspaceId, row.role))) throw new AppError("unauthorized", "This API key isn't valid.");
+  if (!row || !mayUse(row.email) || !mayWorkIn(row.role)) throw new AppError("unauthorized", "This API key isn't valid.");
+  await countCall(row.key.userId);
   await db.update(k).set({ lastUsedAt: new Date() }).where(and(eq(k.id, row.key.id), or(isNull(k.lastUsedAt), lt(k.lastUsedAt, new Date(Date.now() - 60_000)))));
   return { userId: row.key.userId, workspaceId: row.key.workspaceId, via: "api", scopes: row.key.scopes.filter((s): s is Scope => s !== "account") };
 }
@@ -26,8 +28,7 @@ export async function callerFromUser(userId: string): Promise<Caller> {
   const [m, u] = [schema.members, schema.users];
   // The brand they have open, else their oldest one.
   const rows = await (await getDb()).select({ id: m.workspaceId, role: m.role, open: u.workspaceId }).from(m).innerJoin(u, eq(u.id, m.userId)).where(eq(m.userId, userId)).orderBy(asc(m.createdAt));
-  let workspaceId: string | null = null;
-  for (const r of rows.sort((a, b) => Number(b.id === b.open) - Number(a.id === a.open))) if (await mayWorkIn(r.id, r.role)) { workspaceId = r.id; break; }
+  const mine = rows.filter((r) => mayWorkIn(r.role)), workspaceId = (mine.find((r) => r.id === r.open) ?? mine[0])?.id ?? null;
   return { userId, workspaceId, via: "web", scopes: ["read", "write", "publish", "account"] };
 }
 

@@ -84,14 +84,14 @@ export function PlanPage({ billing, paid, support }: { billing: On; paid?: strin
         : <Confirm title={`Move to ${moving.name}?`} confirm={`Move to ${moving.name}`} onClose={() => setMoving(null)}
           body={moving.price > (current?.price ?? 0)
             ? `It starts now. Your card is charged $${moving.price}, less what's left of this month on ${current?.name}. Your monthly allowances start again today.`
-            : `${current?.name} keeps working until ${day(s!.endsAt)}. Then ${moving.name} starts at $${moving.price} a month. If you have more brands or channels than it covers, the oldest ones keep working.`}
+            : `${current?.name} keeps working until ${day(s!.endsAt)}. Then ${moving.name} starts at $${moving.price} a month.`}
           action={async () => { const next = await api<Billing>("POST", "/billing/plan", { plan: moving.id }); update(next); toast(next.on && next.subscription?.nextPlan ? `${moving.name} starts on ${day(next.subscription.endsAt)}.` : `You're on ${moving.name}.`); }} />)}
     </>
   );
 }
 
 function Usage({ b, plan }: { b: On; plan: PaidPlan }) {
-  const rows: [string, number, number | null][] = [["AI drafts", b.used.drafts, plan.drafts], ["AI pictures", b.used.pictures, plan.pictures], ["Articles", b.used.articles, plan.articles], ["Reddit replies", b.used.replies, plan.replies], ["Questions asked by the GEO agent", b.used.questions, plan.questions], ["AEO checks", b.used.answers, plan.answers], ["Pull requests with site fixes", b.used.fixes, plan.fixes], ["Connected channels", b.used.channels, plan.channels], ["Brands", b.used.brands, plan.brands], ["X posts", b.used.paidPosts, plan.paidPosts], ["X posts with a link", b.used.paidLinks, plan.paidLinks]];
+  const rows: [string, number, number | null][] = [["AI drafts", b.used.drafts, plan.drafts], ["AI pictures", b.used.pictures, plan.pictures], ["Articles", b.used.articles, plan.articles], ["Reddit replies", b.used.replies, plan.replies], ["Questions asked by the GEO agent", b.used.questions, plan.questions], ["AEO checks", b.used.answers, plan.answers], ["Pull requests with site fixes", b.used.fixes, plan.fixes], ["X posts", b.used.paidPosts, plan.paidPosts], ["X posts with a link", b.used.paidLinks, plan.paidLinks]];
   return (
     <div className="section">
       <dl className="usage">{rows.map(([label, used, max]) => (

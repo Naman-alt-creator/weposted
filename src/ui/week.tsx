@@ -8,7 +8,7 @@ import { addDays, clock, date, dayKey, dayName, dayText, localInput, plural, whe
 import { Head } from "./head";
 import { Glyph, Icon } from "./icons";
 import { State } from "./state";
-import { AskClient, Said } from "./team";
+import { AskSomeone, Said } from "./approval-links";
 import type { Version, Week, WeekApproval } from "./types";
 import { WeekTabs } from "./week-tabs";
 
@@ -39,7 +39,7 @@ export function WeekPage({ week }: { week: Week }) {
     <>
       <Head title="Week" meta={`${dayText(week.week)} – ${dayText(week.ends)}`}>
         <WeekTabs week={week.week} current={week.current} />
-        {open.length > 0 && state === "ready" && <button type="button" className="btn for-clients" onClick={() => setAsking(true)}>Ask a client</button>}
+        {open.length > 0 && state === "ready" && <button type="button" className="btn for-approval" onClick={() => setAsking(true)}>Ask for approval</button>}
         {approve}
       </Head>
       <div className="page mid"><div className="stack">
@@ -53,7 +53,7 @@ export function WeekPage({ week }: { week: Week }) {
         {open.length > 1 && approve && <div className="between"><p className="meta">Times are in {timezone.replaceAll("_", " ")}. Nothing goes out until you approve.</p>{approve}</div>}
         {!week.needs && <AutoPlan on={week.autoPlan} />}
       </div></div>
-      {asking && <AskClient postIds={open.flatMap((p) => p.postId ?? [])} title={`Posts for ${dayText(week.week)} – ${dayText(week.ends)}`} onClose={() => setAsking(false)} />}
+      {asking && <AskSomeone postIds={open.flatMap((p) => p.postId ?? [])} title={`Posts for ${dayText(week.week)} – ${dayText(week.ends)}`} onClose={() => setAsking(false)} />}
       {approving && <Approve week={week} open={open} onClose={() => setApproving(false)} onDone={(r) => {
         toast(`${plural(r.posts, "post")} approved.${r.moved.length ? ` ${r.moved.map((m) => `One moved to ${when(m.at, timezone)} because its time had passed.`).join(" ")}` : ""}`);
         r.failed.forEach((f) => toast(f.reason, true));
@@ -145,6 +145,6 @@ function AutoPlan({ on }: { on: boolean }) {
   const { busy, run } = useAction();
   return (
     <label className="check" style={{ alignItems: "flex-start" }}><input type="checkbox" style={{ marginTop: 3 }} checked={value} disabled={!!busy} onChange={(e) => { const to = e.target.checked; setValue(to); run("auto", async () => { try { await api("PATCH", "/workspace", { autoPlan: to }); } catch (x) { setValue(!to); throw x; } }); }} />
-      <span>Plan the next week for me<br /><span className="meta">After you approve a week, WePosted writes the next one on Friday. It waits for your approval too.</span></span></label>
+      <span>Write new posts every day<br /><span className="meta">Your agents fill the free days of the coming week and put the drafts in the Agents Feed. They stop while five are waiting for you.</span></span></label>
   );
 }

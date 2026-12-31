@@ -1,4 +1,4 @@
-import { MAX_IMAGE, type BlogPost } from "@/core/blog-shared";
+import type { BlogPost } from "@/core/blog-shared";
 import { ApiError } from "@/ui/api";
 
 export type PostText = Pick<BlogPost, "title" | "description" | "body" | "topic" | "cover" | "slug">;
@@ -14,13 +14,3 @@ async function send<T>(path: string, init: RequestInit): Promise<T> {
 }
 const json = (body: unknown): RequestInit => ({ headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 export const act = (a: Act) => send<BlogPost>("act", json(a));
-
-/** Adds a picture and gives back its address. It goes straight to storage where the server's host limits request sizes. */
-export async function addImage(file: File): Promise<string> {
-  if (file.size > MAX_IMAGE) throw new ApiError("Pictures can be up to 5 MB.", "invalid");
-  const { upload } = await send<{ upload: { id: string; url: string } | null }>("image", json({ bytes: file.size }));
-  if (!upload) return (await send<{ src: string }>("image", { headers: { "content-type": "application/octet-stream" }, body: file })).src;
-  const put = await fetch(upload.url, { method: "PUT", body: file }).catch(() => null);
-  if (!put?.ok) throw new ApiError("The picture didn't finish uploading. Try again.", "network");
-  return (await send<{ src: string }>("image", json({ id: upload.id }))).src;
-}

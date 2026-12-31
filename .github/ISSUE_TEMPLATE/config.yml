@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Something doesn't work on your own server
+    url: https://github.com/Naman-alt-creator/weposted/blob/main/docs/SELF_HOSTING.md#if-something-doesnt-work
+    about: The usual causes and what to check first
+  - name: A security problem
+    url: https://github.com/Naman-alt-creator/weposted/security/advisories/new
+    about: Please report it privately, not in an issue

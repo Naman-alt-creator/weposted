@@ -5,15 +5,15 @@ WePosted can sell two monthly plans through [Dodo Payments](https://dodopayments
 | | Starter | Pro |
 |---|---|---|
 | Price a month | $49 | $99 |
-| Brands | 1 | 3 |
-| Connected channels, in all brands | 5 | 15 |
 | AI drafts | 60 | 180 |
 | AI pictures | 20 | 35 |
 | Articles | 8 | 30 |
 | Questions tracked in AI answers, every week | 5 | 10 |
 | X posts through your app | 30, 2 with a link | 60, 2 with a link |
 | Learns from edits | No | Yes |
-| Teammates and approval links | No | Unlimited |
+| Approval links | No | Yes |
+
+Both plans are for one person and one brand, with one account on each channel. Your own server has the same rule, and no monthly amounts.
 
 One draft is a post with its versions for up to 10 channels. Rewriting it is free. Every picture made counts, also when someone asks for a change to one. Chat replies aren't drafts, but they count toward the month's AI budget. The numbers live in `src/core/plans.ts`; the price list and the comparisons read them from there.
 
@@ -25,7 +25,8 @@ One draft is a post with its versions for up to 10 channels. Rewriting it is fre
 4. In Dodo, add a webhook for `{WEPOSTED_URL}/api/billing/webhook` with every `subscription.*` event. Set its secret as `DODO_PAYMENTS_WEBHOOK_KEY`.
 5. Set `WEPOSTED_SUPPORT_EMAIL`, and read `/terms`, `/privacy` and `/refunds`. They describe the WePosted we host, so change them to fit you.
 6. Buy a plan with a [test card](https://docs.dodopayments.com/miscellaneous/test-mode-vs-live-mode), change it and cancel it.
-7. For real money, repeat steps 1, 3 and 4 in live mode and set `DODO_PAYMENTS_MODE=live`.
+7. For real money, repeat steps 1, 3 and 4 in live mode and set `DODO_PAYMENTS_MODE=live`. Dodo has to approve your website, identity and bank account first.
+8. To open sign-in to everyone, empty `WEPOSTED_ALLOWED_EMAILS`. Do this last: without payments nobody has a limit, so strangers could use up your AI money.
 
 Vercel's free plan doesn't allow commercial use, so move to a paid one before step 7.
 

@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import type { Issue, VersionContent, VersionStatus } from "@/db/schema";
+import type { Issue, Plan, VersionContent, VersionStatus } from "@/db/schema";
 import { formatOf, hasPlatform, platform } from "@/platforms";
 import { blocked, checkVersion, withA } from "@/platforms/check";
 import { AppError } from "./errors";
@@ -31,13 +31,14 @@ export async function getVersion(workspaceId: string, id: string): Promise<Versi
   return row;
 }
 
+const shared = ({ model, features, voice, marketing, rivals }: Plan) => ({ model, features, voice, marketing, rivals });
 export async function getBrand(workspaceId: string) {
   const db = await getDb();
   const [row] = await db.select().from(schema.brandVoices).innerJoin(schema.workspaces, eq(schema.workspaces.id, schema.brandVoices.workspaceId)).leftJoin(schema.strategies, eq(schema.strategies.workspaceId, schema.brandVoices.workspaceId)).where(eq(schema.brandVoices.workspaceId, workspaceId));
   if (!row) throw new AppError("not_found", "This brand has no voice yet. Add one in Brand voice.");
   const lessons = await db.select({ rule: schema.lessons.rule }).from(schema.lessons).where(and(eq(schema.lessons.workspaceId, workspaceId), eq(schema.lessons.active, true))).orderBy(asc(schema.lessons.createdAt), asc(schema.lessons.id));
   // The one thing to be known for guides writing only once the strategy is approved.
-  return { ...row.brand_voices, channelRules: inForce(row.brand_voices, dayKey(new Date(), row.workspaces.timezone)), lessons: lessons.map((l) => l.rule), message: row.strategies?.approvedAt ? row.strategies.plan.message : "" };
+  return { ...row.brand_voices, channelRules: inForce(row.brand_voices, dayKey(new Date(), row.workspaces.timezone)), lessons: lessons.map((l) => l.rule), message: row.strategies?.approvedAt ? row.strategies.plan.message : "", ...(row.strategies?.approvedAt ? { plan: shared(row.strategies.plan) } : {}) };
 }
 
 /** What someone approves: exactly this text, format, files and first comment. A change makes it something else. */

@@ -4,7 +4,7 @@ import { Preview } from "./editor/preview";
 import { useAction } from "./feedback";
 import { when } from "./format";
 import { Glyph } from "./icons";
-import { Said } from "./team";
+import { Said } from "./approval-links";
 import type { ForClient } from "./types";
 import { ApiError } from "./api";
 
@@ -12,7 +12,7 @@ type One = ForClient["posts"][number]["versions"][number];
 const NAME = "weposted:client-name";
 const out = (v: One) => v.status === "published" || v.status === "publishing";
 
-/** A client reads each post as it will look, and answers. No account, and nothing else to see. */
+/** Someone reads each post as it will look, and answers. No account, and nothing else to see. */
 export function ApprovePage({ token, page }: { token: string; page: ForClient }) {
   const [posts, setPosts] = useState(page.posts);
   const [name, setName] = useState("");

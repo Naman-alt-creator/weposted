@@ -157,7 +157,7 @@ describe("signing in to a platform", () => {
     });
   });
   it("works once, only for the person who started it", async () => {
-    const other = await person("olga");
+    const [me, other] = [await person("olly"), await person("olga")];
     const { status, url } = ok(await me.web("POST", "/accounts/connect", { platform: "x" }));
     expect(status).toBe("sign_in");
     const q = new URL(url).searchParams;

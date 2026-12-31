@@ -33,7 +33,7 @@ Then fill in `GITHUB_APP_ID`, `GITHUB_APP_SLUG` (the name in the App's address),
 
 It never opens or changes `.env` files, workflows, packages and lock files, build settings, middleware, API routes or tests. It doesn't run your code, so let your own tests and preview check the pull request.
 
-It works on one pull request at a time. If you close one without merging, it doesn't propose the same fixes again by itself.
+Once a repository is connected it looks for something to fix every day, and you can change that on its page. It works on one pull request at a time. If you close one without merging, it doesn't propose the same fixes again by itself.
 
 ## Without GitHub
 

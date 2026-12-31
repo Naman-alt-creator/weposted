@@ -7,7 +7,7 @@ import { PLATFORMS } from "@/platforms";
 import { Icon, type IconName } from "./icons";
 import s from "./site.module.css";
 
-const WHOM: Record<string, string> = { starter: "For one person and one brand", pro: "For a few brands, teams and their clients" };
+const WHOM: Record<string, string> = { starter: "For a few good posts a week", pro: "For posting and publishing articles most days" };
 const icon = (id: string, size: number) => { const p = PLATFORMS.find((x) => x.id === id)!; return <img key={id} src={`/platforms/${id}.svg`} width={size} height={size} loading="lazy" alt={p.name} title={p.name} />; };
 
 const Point = ({ name, ink, children }: { name: IconName; ink: string; children: ReactNode }) => <li><span data-ink={ink} style={{ display: "contents" }}><Icon name={name} size={20} /></span><span>{children}</span></li>;
@@ -19,8 +19,8 @@ const X = ({ children }: { children: ReactNode }) => <li><img src="/platforms/x.
 
 const Gets = ({ p }: { p: Plan }) => (
   <ul className={s.gets}>
-    <Channels>Connect up to {p.channels} accounts, on any of {PLATFORMS.length} channels</Channels>
-    <Point name="box" ink="blue">{p.brands === 1 ? "1 brand, with its own strategy" : `${p.brands} brands, each with its own strategy`}</Point>
+    <Channels>One account on each of {PLATFORMS.length} channels, with an agent for every one</Channels>
+    <Point name="box" ink="blue">1 brand, with its own strategy</Point>
     <Point name="write" ink="violet">{p.drafts} AI drafts a month</Point>
     <Point name="image" ink="green">{p.extras.picture} AI pictures a month</Point>
     <Point name="pen" ink="pink">{p.extras.article} articles a month for your site</Point>
@@ -34,7 +34,7 @@ const Gets = ({ p }: { p: Plan }) => (
     <Point name="shield" ink="green">Nothing goes out without your yes</Point>
     <Point name="chart" ink="pink">Post results, website visits and search numbers</Point>
     {p.learning && <Point name="pen" ink="violet">Learns from your edits</Point>}
-    {p.team && <><Point name="people" ink="orange">Unlimited teammates</Point><Point name="link" ink="green">Approval links for clients</Point></>}
+    {p.approvals && <Point name="link" ink="green">Approval links, so someone else can check a post</Point>}
     <Point name="plug" ink="teal">Works inside {AGENTS.length} AI agents, over MCP</Point>
   </ul>
 );
@@ -55,12 +55,12 @@ export const Prices = ({ as: H = "h3" }: { as?: "h2" | "h3" }) => (
     <div className={s.self}>
       <div><H className={s.plan}>Self-hosted</H><p className={s.cost}><b>$0</b>on your own server</p></div>
       <ul className={s.gets}>
-        <Point name="check" ink="green">Every feature, no limits</Point>
+        <Point name="check" ink="green">Every feature, no monthly limits</Point>
         <Point name="send" ink="orange">All {PLATFORMS.length} channels, with your own API keys</Point>
         <Point name="write" ink="violet">Your own AI key</Point>
         <Point name="code" ink="teal">Open source under AGPL-3.0</Point>
       </ul>
-      <a className={s.b} href={`${REPO}#quick-start`}>Get the code</a>
+      <a className={s.b} href={`${REPO}#try-it-on-your-computer`}>Get the code</a>
     </div>
   </div>
 );

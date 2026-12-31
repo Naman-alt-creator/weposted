@@ -9,3 +9,5 @@ export function Ring({ value, of = 100, label, small, levels }: { value: number;
     </span>
   );
 }
+/** From where a share of AI answers counts as good, and as fair. */
+export const AI_LEVELS: [number, number] = [0.6, 0.3];

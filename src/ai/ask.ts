@@ -87,7 +87,7 @@ export function askers(): { id: AskerId; name: string }[] {
 export const aiName = () => { const mode = aiMode(); return mode === "demo" ? "" : SERVICES[mode].name; };
 
 /** Put a question to the AI with live web search on. Uses the light model, and one search unless told otherwise: each one is charged. */
-export async function askWeb(o: { workspaceId: string; system: string; prompt: string; task?: "geo" | "reddit"; /** Who to ask. The AI that writes, when left out. */ by?: AskerId; domains?: string[]; maxSearches?: number }): Promise<WebAnswer> {
+export async function askWeb(o: { workspaceId: string; system: string; prompt: string; task?: "geo" | "reddit" | "strategy"; /** Who to ask. The AI that writes, when left out. */ by?: AskerId; domains?: string[]; maxSearches?: number }): Promise<WebAnswer> {
   const mode = aiMode();
   if (mode === "demo") throw new AppError("unavailable", "Asking an AI isn't switched on yet.");
   const task = o.task ?? "geo";

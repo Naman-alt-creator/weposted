@@ -1,6 +1,6 @@
 "use client";
 // Where a post is written. The page looks like the published post, and is turned into text (to-markdown.ts) after every change.
-// The browser's own editing commands do the formatting. Boxes and pictures are changed in a small window, so their shape can't break.
+// The browser's own editing commands do the formatting. Boxes are changed in a small window, so their shape can't break. Pictures can't be added; one that is already in a post can be described or removed.
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
@@ -30,8 +30,8 @@ const elementAt = (n: Node | null) => (n?.nodeType === 1 ? (n as Element) : n?.p
 
 type Asking = { what: "link"; href: string; words: string; picked: boolean; old: HTMLAnchorElement | null } | { what: "box"; title: string; lines: string; old: HTMLElement | null } | { what: "picture"; caption: string; old: HTMLElement };
 
-export function RichText({ initial, onChange, onImage }: { initial: string; onChange: (md: string) => void; onImage: (file: File) => Promise<string | null> }) {
-  const page = useRef<HTMLDivElement>(null), files = useRef<HTMLInputElement>(null);
+export function RichText({ initial, onChange }: { initial: string; onChange: (md: string) => void }) {
+  const page = useRef<HTMLDivElement>(null);
   const spot = useRef<Range | null>(null); // where the cursor was, because the toolbar and windows take it away
   const painting = useRef(false); // while a highlight is half done
   const [at, setAt] = useState<{ style: Style; bold: boolean; italic: boolean; ul: boolean; ol: boolean; link: boolean; table: boolean }>({ style: "p", bold: false, italic: false, ul: false, ol: false, link: false, table: false });
@@ -199,17 +199,11 @@ export function RichText({ initial, onChange, onImage }: { initial: string; onCh
     changed();
   }
 
-  async function addPicture(file: File) {
-    const src = await onImage(file);
-    if (src) put([...toPage(`![](${src})`).children]);
-  }
-
   /** Anything pasted or dropped is read without running it, and only what a post can hold goes in. */
   function insert(from: DataTransfer) {
     const html = from.getData("text/html"), md = pasted(html, from.getData("text/plain"));
-    const picture = [...from.files].find((f) => f.type.startsWith("image/"));
-    if (picture && !md.trim()) { void addPicture(picture); return; }
-    if (!md.trim()) return;
+    const wordsOnly = () => toast("The blog is words only, so pictures are left out.");
+    if (!md.trim()) { if ([...from.files].some((f) => f.type.startsWith("image/"))) wordsOnly(); return; }
     const nodes = [...toPage(md).children], range = back();
     const lost = html && new DOMParser().parseFromString(html, "text/html").querySelectorAll("img").length > nodes.filter((n) => n.matches("figure")).length;
     if (elementAt(range?.startContainer ?? null)?.closest("td, th") && !nodes.some((n) => n.matches("[data-table], aside, figure"))) run("insertHTML", nodes.map((n) => (n.matches("ul, ol") ? [...n.children] : [n]).map((x) => x.innerHTML).join(" ")).join(" "));
@@ -226,7 +220,7 @@ export function RichText({ initial, onChange, onImage }: { initial: string; onCh
       spot.current = null;
       run("insertHTML", nodes.map((n) => n.outerHTML).join(""));
     }
-    if (lost) toast("Pictures don't come along when you paste. Add them with the Picture button.");
+    if (lost) wordsOnly();
   }
 
   const Tool = ({ icon, name, on, act, children, off }: { icon?: IconName; name: string; on?: boolean; act: () => void; children?: React.ReactNode; off?: boolean }) => (
@@ -245,9 +239,8 @@ export function RichText({ initial, onChange, onImage }: { initial: string; onCh
         </Menu>
         <Tool icon="link" name="Link (Ctrl K)" on={at.link} act={askLink} /><i />
         <Tool icon="bullets" name="Bullet list" on={at.ul} off={at.table} act={() => run("insertUnorderedList")} /><Tool icon="numbers" name="Numbered list" on={at.ol} off={at.table} act={() => run("insertOrderedList")} /><i />
-        <Tool icon="image" name="Picture" act={() => files.current?.click()} /><Tool icon="table" name="Table" off={at.table} act={() => table("new")} /><Tool icon="box" name="Highlight box" act={() => askBox(null)} />
+        <Tool icon="table" name="Table" off={at.table} act={() => table("new")} /><Tool icon="box" name="Highlight box" act={() => askBox(null)} />
         {at.table && <><i /><Word act={() => table("row")}>Add row</Word><Word act={() => table("column")}>Add column</Word><Word act={() => table("less-row")}>Delete row</Word><Word act={() => table("less-column")}>Delete column</Word><Word act={() => table("gone")}>Delete table</Word></>}
-        <input ref={files} type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void addPicture(f); }} />
       </div>
       <div ref={page} className={`${s.prose} ${s.write}`} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Text of the post" data-empty={empty} data-placeholder="Write or paste your post here."
         onInput={changed} onPaste={(e) => { e.preventDefault(); insert(e.clipboardData); }}

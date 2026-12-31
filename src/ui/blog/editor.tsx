@@ -6,7 +6,7 @@ import { messageOf } from "@/ui/api";
 import { ConfirmButton, Dialog, useToast } from "@/ui/feedback";
 import { Icon } from "@/ui/icons";
 import site from "@/ui/site.module.css";
-import { act, addImage, type PostText } from "./act";
+import { act, type PostText } from "./act";
 import { Article } from "./article";
 import s from "./blog.module.css";
 import { opening, Picture } from "./markdown";
@@ -33,7 +33,6 @@ export function Editor({ post, others, live }: { post: BlogPost; others: Card[];
   const [now, setNow] = useState(0); // 0 until the browser has taken over: times are in its time zone
   const [open, setOpen] = useState<"schedule" | "settings" | "preview" | null>(null);
   const toast = useToast();
-  const coverFile = useRef<HTMLInputElement>(null);
 
   const stage = stageOf(meta, now || Date.parse(post.updatedAt)), json = JSON.stringify(text), dirty = json !== saved;
   const latest = useRef({ text, json, saved, stage });
@@ -93,10 +92,6 @@ export function Editor({ post, others, live }: { post: BlogPost; others: Card[];
   }
   const publish = () => change("publish", { do: "publish" }, () => "It's on the blog now.");
   const unpublish = () => change("unpublish", { do: "unpublish" }, () => (stage === "live" ? "It's off the blog, and a draft again." : "It's a draft again. Nothing will go out."));
-  async function upload(file: File): Promise<string | null> {
-    setBusy("picture");
-    try { return await addImage(file); } catch (e) { toast(messageOf(e), true); return null; } finally { setBusy(null); }
-  }
   async function remove() {
     await act({ do: "delete", id: post.id });
     latest.current.json = latest.current.saved; // nothing left to warn about
@@ -137,13 +132,11 @@ export function Editor({ post, others, live }: { post: BlogPost; others: Card[];
       <div className={site.site}><div className={s.paper}>
         <div className={s.picks}>
           <select className="chip" aria-label="Topic" value={text.topic} onChange={(e) => set({ topic: e.target.value })}><option value="">Add a topic</option>{TOPICS.map((t) => <option key={t}>{t}</option>)}</select>
-          {!text.cover && <button type="button" className="chip" disabled={!!busy} onClick={() => coverFile.current?.click()}><Icon name="image" size={16} />{busy === "picture" ? "Adding…" : "Add a cover"}</button>}
-          <input ref={coverFile} type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; const src = f && (await upload(f)); if (src) set({ cover: src }); }} />
         </div>
-        {text.cover && <div className={s.cover}><Picture src={text.cover} alt="Cover" sizes="720px" eager /><div className={s.over}><button type="button" className="btn small" disabled={!!busy} onClick={() => coverFile.current?.click()}>Change</button><button type="button" className="btn small" onClick={() => set({ cover: "" })}>Remove</button></div></div>}
+        {text.cover && <div className={s.cover}><Picture src={text.cover} alt="Cover" sizes="720px" eager /><div className={s.over}><button type="button" className="btn small" onClick={() => set({ cover: "" })}>Remove</button></div></div>}
         <textarea className={s.title} rows={1} aria-label="Title" placeholder="Title" maxLength={300} value={text.title} onChange={(e) => set({ title: e.target.value.replace(/\s*\n\s*/g, " ") })} />
         <textarea className={s.dek} rows={1} aria-label="One-line summary" placeholder="Add a one-line summary" maxLength={1000} value={text.description} onChange={(e) => set({ description: e.target.value.replace(/\s*\n\s*/g, " ") })} />
-        <RichText initial={post.body} onChange={(body) => set({ body })} onImage={upload} />
+        <RichText initial={post.body} onChange={(body) => set({ body })} />
       </div></div>
 
       {open === "schedule" && <Schedule from={stage === "scheduled" ? meta.publishedAt : null} busy={busy === "schedule"} onClose={() => setOpen(null)} go={(at) => change("schedule", { do: "schedule", at }, (p) => `It goes out by itself on ${when(p.publishedAt!)}.`)} problem={problem} />}

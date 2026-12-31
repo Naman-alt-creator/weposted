@@ -14,8 +14,8 @@ const HOUR = 3600_000;
 const EVERY = { day: 23 * HOUR, often: 55 * HOUR, week: 166 * HOUR, off: Infinity };
 export type Every = keyof typeof EVERY;
 export const CHOICES: Record<AutoAgent, Every[]> = { seo: ["day", "week", "off"], aeo: ["week", "off"], geo: ["week", "off"], reddit: ["often", "week", "off"], writer: ["day", "often", "week", "off"], code: ["day", "week", "off"] };
-/** How often each one works once it has been used by hand. The Writer and the Coding agent wait to be asked. */
-const FIRST: Record<AutoAgent, Every> = { seo: "day", aeo: "week", geo: "week", reddit: "week", writer: "off", code: "off" };
+/** How often each one works once it has been used by hand. The Writer waits to be asked, unless the site analysis started it. */
+const FIRST: Record<AutoAgent, Every> = { seo: "day", aeo: "week", geo: "week", reddit: "week", writer: "off", code: "day" };
 const NAMES: Record<AutoAgent, string> = { seo: "SEO agent", aeo: "AEO agent", geo: "GEO agent", reddit: "Reddit agent", writer: "Writer agent", code: "Coding agent" };
 
 const put = async (workspaceId: string, agent: AutoAgent, change: { every?: Every; last?: string }) => {
@@ -32,6 +32,15 @@ export async function setEvery(workspaceId: string, agent: AutoAgent, every: Eve
   const need = { day: 30, often: 13, week: 0, off: 0 }[every], has = agent === "reddit" ? plan?.extras.search : agent === "writer" ? plan?.extras.article : undefined;
   if (has !== undefined && has < need) throw new AppError("plan", `${plan!.name} includes ${has} ${agent === "writer" ? "articles" : "Reddit searches"} a month, enough for ${has >= 13 ? "three" : "one"} a week. You can move to a bigger plan in Settings under Plan.`);
   await put(workspaceId, agent, { every });
+}
+/** Put an agent to work by itself, as often as the plan has room for. Whoever chose for themselves keeps their choice. */
+export async function begin(workspaceId: string, agent: AutoAgent) {
+  const [row] = await (await getDb()).select({ auto: s.auto }).from(s).where(eq(s.workspaceId, workspaceId));
+  if (row?.auto[agent]) return;
+  const { plan } = await accessOf(workspaceId), has = agent === "writer" ? plan?.extras.article : agent === "reddit" ? plan?.extras.search : undefined;
+  const every = has === undefined ? FIRST[agent] : agent === "writer" && has >= 30 ? "day" : has >= 13 ? "often" : "week";
+  // The Coding agent starts as soon as it has a repository. The others are put to work by hand first.
+  await put(workspaceId, agent, { every, ...(agent === "code" ? {} : { last: new Date().toISOString() }) });
 }
 export const everyOf = (auto: Auto, agent: AutoAgent): Every => auto[agent]?.every ?? "off";
 

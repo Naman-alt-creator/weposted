@@ -22,15 +22,18 @@ Queues and Schedules are in beta. On the free plan the 15-minute check can start
 | `AUTH_SECRET` | 32 or more random characters: `npx auth secret` |
 | `WEPOSTED_ENCRYPTION_KEY` | Another 32 or more. If it changes, every social account must be reconnected |
 | `WEPOSTED_URL` | The address people open, without a slash at the end |
-| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | A Google OAuth client with the redirect address `{WEPOSTED_URL}/api/auth/callback/google` |
+| `WEPOSTED_OWNER_EMAIL`, `WEPOSTED_OWNER_PASSWORD` | Your email and a password of 12 or more characters, if only you sign in |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | For more people: a Google OAuth client with the redirect address `{WEPOSTED_URL}/api/auth/callback/google` |
 | `WEPOSTED_ALLOWED_EMAILS` | Who may sign in: emails or whole domains (`@example.com`), separated by commas |
 | `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` | Optional. Without either, AI writing uses simple templates |
 | `WEPOSTED_AI` | Only with both keys: `claude` or `openai` |
 
 5. Deploy.
 
-Without `WEPOSTED_ALLOWED_EMAILS`, anyone with a Google account can create a workspace and use your AI key and storage. Google's **Testing** mode doesn't prevent this, because WePosted only asks for a name and email.
+With Google sign-in and no `WEPOSTED_ALLOWED_EMAILS`, anyone with a Google account can create a workspace and use your AI key and storage. Google's **Testing** mode doesn't prevent this, because WePosted only asks for a name and email.
 
 Test accounts and the dev login are always off in production.
+
+Point an uptime check at `/api/health`. It answers 503 when the database is down or an approved post is more than 30 minutes late.
 
 The same project serves the public front page: `/` is `public/landing.html` for everyone, and the app starts at `/home`.

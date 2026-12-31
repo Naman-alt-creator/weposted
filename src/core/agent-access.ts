@@ -115,8 +115,7 @@ export const denied = (a: Asked) => back(a.redirect, { error: "access_denied", e
 export async function brandsFor(userId: string) {
   const [m, w, u] = [schema.members, schema.workspaces, schema.users];
   const rows = await (await getDb()).select({ id: w.id, name: w.name, role: m.role, open: u.workspaceId }).from(m).innerJoin(w, eq(w.id, m.workspaceId)).innerJoin(u, eq(u.id, m.userId)).where(eq(m.userId, userId)).orderBy(m.createdAt);
-  const may = await Promise.all(rows.map((r) => mayWorkIn(r.id, r.role)));
-  return rows.filter((_, i) => may[i]).sort((a, b) => Number(b.id === b.open) - Number(a.id === a.open)).map(({ id, name }) => ({ id, name }));
+  return rows.filter((r) => mayWorkIn(r.role)).sort((a, b) => Number(b.id === b.open) - Number(a.id === a.open)).map(({ id, name }) => ({ id, name }));
 }
 
 /** The person said yes. Returns where to send them, with a code the agent swaps for a key. */

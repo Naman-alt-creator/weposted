@@ -6,7 +6,7 @@ import { POST as webhook } from "@/app/api/billing/webhook/route";
 import { sweepSubscriptions } from "@/core/billing";
 import { EXTRA_CENTS, EXTRAS, LIGHT_DRAFT, takeExtra, aiCents, aiModel, assertCanPublish, charged, LATE, monthAt, PLANS, SEARCH_CENTS, searchCents, takeDraft, takeDrafts } from "@/core/plans";
 import { getDb, schema } from "@/db";
-import { platform } from "@/platforms";
+import { platform, PLATFORMS } from "@/platforms";
 import { runPublish } from "@/core/publish";
 import { asKey, asUser, mockNetwork, ok, person } from "./helpers";
 
@@ -65,7 +65,7 @@ describe("margins", () => {
   it.each(PLANS.map((p) => [p.name, p] as const))("%s keeps at least 85% when every limit is used up", (_, p) => {
     const posts = (p.paidPosts - p.paidLinks) * x.post + p.paidLinks * x.link;
     // Each post's numbers are read twice, and followers once a week for each connected account of that network.
-    const reads = p.paidPosts * 2 * x.read + (p.paidPosts ? 5 * p.brands * x.followers : 0);
+    const reads = p.paidPosts * 2 * x.read + (p.paidPosts ? 5 * x.followers : 0);
     const cost = fee(p.price) + p.costs.ai + p.costs.hosting + posts + reads;
     expect((p.price - cost) / p.price).toBeGreaterThanOrEqual(0.85);
   });
@@ -86,7 +86,7 @@ describe("without a plan", () => {
   it("can look around, but not write, connect or schedule", async () => {
     const { web, workspaceId } = await person("Nora");
     expect(ok(await web("GET", "/posts"))).toBeTruthy();
-    for (const r of [await web("POST", "/ai/generate", { prompt: "Our launch" }), await connect(web, "linkedin"), await web("POST", "/workspace", { name: "Second" })])
+    for (const r of [await web("POST", "/ai/generate", { prompt: "Our launch" }), await connect(web, "linkedin")])
       expect(r).toMatchObject({ status: 402, data: { error: { code: "plan", message: expect.stringContaining("Choose a plan") } } });
     // A strategy for their own website is the taste they get, until it has cost its share.
     expect(await aiModel(workspaceId, "strategy")).toBe("best");
@@ -118,7 +118,7 @@ describe("paying", () => {
     expect(ok(await p.web("POST", "/billing/refresh", { subscriptionId: id })).plan).toBeNull();
     subs.get(id)!.status = "active";
     // Coming back from the payment page shows the plan, even before Dodo's message arrives.
-    expect(ok(await p.web("POST", "/billing/refresh", { subscriptionId: id }))).toMatchObject({ plan: { id: "pro", channels: 15 }, subscription: { state: "active" }, test: true });
+    expect(ok(await p.web("POST", "/billing/refresh", { subscriptionId: id }))).toMatchObject({ plan: { id: "pro", approvals: true }, subscription: { state: "active" }, test: true });
     expect(await p.web("POST", "/billing/checkout", { plan: "pro" })).toMatchObject({ status: 409 });
     expect(ok(await p.web("POST", "/billing/portal")).url).toContain("customer.dodopayments.com");
   });
@@ -184,22 +184,11 @@ describe("paying", () => {
 });
 
 describe("limits", () => {
-  it("counts connected channels across brands, and keeps the oldest after moving down", async () => {
+  it("needs a plan to connect, and has room for one account on every channel", async () => {
     const c = await customer("Vera", "starter");
-    const five = ["linkedin", "bluesky", "threads", "mastodon", "reddit"];
-    for (const id of five) expect((await connect(c.web, id)).status).toBe(200);
-    expect(await connect(c.web, "x")).toMatchObject({ status: 402, data: { error: { message: expect.stringContaining("5 connected channels") } } });
-    expect((await billing(c.web)).used.channels).toBe(5);
-    c.sub.product_id = "pdt_pro";
-    await tell("subscription.plan_changed", c.id);
-    expect((await connect(c.web, "x")).status).toBe(200);
-    c.sub.product_id = "pdt_starter";
-    await tell("subscription.plan_changed", c.id);
-    const post = ok(await c.web("POST", "/posts", { body: "We shipped the new editor today." }));
-    const { versions } = ok(await c.web("POST", `/posts/${post.id}/adapt`, { platforms: ["linkedin", "x"] }));
-    const r = ok(await c.web("POST", `/posts/${post.id}/schedule`, { versionIds: versions.map((v: { id: string }) => v.id), mode: "queue" }));
-    expect(r.scheduled.map((v: { platform: string }) => v.platform)).toEqual(["linkedin"]);
-    expect(r.failed[0].reason).toContain("isn't one of them");
+    for (const id of PLATFORMS.map((p) => p.id)) expect((await connect(c.web, id)).status).toBe(200);
+    expect((await billing(c.web)).used.channels).toBe(PLATFORMS.length);
+    expect((await connect(c.web, "x")).status).toBe(409);
   });
   it("counts a post once, however often it is rewritten, and gives back what failed", async () => {
     const c = await customer("Will", "starter");

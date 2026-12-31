@@ -12,14 +12,14 @@ export function GET() {
 
 > WePosted does social and organic marketing for you. It drafts a strategy from your website, writes posts for every channel and articles for your site, and helps people find you in Google and in AI answers. You approve what goes out. It is open source.
 
-Each social channel has its own agent. Five more help people find your own website: SEO, AEO, GEO, Writer and Coding. It runs no ads. It is made for founders and small teams without a marketing team: SaaS founders, people building alone, small businesses, marketing teams of one or two, and agencies with several clients.
+Each social channel has its own agent. Five more help people find your own website: SEO, AEO, GEO, Writer and Coding. It runs no ads. It is made for solo founders and small teams with a website, who know they should post and keep putting it off. It also suits a young SaaS company before its first marketing hire, and consultants who want to be on LinkedIn and X without giving it their week. It works for one person and one brand, with one account on each channel, so it isn't made for agencies.
 
 ## How it works
 
-1. You give your website address. WePosted reads up to five of its public pages.
-2. It drafts a strategy: who you're for, what to be known for and post ideas. You change it and approve it.
+1. You give your website address. WePosted reads its public pages and checks the site for search and AI answers. You watch each step.
+2. Within a few minutes it writes the files every agent works from: a product profile, a brand voice guide, a competitor comparison, a marketing strategy and a content strategy. You can change every line.
 3. You connect channels. Each has its own agent that knows its limits and formats.
-4. It writes the week's posts and picks the times. You approve them, and it publishes them.
+4. The agents draft posts, articles, Reddit replies and site fixes, and add new ones every day. Everything lands in one Agents Feed, where you approve, edit or skip it. Nothing goes out without a yes.
 
 ## Search and Reddit agents
 
@@ -63,7 +63,7 @@ A first payment is refunded in full within 7 days. After that you can cancel any
 
 ## Use it from an AI agent
 
-The MCP server is at ${MCP_ADDRESS}. It uses streamable HTTP. An agent signs the person in through their browser (OAuth), or sends a key made in Settings, Developer, as a Bearer token. The person chooses the brand and whether the agent may only look, also write drafts, or also publish. Publishing is off unless they turn it on.
+The MCP server is at ${MCP_ADDRESS}. It uses streamable HTTP. An agent signs the person in through their browser (OAuth), or sends a key made in Settings, Developer, as a Bearer token. The person chooses whether the agent may only look, also write drafts, or also publish. Publishing is off unless they turn it on.
 
 ## Links
 

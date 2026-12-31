@@ -41,7 +41,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <fieldset className="let-may"><legend>What it may do</legend>
             {asked.scopes.map((s) => <label className="check" key={s}><input type="checkbox" name="may" value={s} defaultChecked={s !== "publish"} disabled={s === "read"} /><span><b>{MAY[s][0]}</b><small>{MAY[s][1]}</small></span></label>)}
           </fieldset>
-          <p className="muted">It can’t connect channels, invite people, see your plan or make keys. You can disconnect it any time in Settings, under Developer.</p>
+          <p className="muted">It can’t connect channels, see your plan or make keys. You can disconnect it any time in Settings, under Developer.</p>
           <div className="foot"><button className="btn big" name="answer" value="no">Cancel</button><button className="btn big primary" name="answer" value="yes">Allow</button></div>
           <p className="meta">Signed in as {user.email}.</p>
         </form>

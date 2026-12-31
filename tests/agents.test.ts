@@ -178,7 +178,7 @@ describe("chat", () => {
     const [ana, ben] = [await person("ana-chat"), await person("ben-chat")];
     answers.push(reply());
     const chat = ok(await ana.web("POST", "/chats/messages", { message: "A secret plan" }));
-    await (await getDb()).insert(schema.members).values({ workspaceId: ana.workspaceId, userId: ben.userId, role: "member" });
+    await (await getDb()).insert(schema.members).values({ workspaceId: ana.workspaceId, userId: ben.userId, role: "owner" });
     await (await getDb()).update(schema.users).set({ workspaceId: ana.workspaceId }).where(eq(schema.users.id, ben.userId));
     expect(ok(await ben.web("GET", "/workspace")).id).toBe(ana.workspaceId);
     expect(ok(await ben.web("GET", "/chats")).chats).toEqual([]);
@@ -203,6 +203,8 @@ describe("to do", () => {
     await connect(workspaceId, "x", "expired");
     expect(await kinds()).toEqual(["reconnect", "approve_strategy"]);
     await db.update(schema.strategies).set({ approvedAt: new Date() }).where(eq(schema.strategies.workspaceId, workspaceId));
+    expect(await kinds()).toEqual(["reconnect"]); // it plans by itself
+    ok(await web("PATCH", "/workspace", { autoPlan: false }));
     expect(await kinds()).toEqual(["reconnect", "plan_week"]);
     const post = ok(await web("POST", "/posts", { title: "Late", body: "Text" }));
     await db.insert(schema.versions).values({ workspaceId, postId: post.id, platform: "x", format: "post", content: { title: "", text: "Text", parts: [] }, status: "failed", errorMessage: "X said no." });
@@ -215,6 +217,7 @@ describe("to do", () => {
     const draft = ok(await web("POST", "/posts", { title: "Planned", body: "Text" }));
     await db.insert(schema.weekPosts).values({ workspaceId, starts: next, at: new Date(), title: "Planned", status: "written", postId: draft.id });
     for (const platform of ["x", "linkedin"]) await db.insert(schema.versions).values({ workspaceId, postId: draft.id, platform, format: "post", content: { title: "", text: "Text", parts: [] } });
-    expect(ok(await web("GET", "/home")).todo).toMatchObject([{ kind: "failed" }, { kind: "reconnect" }, { kind: "week", title: "Read and approve next week's post", week: next }]);
+    expect(ok(await web("GET", "/home")).todo).toMatchObject([{ kind: "failed" }, { kind: "reconnect" }]);
+    expect(ok(await web("GET", "/feed")).items).toMatchObject([{ kind: "post", agentName: "X and LinkedIn agents", title: "Planned" }]);
   });
 });

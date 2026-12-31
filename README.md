@@ -1,18 +1,66 @@
 # WePosted
 
-**WePosted, that does social and organic marketing for you.**
+[![CI](https://github.com/Naman-alt-creator/weposted/actions/workflows/ci.yml/badge.svg)](https://github.com/Naman-alt-creator/weposted/actions/workflows/ci.yml) [![Docker](https://github.com/Naman-alt-creator/weposted/actions/workflows/docker.yml/badge.svg)](https://github.com/Naman-alt-creator/weposted/actions/workflows/docker.yml) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-Its agents write your posts and articles, and help people find your site in Google and AI answers. It's open source, and it does the work itself: deciding what to say and writing it.
+**WePosted, that does social and organic marketing for you.** Open source, and yours to run.
 
-![WePosted](public/share.png)
+Add your website. In a few minutes it writes your strategy, checks your site for Google and AI answers, and puts its agents to work. Posts, articles, Reddit replies and site fixes land in one feed, with new drafts every day. You approve, edit or skip them. Nothing goes out without your approval.
 
-[Run it yourself](docs/SELF_HOSTING.md) · [Use the hosted version](https://weposted.app) · [What works](#what-works) · [Channels](docs/CHANNELS.md) · [Contribute](CONTRIBUTING.md)
+![A post in WePosted, with the LinkedIn version next to a preview of how it will look](docs/images/post.png)
 
-Add your website and it drafts a strategy. Once you approve that, it plans your week: it picks the ideas and times and writes each post for every channel in your voice. It publishes what you approve. Nothing goes out without your approval, and the code is open source.
+[Try it](#try-it-on-your-computer) · [Run it on a server](#run-it-on-a-server) · [What works](#what-works) · [Channels](#channels) · [API, CLI and MCP](#command-line) · [Docs](#docs) · [Contribute](CONTRIBUTING.md)
 
-**Who it's for:** founders and small teams without a marketing team. SaaS founders, people building alone, small businesses, one- or two-person marketing teams, and agencies with several clients.
+**Who it's for:** solo founders and small teams with a website, who know they should post and keep putting it off. It also suits a young SaaS company before its first marketing hire, and consultants who want to be on LinkedIn and X without giving it their week. It works for one person and one brand, so it isn't made for agencies.
 
-> **Status: early.** The app, API, command line and MCP server all work with test accounts. It focuses on 6 channels. Most have only been tested against pretend servers so far, and all but Reddit need your own developer app with that network.
+> **Status: early.** The app, API, command line and MCP server work, and every change is tested. LinkedIn has published a real post. The other channels have only been tried against pretend servers so far. The version we host at [weposted.app](https://weposted.app) isn't open to everyone yet, so for now you run your own.
+
+## Try it on your computer
+
+You need [Node.js](https://nodejs.org) 20.9 or later. No database, account or AI key.
+
+```bash
+git clone https://github.com/Naman-alt-creator/weposted.git
+cd weposted
+npm install
+cp .env.example .env
+node -p "crypto.randomBytes(32).toString('hex')"    # paste what it prints after AUTH_SECRET= in .env
+npm run dev
+```
+
+Open http://localhost:3000, choose **Log in**, then **Continue as dev user**.
+
+- **Try publishing safely:** set `WEPOSTED_SANDBOX=true` in `.env` and add a test account. It goes through every step and publishes nothing.
+- **Get real writing:** add `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` to `.env`. Without one, texts come from simple templates. Claude writes with `claude-opus-5-6`, which needs an Anthropic organization with 30-day data retention. OpenAI writes with `gpt-6.1-terra`. With both keys, `WEPOSTED_AI=claude` or `openai` picks one.
+
+Start the server again after you change `.env`.
+
+## Run it on a server
+
+You need [Docker](https://docs.docker.com/get-started/get-docker/) and about 4 GB of memory for the first build.
+
+```bash
+git clone https://github.com/Naman-alt-creator/weposted.git
+cd weposted
+cp .env.example .env
+```
+
+Fill in three lines in `.env`:
+
+```bash
+AUTH_SECRET=             # 32 or more random characters: openssl rand -hex 32
+WEPOSTED_OWNER_EMAIL=    # your email
+WEPOSTED_OWNER_PASSWORD= # 12 or more characters
+```
+
+Then start it, and open http://localhost:3000:
+
+```bash
+docker compose up -d --build
+```
+
+That's the app, the worker that publishes, and a Postgres database. Every feature is included, with no monthly limits and nothing to pay us. You pay for your server, your AI key, and X if you post there.
+
+[Running WePosted on your own server](docs/SELF_HOSTING.md) has the rest: your own domain with https, connecting channels, updates and backups. [Vercel](docs/VERCEL.md) works too.
 
 ## What works
 
@@ -34,13 +82,15 @@ Add your website and it drafts a strategy. Once you approve that, it plans your 
 | **Learns from your edits** | Once you've changed and approved three posts, it looks for what your changes have in common and follows that from then on. A preference needs at least two edits behind it. You can reword or remove any of them |
 | **Learns from results** | Compares each post with your own average on that channel. With enough measured posts it leans toward the topics and times that did better. Until then it says there isn't enough to go on |
 | **Weekly summary** | On Monday: what went out, its numbers next to the week before, the post with the most engagement and what didn't go out. In the app, not by email |
-| **Several brands** | Each has its own strategy, voice, channels, posts and teammates. Invite people with a link |
-| **Client approval** | Send a client a link. They read each post as it will look, and approve it or ask for changes, without an account. If the text changes, the approval no longer counts |
+| **One brand, one account on each channel** | Each person has one brand, and each channel has one account and one agent, so it always writes in the same voice |
+| **Approval links** | Send someone a link. They read each post as it will look, and approve it or ask for changes, without an account. If the text changes, the approval no longer counts |
 | **Timing** | A set time, a weekly queue, or now. One calendar for everything |
 | **Reliable publishing** | Interrupted posts continue where they stopped. If WePosted can't tell whether a post went out, it asks you instead of posting twice |
 | **Analytics** | Views, likes, comments, shares, followers, platform comparison, top posts, and best times once you have at least 20 measured posts |
 | **App** | What needs you today, a window for writing posts, calendar, queue, analytics and an agent for each channel, on desktop and mobile |
 | **Access** | REST API, MCP server and CLI, all built from one list of operations |
+
+## Channels
 
 | Channel | Publishing | Analytics |
 |---|---|---|
@@ -51,26 +101,13 @@ Add your website and it drafts a strategy. Once you approve that, it plans your 
 
 Articles can go to WordPress, Webflow, Wix, HubSpot, Ghost, Dev.to, Hashnode or a GitHub repository. All the networks except Reddit need an app of your own with that network. [Channels](docs/CHANNELS.md) says what each one asks for and what it has been tried with.
 
-## Quick start
+To connect one, create a developer app with that network, add the redirect address `{WEPOSTED_URL}/api/connect/{platform}/callback`, and put its ID and secret in `.env`. Good to know first:
 
-Needs Node.js 20.9 or later.
+- **LinkedIn** apps need "Share on LinkedIn" and "Sign In with LinkedIn using OpenID Connect". Most apps get 60 days of access, so people reconnect every two months.
+- **X** charges for each use. Check its current prices.
+- **Instagram** needs a professional account, a public https address for your pictures, and Meta's review before other people can connect.
 
-```bash
-npm install
-cp .env.example .env     # set AUTH_SECRET, and WEPOSTED_SANDBOX=true to try publishing safely
-npm run dev
-```
-
-Open http://localhost:3000 and choose **Log in**, then **Continue as dev user**. You don't need a database (one is built in) or an AI key (demo mode uses simple templates).
-
-For real writing, add one key:
-
-- **Claude:** `ANTHROPIC_API_KEY`. Writes with `claude-opus-5-6` and checks facts with `claude-haiku-5-5`. Opus 5.6 needs an Anthropic organization with 30-day data retention.
-- **OpenAI:** `OPENAI_API_KEY`. Writes with `gpt-6.1-terra` and checks facts with `gpt-6-luna`.
-
-With both keys, `WEPOSTED_AI=claude` or `WEPOSTED_AI=openai` picks one. The models and effort can be changed in `.env`.
-
-Follow the short setup, add a test account and write your first post. Test accounts go through every step but publish nothing. API keys are under **Settings → Developer**.
+**Not built yet:** email notifications, a comment inbox, video making, and file storage other than disk and Vercel Blob.
 
 ## Command line
 
@@ -86,7 +123,7 @@ The CLI has no dependencies and reads its commands from the server, so new featu
 
 ## MCP
 
-Give your AI agent the address `{WEPOSTED_URL}/api/mcp`. It opens WePosted in your browser, where you sign in, pick a brand and choose whether it may look, write or publish. There are [steps for 22 agents](https://weposted.app/mcp), such as ChatGPT, Claude and Codex.
+Give your AI agent the address `{WEPOSTED_URL}/api/mcp`. It opens WePosted in your browser, where you sign in and choose whether it may look, write or publish. There are [steps for 22 agents](https://weposted.app/mcp), such as ChatGPT, Claude and Codex.
 
 Without a browser, send an API key as a Bearer token, or run it through the CLI:
 
@@ -96,28 +133,19 @@ Without a browser, send an API key as a Bearer token, or run it through the CLI:
 
 Give an agent or a key the `publish` permission only if it may put posts live.
 
-## Connecting real accounts
+## Docs
 
-Create a developer app with each platform, add the redirect address `{WEPOSTED_URL}/api/connect/{platform}/callback`, and put its ID and secret in `.env`. Things to know first:
-
-- **Instagram and Threads** need a professional Instagram account, a public https `WEPOSTED_URL` for media, and Meta's app review before other people can connect.
-- **LinkedIn** apps need "Share on LinkedIn" and "Sign In with LinkedIn using OpenID Connect". Most apps get 60-day access without renewal, so people reconnect every two months.
-- **X** charges per use. Check its current prices.
-
-## Running it on your own server
-
-```bash
-cp .env.example .env     # set AUTH_SECRET and the Google sign-in
-docker compose up -d --build
-```
-
-This starts the app, the worker that publishes and a Postgres database. [Running WePosted on your own server](docs/SELF_HOSTING.md) goes through it step by step, with https, updates and backups.
-
-Without Docker: set `DATABASE_URL` and `WEPOSTED_INLINE_WORKER=false` in `.env`, run `npm run build && npm start`, and run `npm run worker` in a second terminal. You can run several workers. Uploaded files are stored on disk, so the web server and the workers must share `WEPOSTED_MEDIA_DIR`.
-
-To host it on Vercel instead, see [Hosting on Vercel](docs/VERCEL.md). To charge people for it, see [Billing](docs/BILLING.md).
-
-**Not built yet:** email notifications, file storage other than disk and Vercel Blob, and request rate limits.
+| | |
+|---|---|
+| [Running it on your own server](docs/SELF_HOSTING.md) | Install, https, updates, backups, and what to check when something doesn't work |
+| [Hosting on Vercel](docs/VERCEL.md) | Without a server of your own |
+| [Channels](docs/CHANNELS.md) | What each network asks for, and what it has been tried with |
+| [API, CLI and MCP](docs/API.md) | Permissions, the usual flow, uploads and limits |
+| [Google Search Console and Analytics](docs/GOOGLE.md) | Your clicks, positions and visits inside the app |
+| [The Coding agent](docs/CODING_AGENT.md) | Connecting GitHub |
+| [Adding a platform](docs/ADDING_A_PLATFORM.md), [Webhook](docs/WEBHOOK.md) | Extending it |
+| [Billing](docs/BILLING.md) | Only if you charge people for it |
+| [Changes](CHANGELOG.md) | What's new, and what to do when you update |
 
 ## How it's built
 
@@ -136,11 +164,11 @@ cli/           the command line
 migrations/    SQL migrations, applied automatically
 ```
 
-Next.js, TypeScript, Postgres (Drizzle), Auth.js and the Claude API.
+Next.js, TypeScript, Postgres (Drizzle), Auth.js, and the Claude or OpenAI API. Without Docker, set `DATABASE_URL` and `WEPOSTED_INLINE_WORKER=false`, run `npm run build && npm start`, and `npm run worker` in a second terminal. The two must share `WEPOSTED_MEDIA_DIR`.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [SECURITY.md](SECURITY.md).
+Bug reports, fixes and trials with real accounts are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, and the [issues marked good first issue](https://github.com/Naman-alt-creator/weposted/labels/good%20first%20issue) are a place to start. Found a security problem? Please report it [privately](SECURITY.md).
 
 ## License
 

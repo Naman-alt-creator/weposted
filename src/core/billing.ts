@@ -5,7 +5,7 @@ import { and, eq, inArray, lt } from "drizzle-orm";
 import { getDb, schema, type DB } from "@/db";
 import { AppError } from "./errors";
 import { baseUrl } from "./media";
-import { billingOn, lockOwner, PLANS, planById, planOf, usageOf, type Plan } from "./plans";
+import { billingOn, lockOwner, ownedBrands, PLANS, planById, planOf, usageOf, type Plan } from "./plans";
 
 const s = schema.subscriptions;
 type Sub = typeof s.$inferSelect;
@@ -89,7 +89,7 @@ export async function checkout(userId: string, planId: string): Promise<{ url: s
   const r = await dodo<{ checkout_url: string | null }>("POST", "/checkouts", {
     product_cart: [{ product_id: await productFor(plan), quantity: 1 }],
     customer: before ? { customer_id: before.customerId } : { email: user.email, ...(user.name ? { name: user.name } : {}) },
-    metadata: { weposted_user: userId }, return_url: `${back}?paid=1`, cancel_url: back, customization: { theme: "light" },
+    metadata: { weposted_user: userId }, return_url: `${back}?paid=1`, cancel_url: back, customization: { theme: "dark" },
   });
   if (!r.checkout_url) throw new AppError("unavailable", "The payment page didn't open. Try again in a minute.");
   return { url: r.checkout_url };
@@ -120,6 +120,12 @@ export async function setCancel(userId: string, cancel: boolean) {
   await dodo("PATCH", at(x.providerId), { cancel_at_next_billing_date: cancel });
   await syncSubscription(x.providerId);
   return showBilling(userId);
+}
+
+/** Before an account is deleted: the plan ends with the month that is paid, and nothing is charged after that. */
+export async function stopPaying(userId: string) {
+  const x = await mine(userId);
+  if (billingOn() && x && open(x) && !x.cancelAtEnd) await dodo("PATCH", at(x.providerId), { cancel_at_next_billing_date: true });
 }
 
 /** Dodo's own page for invoices and payment details. */
@@ -159,6 +165,10 @@ export async function syncSubscription(id: string): Promise<void> {
   if (double) {
     console.error(`[billing] ${id} is a second subscription for one customer. It is set to end, and its payment should be refunded.`);
     await dodo("PATCH", at(id), { cancel_at_next_billing_date: true });
+  } else if (PAID.includes(d.status)) {
+    // Whoever gave their website before paying gets their agents now.
+    const { resumeAnalysis } = await import("./analysis");
+    for (const b of await ownedBrands(userId)) await resumeAnalysis(b.id).catch((e) => console.error("[billing]", e instanceof Error ? e.message : e));
   }
 }
 const PAID = ["active", "past_due"];
@@ -203,8 +213,8 @@ export async function handleWebhook(id: string, event: { type?: string; data?: {
 const limit = (n: number) => (n === Infinity ? null : n);
 /** What a plan includes. null means there is no limit. */
 export const publicPlan = (p: Plan) => ({
-  id: p.id, name: p.name, price: p.price / 100, brands: limit(p.brands), channels: limit(p.channels), drafts: limit(p.drafts), tracked: p.tracked, questions: limit(p.extras.question), articles: limit(p.extras.article), replies: limit(p.extras.reply), pictures: limit(p.extras.picture), answers: limit(p.extras.answer), fixes: limit(p.extras.fix), paidPosts: limit(p.paidPosts), paidLinks: limit(p.paidLinks),
-  learning: p.learning, team: p.team,
+  id: p.id, name: p.name, price: p.price / 100, drafts: limit(p.drafts), tracked: p.tracked, questions: limit(p.extras.question), articles: limit(p.extras.article), replies: limit(p.extras.reply), pictures: limit(p.extras.picture), answers: limit(p.extras.answer), fixes: limit(p.extras.fix), paidPosts: limit(p.paidPosts), paidLinks: limit(p.paidLinks),
+  learning: p.learning, approvals: p.approvals,
 });
 
 export async function showBilling(userId: string) {

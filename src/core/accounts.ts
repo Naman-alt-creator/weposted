@@ -8,7 +8,7 @@ import { decrypt, encrypt, token } from "./crypto";
 import { AppError, PlatformError } from "./errors";
 import { baseUrl } from "./media";
 import { notify } from "./notify";
-import { accessOf, assertRoomForChannel, billingOn, lockOwner, ownApp, planFor } from "./plans";
+import { accessOf, assertRoomForAccount, billingOn, lockOwner, ownApp, planFor } from "./plans";
 
 export type AccountRow = typeof schema.accounts.$inferSelect;
 
@@ -47,11 +47,7 @@ export type ConnectResult = { status: "sign_in"; url: string } | { status: "conn
  */
 export async function startConnect(workspaceId: string, userId: string, platformId: string, values: Record<string, string>, ownKeys?: OAuthApp): Promise<ConnectResult> {
   const p = platform(platformId);
-  if (billingOn()) {
-    await planFor(workspaceId);
-    // Say so before sending someone away to sign in. Reconnecting an account that is already here is always fine.
-    if (!(await defaultAccount(workspaceId, p.id))) await assertRoomForChannel(workspaceId);
-  }
+  if (billingOn()) await planFor(workspaceId); // says so before sending someone away to sign in
   if (p.connect.type === "fields") {
     const { profile, secret } = await p.connect.connect(answers(p.connect.fields, values));
     return { status: "connected", account: publicAccount(await saveAccount(workspaceId, p.id, profile, secret ? { accessToken: secret } : undefined)) };
@@ -112,11 +108,10 @@ export async function chooseDestinations(userId: string, state: string, ids: str
   if (!row) throw new AppError("not_found", "This choice has expired. Connect the account again.");
   const pending = unseal(row.data);
   const picked = (pending.destinations ?? []).filter((d) => ids.includes(d.externalId));
-  if (!picked.length) throw new AppError("invalid", "Pick at least one place to post to.");
-  const out: AccountRow[] = [];
-  for (const d of picked) out.push(await saveDestination(row.workspaceId, row.platform, pending, d));
+  if (picked.length !== 1) throw new AppError("invalid", "Pick one place to post to.");
+  const saved = await saveDestination(row.workspaceId, row.platform, pending, picked[0]);
   await db.delete(schema.oauthStates).where(eq(schema.oauthStates.state, state));
-  return out.map(publicAccount);
+  return [publicAccount(saved)];
 }
 
 /** Live choices for a post setting, such as boards or categories. */
@@ -139,12 +134,9 @@ export async function saveAccount(workspaceId: string, platformId: string, profi
   };
   return (await getDb()).transaction(async (t) => {
     const tx = t as unknown as DB;
-    if (billingOn()) {
-      await lockOwner(tx, (await accessOf(workspaceId, tx)).ownerId);
-      const a = schema.accounts;
-      const [here] = await tx.select({ id: a.id }).from(a).where(and(eq(a.workspaceId, workspaceId), eq(a.platform, platformId), eq(a.externalId, profile.externalId), ne(a.status, "disconnected")));
-      if (!here) await assertRoomForChannel(workspaceId, tx);
-    }
+    await lockOwner(tx, (await accessOf(workspaceId, tx)).ownerId);
+    if (billingOn()) await planFor(workspaceId, tx);
+    await assertRoomForAccount(workspaceId, platformId, profile.externalId, tx);
     const [row] = await tx
       .insert(schema.accounts)
       .values({ workspaceId, platform: platformId, externalId: profile.externalId, ...values })

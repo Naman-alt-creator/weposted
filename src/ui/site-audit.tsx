@@ -8,8 +8,8 @@ import { api } from "./api";
 import { useAction } from "./feedback";
 import { date, plural } from "./format";
 import { Icon } from "./icons";
-import { Ring, tone } from "./ring";
-import { AI_LEVELS, change, Problem } from "./search-agents";
+import { AI_LEVELS, Ring, tone } from "./ring";
+import { change, Problem } from "./search-agents";
 import type { Geo, Seo, SeoCheck } from "./types";
 
 type Tab = "health" | Area | "ai";

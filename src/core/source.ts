@@ -1,6 +1,7 @@
 // Reads what someone links to: a changelog, a GitHub repository, a public profile, a feed or any public page.
 import { AppError } from "./errors";
 import { walled, websiteOf } from "./links";
+import { scriptsOf, scriptText } from "./script-text";
 import { htmlParts, htmlToText, normalizeUrl, PageError, safeFetch } from "./safe-fetch";
 
 const entities = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
@@ -100,9 +101,13 @@ export async function research(link: string): Promise<{ url: string; pages: Page
       { url: home.url, text: first.slice(0, 9000).trim() },
       ...(profile ? [] : [...(await read(worthReading(html, home.url, from ? 3 : 4).map((u) => ({ url: u, from: async () => htmlToText((await safeFetch(u, quick)).body.toString("utf8")) })))), ...posts]),
     ];
+    if (!profile && size(pages) < LITTLE) {
+      const words = (await read(scriptsOf(html, home.url).map((u) => ({ url: u, from: async () => scriptText((await safeFetch(u, { ...quick, maxBytes: 3_000_000 })).body.toString("utf8")) })))).map((p) => p.text).filter(Boolean).join("\n");
+      if (words) pages = [{ url: home.url, text: `${pages[0].text}\n${words}`.slice(0, 9000).trim() }]; // every address on such a site is the same empty page
+    }
   }
   pages = pages.filter((p) => p.text.length >= ENOUGH);
-  if (pages.reduce((n, p) => n + p.text.length, 0) < 200) throw new AppError("invalid", repo ? "GitHub has nothing public at that address, or too little to read." : "There isn't enough text on that page to plan from.");
+  if (size(pages) < 200) throw new AppError("invalid", repo ? "GitHub has nothing public at that address, or too little to read." : "There isn't enough text on that page to plan from.");
   return { url: pages[0].url, pages };
 }
 
@@ -115,6 +120,9 @@ export async function readSite(link: string): Promise<{ link: string; pages: Pag
   return { link: url, pages: pages.flatMap((p) => { const text = p.text.slice(0, left); left -= text.length; return text ? [{ url: p.url, text }] : []; }) };
 }
 
+const size = (pages: Page[]) => pages.reduce((n, p) => n + p.text.length, 0);
+/** Less than this, and the page is probably filled in by a script. */
+const LITTLE = 400;
 const MAX = 15_000;
 const ENOUGH = 40;
 

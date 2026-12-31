@@ -4,7 +4,7 @@ import { learnVoice } from "@/ai/writer";
 import { MAX_AIMS } from "@/core/aims";
 import { sha256, token } from "@/core/crypto";
 import { AppError } from "@/core/errors";
-import { assertRoomForBrand, lockOwner, ownedBrands } from "@/core/plans";
+import { assertRoomForBrand, lockOwner } from "@/core/plans";
 import { htmlToText, safeFetch } from "@/core/safe-fetch";
 import { websiteOf } from "@/core/links";
 import { isTimeZone, upcomingSlots } from "@/core/time";
@@ -43,15 +43,14 @@ export async function getWorkspace(id: string) {
 
 export const workspaceOps = [
   op({
-    name: "workspace.create", summary: "Create a workspace for a brand and open it. Your first one is the first step of onboarding.", scope: "account", method: "POST", path: "/workspace", withoutWorkspace: true,
+    name: "workspace.create", summary: "Create the workspace for your brand. It is the first step of onboarding, and each person has one.", scope: "account", method: "POST", path: "/workspace", withoutWorkspace: true,
     input: z.object({ name: z.string().trim().min(1).max(80), timezone: timezone.default("UTC") }),
     async run(ctx, i) {
       const db = await getDb();
       return db.transaction(async (t) => {
         const tx = t as unknown as DB;
-        // Locking the person's row means pressing the button twice can't go past the plan, or make the same brand twice.
+        // Locking the person's row means pressing the button twice can't make two brands.
         await lockOwner(tx, ctx.userId);
-        if ((await ownedBrands(ctx.userId, tx)).some((b) => b.name.toLowerCase() === i.name.toLowerCase())) throw new AppError("conflict", `You already have a brand named ${i.name}.`);
         await assertRoomForBrand(ctx.userId, tx);
         const [w] = await tx.insert(schema.workspaces).values(i).returning();
         await tx.insert(schema.members).values({ workspaceId: w.id, userId: ctx.userId });
@@ -71,7 +70,7 @@ export const workspaceOps = [
     input: z.object({ name: z.string().trim().min(1).max(80).optional(), timezone: timezone.optional(),
       pillars: z.array(z.string().trim().min(1).max(60)).max(20).optional().describe("Content pillars: the topics you keep coming back to"),
       signatures: z.array(z.object({ name: z.string().trim().min(1).max(60), text: z.string().trim().min(1).max(500) })).max(20).optional().describe("Sign-offs to add to posts"),
-      autoPlan: z.boolean().optional().describe("Plan and write the next week by itself once this one is approved. Nothing goes out until week.approve"),
+      autoPlan: z.boolean().optional().describe("Write posts for the free days of the coming week by itself, every day, into the Agents Feed. It stops while five wait for an answer. Nothing goes out until the person approves"),
     }),
     async run(ctx, i) {
       if (Object.values(i).some((v) => v !== undefined)) await (await getDb()).update(schema.workspaces).set(i).where(eq(schema.workspaces.id, ctx.workspaceId));

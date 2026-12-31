@@ -7,7 +7,6 @@ export const slugify = (text: string) => text.toLowerCase().normalize("NFKD").re
 /** A picture added in the writing screen. The address holds its size, so the page keeps its place while the picture loads. */
 const MEDIA = /^\/blog\/media\/([0-9a-f-]{36})-(\d{1,5})x(\d{1,5})$/;
 export const mediaOf = (src: string) => { const m = src.match(MEDIA); return m && { id: m[1], width: Number(m[2]), height: Number(m[3]) }; };
-export const MAX_IMAGE = 5_000_000;
 export const DESCRIPTION_MAX = 160;
 
 export type BlogPost = {

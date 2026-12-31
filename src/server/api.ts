@@ -7,7 +7,7 @@ import { getCaller } from "./caller";
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => Response.json(data, { status, headers: { "cache-control": "no-store", ...headers } });
 
 export function errorResponse(e: unknown): Response {
-  if (e instanceof AppError) return json({ error: { code: e.code, message: e.message, ...(e.details ? { details: e.details } : {}) } }, HTTP_STATUS[e.code], e.code === "unauthorized" ? { "www-authenticate": "Bearer" } : {});
+  if (e instanceof AppError) return json({ error: { code: e.code, message: e.message, ...(e.details ? { details: e.details } : {}) } }, HTTP_STATUS[e.code], e.code === "unauthorized" ? { "www-authenticate": "Bearer" } : e.code === "too_many" ? { "retry-after": "60" } : {});
   // Only reached outside publishing, for example while connecting an account.
   if (e instanceof PlatformError) return json({ error: { code: "platform", message: e.message } }, 502);
   console.error("[api]", e);

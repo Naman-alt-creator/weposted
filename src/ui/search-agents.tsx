@@ -10,7 +10,7 @@ import { date, plural } from "./format";
 import { Head } from "./head";
 import { AgentTile, Icon } from "./icons";
 import { EveryPick } from "./every";
-import { Ring } from "./ring";
+import { AI_LEVELS, Ring } from "./ring";
 import { FromAi, GoogleReturn, SearchNumbers } from "./google";
 import type { Geo, Google, GoogleResult, RivalRow, Seo, SeoCheck } from "./types";
 
@@ -107,8 +107,7 @@ export const Result = ({ url, title, description }: { url: string; title: string
   <div className="result"><span className="meta clip">{short(url)}</span><b>{title || "No title yet"}</b><p>{description || "No description yet"}</p></div>
 );
 
-/** From how many answers out of 100 a brand is well known to assistants, and fairly. */
-export const AI_LEVELS: [number, number] = [0.6, 0.3];
+
 /** How a score moved, in words. */
 export const change = (now: number, before: number) => (now === before ? "Same as last time" : `${now > before ? "Up" : "Down"} ${Math.abs(now - before)}`);
 const PIC: Record<string, string> = { OpenAI: "openai", Claude: "claude", Perplexity: "perplexity" };

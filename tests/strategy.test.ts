@@ -1,4 +1,5 @@
 // A content strategy from one link: what gets read, what gets kept, and what approving changes.
+import { scriptsOf, scriptText } from "@/core/script-text";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -23,6 +24,8 @@ beforeAll(async () => {
     if (req.url === "/@ana.rss") { res.end(`<rss><channel><item><description>&lt;p&gt;We paid every baker on time for the third year running, and here is the checklist we use.&lt;/p&gt;</description></item><item><description>&lt;p&gt;Most payroll tools assume an office. A bakery starts at three in the morning.&lt;/p&gt;</description></item></channel></rss>`); return; }
     if (req.url === "/locked") { res.statusCode = 403; res.end("no"); return; }
     if (req.url === "/broken-about" || req.url === "/pricing") { res.statusCode = 500; res.end("no"); return; }
+    if (req.url === "/app") { res.end(`<html><title>Acme</title><div id="root"></div><script type="module" src="/app.js"></script></html>`); return; }
+    if (req.url === "/app.js") { res.setHeader("content-type", "text/javascript"); res.end(`x({children:"Acme runs payroll for small bakeries in one place."});y({children:"${LONG}"})`); return; }
     res.end(req.url === "/thin" ? PAGE("Hi") : req.url === "/about" ? PAGE(`<p>Two former bakers started Acme after a missed payday in 2019.</p><p>${LONG}</p>`) : PAGE(`<p>${LONG}</p><a href="/about">About</a><a href="/pricing">Pricing</a><a href="/login">Log in</a><a href="https://elsewhere.test/about">Partner</a>`));
   }).listen(0, "127.0.0.1");
   await new Promise((r) => server.once("listening", r));
@@ -50,6 +53,21 @@ describe("the address someone gives", () => {
     expect(htmlToText(`<title>A\n b</title><meta content="It&#39;s &quot;fine&quot;" name="description"><p>One</p><script>var junk = 1`)).toBe(`Title: A b\nDescription: It's "fine"\nOne`);
     expect(feedOf(`<link rel="alternate" type="application/rss+xml" href="/comments/feed/"><link rel="alternate" type="application/rss+xml" href="/feed/?a=1&amp;b=2">`, "https://acme.test/blog")).toBe("https://acme.test/feed/?a=1&b=2");
     expect(feedOf(`<link rel="self" type="application/atom+xml" href="/x">`, "https://acme.test")).toBeNull();
+  });
+});
+
+describe("a site that a script fills in", () => {
+  const JS = `const a=e=>s.jsx("div",{className:"flex items-center gap-4 text-sm",children:"Invoices that chase themselves"});s.jsxs("p",{children:["Send one and we remind your client until it\\u2019s paid. ",s.jsx("a",{href:"https://acme.test/x y"})]});({title:"Made for people who work alone",description:'It\\'s free for your first five invoices.'});throw Error("Minified error text here");({label:"rounded-md px-4 py-2 font-medium",path:"M12 4.5v15m7.5-7.5h-15"});s.jsx("i",{children:"Invoices that chase themselves"})`;
+  it("gives its words, not its code", () => {
+    expect(scriptText(JS).split("\n")).toEqual(["Invoices that chase themselves", "Send one and we remind your client until it\u2019s paid.", "Made for people who work alone", "It's free for your first five invoices."]);
+    expect(scriptText(JS, 40)).toBe("Invoices that chase themselves");
+  });
+  it("reads only the site's own scripts", () => {
+    expect(scriptsOf(`<script type="module" crossorigin src="/assets/index-1.js"></script><link rel="modulepreload" href="/assets/vendor.js"><link rel="stylesheet" href="/a.css"><script src="https://cdn.test/x.js"></script><script>1</script>`, "https://acme.test/")).toEqual(["https://acme.test/assets/index-1.js", "https://acme.test/assets/vendor.js"]);
+  });
+  it("is enough to draft a strategy from", async () => {
+    const { web } = await person("only-a-script");
+    expect(JSON.stringify(ok(await web("POST", "/strategy", { link: `${address}/app` })))).toContain("127.0.0.1");
   });
 });
 

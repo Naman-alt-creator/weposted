@@ -32,8 +32,10 @@ export async function contextFiles(workspaceId: string): Promise<ContextFile[]> 
   const rules = Object.keys(brand.channelRules).filter(hasPlatform).map((id) => [id, spelledOut(brand, id)] as const).filter(([, r]) => r);
   const [voice, own] = ["/settings/brand-voice", "/strategy"];
   return [
-    file("product-information", "Product information", "Who you are and what you do", open && !brand.about ? own : `${voice}#about`, [["", about], ["Website", brand.website ?? undefined], ["Pages it was drafted from", strategy?.pages]], open && !brand.about && !!about),
+    file("product-information", "Product information", "Who you are and what you do", open && !brand.about ? own : `${voice}#about`, [["", about], ["How it makes money", plan?.model], ["What it does", plan?.features], ["Website", brand.website ?? undefined], ["Pages it was drafted from", strategy?.pages]], open && !brand.about && !!about),
     file("positioning", "Positioning", "What to be known for, and by whom", own, [["What to be known for", message], ["Who it's for", audience]], open && ((!!message && !brand.message) || (!!audience && !brand.audience))),
+    file("competitors", "Competitors", "Who buyers compare you with, and how you differ", own, (plan?.rivals ?? []).map((r): Section => [r.name, [r.about, r.differs && `**How you differ:** ${r.differs}`, r.link].filter(Boolean).join("\n\n")]), open),
+    file("marketing-strategy", "Marketing strategy", "What to do first, and why", own, [["In this order", plan?.marketing?.map((x) => x)]], open),
     file("content-strategy", "Content strategy", "Goals, topics, ideas and how often to post", plan ? own : `${voice}#goals`, [
       ["What posting is for", brand.goals],
       ["Kinds of posts", brand.contentTypes],
@@ -42,7 +44,7 @@ export async function contextFiles(workspaceId: string): Promise<ContextFile[]> 
       ["Post ideas, best first", plan?.ideas.map((i) => `${i.title}${i.postId ? " (written)" : ""}`)],
     ], open),
     file("brand-voice", "Brand voice", "How you sound, with examples", open && !brand.tone ? own : voice, [
-      ["How you sound", tone], ["Tone", brand.tones.join(", ")], ["Words to use", brand.useWords.join(", ")], ["Never say", brand.bannedWords.join(", ")],
+      ["How you sound", tone], ["Rules it follows", plan?.voice], ["Tone", brand.tones.join(", ")], ["Words to use", brand.useWords.join(", ")], ["Never say", brand.bannedWords.join(", ")],
       ["What to ask readers to do", brand.callToAction], ["Posts that sound like you", brand.samples.map(quote).join("\n\n")],
     ], open && !brand.tone && !!tone),
     file("content-pillars", "Content pillars", "The topics you keep coming back to", "/settings/pillars", [["", workspace.pillars]]),

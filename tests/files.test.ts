@@ -15,7 +15,7 @@ beforeAll(async () => {
 });
 afterAll(() => server.close());
 
-const NAMES = ["product-information.md", "positioning.md", "content-strategy.md", "brand-voice.md", "content-pillars.md", "channel-rules.md", "learned-from-edits.md", "signatures.md"];
+const NAMES = ["product-information.md", "positioning.md", "competitors.md", "marketing-strategy.md", "content-strategy.md", "brand-voice.md", "content-pillars.md", "channel-rules.md", "learned-from-edits.md", "signatures.md"];
 
 describe("context files", async () => {
   const { web, workspaceId } = await person("files@example.com");

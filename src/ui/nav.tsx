@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "./api";
-import { Dialog, useAction } from "./feedback";
+import { useAction } from "./feedback";
 import { date } from "./format";
 import { AgentTile, Glyph, Icon, type IconName } from "./icons";
 import { Instructions } from "./instructions";
@@ -12,7 +12,7 @@ import type { AgentRow, BrandRow, Counts, Notice } from "./types";
 
 type Props = { brands: BrandRow[]; workspace: string; website: string | null; timezone: string; user: string; plan: string; counts: Counts; agents: AgentRow[]; /** Agents that work without a connected account. */ always: { id: string; name: string }[]; unread: number; notices: Notice[]; more?: React.ReactNode; signOut: () => Promise<void> };
 /** The files read most. The rest are on the Context page. */
-const CONTEXT = [["/context/product-information", "Product information"], ["/context/positioning", "Positioning"], ["/context/content-strategy", "Content strategy"], ["/context/brand-voice", "Brand voice"], ["/context/content-pillars", "Content pillars"]] as const;
+const CONTEXT = [["/context/product-information", "Product information"], ["/context/brand-voice", "Brand voice"], ["/context/competitors", "Competitors"], ["/context/marketing-strategy", "Marketing strategy"], ["/context/content-strategy", "Content strategy"]] as const;
 /** Where a file is edited still counts as being in that file. */
 const EDITS: Record<string, string> = { "/strategy": "/context/content-strategy", "/settings/brand-voice": "/context/brand-voice", "/settings/pillars": "/context/content-pillars", "/settings/signatures": "/context" };
 const ORGANIC = [["seo", "SEO agent"], ["aeo", "AEO agent"], ["geo", "GEO agent"], ["writer", "Writer agent"], ["code", "Coding agent"]] as const;
@@ -44,7 +44,7 @@ export function Sidebar({ brands, workspace, website, timezone, user, plan, coun
         <Link className="btn primary" href="/compose"><Icon name="plus" size={16} />New post</Link>
         <div className="rest">
           <nav aria-label="Main">
-            {item("/home", "To do", "todo", counts.todo)}
+            {item("/home", "Agents Feed", "todo", counts.feed)}
             {group("Context", "folder", CONTEXT, true, "/context")}
             {group("Library", "library", LIBRARY, false)}
             {item("/week", "This week", "week")}{item("/calendar", "Calendar", "calendar")}{item("/queue", "Queue", "clock", counts.scheduled)}
@@ -73,35 +73,25 @@ export function Sidebar({ brands, workspace, website, timezone, user, plan, coun
   );
 }
 
-/** The brand that is open, and the way to another one. */
+/** The brand, and for someone who made more than one before WePosted kept to one, the way to the others. */
 function Brands({ brands, name, website }: { brands: BrandRow[]; name: string; website: string | null }) {
-  const [adding, setAdding] = useState(false);
-  const [title, setTitle] = useState("");
   const { busy, run } = useAction();
   const site = website?.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/+$/, "");
+  const who = <><span className="tile-mark" aria-hidden>{name.slice(0, 1).toUpperCase()}</span><span className="grow two-lines"><span className="clip">{name}</span>{site && <span className="meta clip">{site}</span>}</span></>;
+  if (brands.length < 2) return <Link className="item who" href="/settings/workspace" title="Brand settings">{who}</Link>;
   // Everything on screen belongs to the brand, so switching starts from a fresh page.
-  const go = (to: string) => { window.location.assign(to); return new Promise(() => {}); };
   return (
-    <>
-      <Menu className="item who" name={`${name}. Switch brand`} label={<><span className="tile-mark" aria-hidden>{name.slice(0, 1).toUpperCase()}</span><span className="grow two-lines"><span className="clip">{name}</span>{site && <span className="meta clip">{site}</span>}</span><Icon name="updown" size={14} /></>}>
-        {brands.map((b) => (
-          <button key={b.id} type="button" className="opt" aria-current={b.open || undefined} disabled={!!busy || !b.canOpen} onClick={() => { if (!b.open) run(b.id, async () => { await api("POST", `/brands/${b.id}/open`); await go("/home"); }); }}>
-            <span className="tile-mark face" aria-hidden>{b.name.slice(0, 1).toUpperCase()}</span><span className="clip grow">{b.name}</span>{!b.canOpen ? <span className="meta">No access</span> : !b.covered && <span className="meta">No plan</span>}
-          </button>
-        ))}
-        <button type="button" className="opt" onClick={() => setAdding(true)}><Icon name="plus" size={16} />Add a brand</button>
-      </Menu>
-      {adding && <Dialog title="Add a brand" onClose={() => setAdding(false)}>
-        <form className="section" style={{ gap: 20 }} onSubmit={(e) => { e.preventDefault(); run("add", async () => { await api("POST", "/workspace", { name: title, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" }); await go("/onboarding?step=goals"); }); }}>
-          <div className="field"><label htmlFor="brand-name">Its name</label><input id="brand-name" autoFocus required maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} /><span className="help">It gets its own strategy, voice, channels and posts.</span></div>
-          <div className="foot"><button type="button" className="btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Cancel</button><button className="btn primary" disabled={!!busy || !title.trim()}>{busy ? "Adding…" : "Add brand"}</button></div>
-        </form>
-      </Dialog>}
-    </>
+    <Menu className="item who" name={`${name}. Switch brand`} label={<>{who}<Icon name="updown" size={14} /></>}>
+      {brands.map((b) => (
+        <button key={b.id} type="button" className="opt" aria-current={b.open || undefined} disabled={!!busy} onClick={() => { if (!b.open) run(b.id, async () => { await api("POST", `/brands/${b.id}/open`); window.location.assign("/home"); await new Promise(() => {}); }); }}>
+          <span className="tile-mark face" aria-hidden>{b.name.slice(0, 1).toUpperCase()}</span><span className="clip grow">{b.name}</span>{!b.covered && <span className="meta">No plan</span>}
+        </button>
+      ))}
+    </Menu>
   );
 }
 
-const target = (n: Notice) => (n.type.startsWith("agent:") ? `/agents/${n.type.slice(6)}` : n.type.startsWith("week_") ? "/week" : n.type === "summary_ready" ? "/week?week=last" : n.type === "learned" ? "/settings/brand-voice#learned" : n.postId ? `/compose/${n.postId}` : "/channels");
+const target = (n: Notice) => (n.type.startsWith("agent:") ? `/agents/${n.type.slice(6)}` : n.type.startsWith("week_") ? "/week" : n.type === "summary_ready" ? "/week?week=last" : n.type === "analysis" ? "/home" : n.type === "learned" ? "/settings/brand-voice#learned" : n.postId ? `/compose/${n.postId}` : "/channels");
 
 function Notifications({ unread, notices, timezone }: { unread: number; notices: Notice[]; timezone: string }) {
   const router = useRouter();

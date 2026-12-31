@@ -4,7 +4,7 @@ import { moreIdeas, sameIdea } from "@/ai/strategy";
 import { generateChecked, ideaPrompt } from "@/ai/writer";
 import { getDb, schema, type DB } from "@/db";
 import type { Plan } from "@/db/schema";
-import { platform } from "@/platforms";
+import { isConfigured, platform, PLATFORMS } from "@/platforms";
 import { adaptPost, connectedPlatforms } from "./adapt";
 import { provenTimes, topicResults } from "./analytics";
 import { AppError } from "./errors";
@@ -63,6 +63,13 @@ async function setup(workspaceId: string) {
   // Times the person chose themselves win over anything learned.
   const proven = needs || !untouched(slots) ? [] : await provenTimes(workspaceId, workspace.timezone);
   return { workspace, strategy, times: leanOn(proven, times, slots), provenTimes: proven.length > 0, channels, needs };
+}
+/** Where drafts are written for: the connected channels, or the first two that can post by themselves until there is one. */
+async function writesFor(workspaceId: string): Promise<string[]> {
+  const mine = await connectedPlatforms(workspaceId);
+  if (mine.length) return mine;
+  const auto = PLATFORMS.filter((p) => p.publishing === "api"), ready = auto.filter(isConfigured);
+  return (ready.length ? ready : auto).slice(0, 2).map((p) => p.id);
 }
 type Setup = Awaited<ReturnType<typeof setup>>;
 const NEEDS = { strategy: "Make a strategy first. The week is planned from it.", approval: "Approve your strategy first. The week is planned from it.", channel: "Connect a channel first, so WePosted knows where the posts go." };
@@ -220,8 +227,7 @@ export async function runWritePost(job: Job) {
     const postId = item.postId ?? (await writeOriginal(item));
     if (!postId) return;
     const has = await db.select({ platform: v.platform }).from(v).where(eq(v.postId, postId));
-    const channels = await connectedPlatforms(workspaceId);
-    if (!channels.length) throw new AppError("invalid", NEEDS.channel);
+    const channels = await writesFor(workspaceId);
     const missing = channels.filter((c) => !has.some((h) => h.platform === c));
     if (missing.length) {
       const { failed } = await adaptPost(workspaceId, { id: postId, platforms: missing, overwrite: false });
@@ -293,12 +299,19 @@ function nextFree(x: Setup, taken: Set<string>, now: Date): Date {
   throw new AppError("conflict", "Your queue has no free time in the next two months. Choose new times first.");
 }
 
-/** Schedule every draft in the week at its planned time. A post whose time has passed takes the next free one. */
-export async function approveWeek(workspaceId: string, starts: string, now = new Date()) {
+/** Schedule one post of a week, on every channel it was written for. */
+export async function approveWeekPost(workspaceId: string, id: string, now = new Date()) {
+  const item = await itemToChange(workspaceId, id);
+  return approveWeek(workspaceId, item.starts, now, item.id);
+}
+
+/** Schedule every draft in the week at its planned time, or only one post's. A post whose time has passed takes the next free one. */
+export async function approveWeek(workspaceId: string, starts: string, now = new Date(), only?: string) {
   const db = await getDb();
-  const [week, items] = [await findWeek(workspaceId, monday(starts)), await rowsOfWeek(workspaceId, monday(starts))];
+  const [week, all] = [await findWeek(workspaceId, monday(starts)), await rowsOfWeek(workspaceId, monday(starts))];
   if (!week) throw new AppError("not_found", "That week isn't planned yet.");
-  if (week.status === "planning" || items.some((i) => i.status === "writing")) throw new AppError("conflict", "This week is still being written. Approve it once you can read every post.");
+  const items = only ? all.filter((i) => i.id === only) : all;
+  if ((!only && week.status === "planning") || items.some((i) => i.status === "writing")) throw new AppError("conflict", "This week is still being written. Approve it once you can read every post.");
   const ids = items.flatMap((i) => i.postId ?? []);
   const drafts = ids.length ? await db.select().from(v).where(and(eq(v.workspaceId, workspaceId), eq(v.status, "draft"), inArray(v.postId, ids))).orderBy(v.createdAt) : [];
   if (!drafts.length) throw new AppError("conflict", "There's nothing left to approve in this week.");
@@ -306,7 +319,7 @@ export async function approveWeek(workspaceId: string, starts: string, now = new
   const x = await setup(workspaceId);
   const tz = x.workspace.timezone;
   const taken = await busyDays(workspaceId, tz, now, new Date(+now + 60 * 24 * HOUR));
-  for (const i of items) if (+i.at > +now) taken.add(dayKey(i.at, tz));
+  for (const i of all) if (+i.at > +now) taken.add(dayKey(i.at, tz));
 
   const scheduled: VersionRow[] = [];
   const failed: { postId: string; versionId: string; platform: string; reason: string }[] = [];
@@ -334,29 +347,55 @@ export async function approveWeek(workspaceId: string, starts: string, now = new
     }
   }
   if (!scheduled.length) throw new AppError("invalid", failed.map((f) => f.reason).join(" "), failed);
-  await db.update(w).set({ approvedAt: week.approvedAt ?? new Date() }).where(and(eq(w.workspaceId, workspaceId), eq(w.starts, week.starts)));
+  if (!only) await db.update(w).set({ approvedAt: week.approvedAt ?? new Date() }).where(and(eq(w.workspaceId, workspaceId), eq(w.starts, week.starts)));
   return { scheduled: scheduled.length, posts: new Set(scheduled.map((s) => s.postId)).size, moved, failed };
 }
 
-/** From the Friday before, plan the week after one that was approved. A week nobody approved stops it, so it never writes for no one. */
-export async function planAhead(now = new Date()) {
-  const db = await getDb();
-  const rows = await db.select({ workspaceId: w.workspaceId, starts: w.starts, tz: schema.workspaces.timezone }).from(w).innerJoin(schema.workspaces, eq(schema.workspaces.id, w.workspaceId))
-    .where(and(eq(schema.workspaces.autoPlan, true), sql`${w.approvedAt} IS NOT NULL`, sql`${w.starts} >= ${dayKey(new Date(+now - 9 * 24 * HOUR), "UTC")}::date`,
-      sql`NOT EXISTS (SELECT 1 FROM weeks n WHERE n.workspace_id = ${w.workspaceId} AND n.starts = ${w.starts} + 7)`));
+/** How far ahead it writes, and how many posts may wait for an answer before it stops. It never writes for no one. */
+const AHEAD = 7, WAITING = 5;
+/** Write a post for every free posting time in the next seven days, as long as someone answers them. Returns how many it started. */
+export async function writeAhead(workspaceId: string, now = new Date()): Promise<{ started: number; channels: string[] }> {
+  const x = await setup(workspaceId);
+  if (!x.strategy || x.needs === "approval") throw new AppError("invalid", NEEDS[x.strategy ? "approval" : "strategy"]);
+  await planFor(workspaceId);
+  const db = await getDb(), tz = x.workspace.timezone, end = new Date(+now + AHEAD * 24 * HOUR);
+  const channels = (await writesFor(workspaceId)).map((id) => platform(id).name);
+  const [open] = await db.select({ n: sql<number>`count(*)::int` }).from(wp).where(and(eq(wp.workspaceId, workspaceId), ne(wp.status, "failed"), sql`${wp.at} >= ${new Date(+now - 14 * 24 * HOUR).toISOString()}::timestamptz`, sql`(${wp.postId} IS NULL OR EXISTS (SELECT 1 FROM versions d WHERE d.post_id = ${wp.postId} AND d.status = 'draft'))`));
+  const taken = await busyDays(workspaceId, tz, now, end);
+  for (const i of await db.select({ at: wp.at }).from(wp).where(and(eq(wp.workspaceId, workspaceId), sql`${wp.at} >= ${now.toISOString()}::timestamptz`))) taken.add(dayKey(i.at, tz));
+  // A week someone is planning by hand fills itself.
+  const planning = new Set((await db.select({ starts: w.starts }).from(w).where(and(eq(w.workspaceId, workspaceId), eq(w.status, "planning")))).map((r) => r.starts));
+  const times = [...upcomingSlots(x.times, tz, new Date(+now + HOUR), AHEAD)].filter((at) => at < end && !taken.has(dayKey(at, tz)) && !planning.has(monday(dayKey(at, tz)))).slice(0, Math.max(0, WAITING - open.n));
+  if (!times.length) return { started: 0, channels };
+  const { ideas } = await chooseIdeas(workspaceId, x.strategy, times.length);
+  await db.transaction(async (t) => {
+    const tx = t as unknown as DB;
+    const items = ideas.map((i, n) => ({ workspaceId, starts: monday(dayKey(times[n], tz)), at: times[n], topic: i.topic, title: i.title, angle: i.angle, lines: i.lines }));
+    for (const starts of new Set(items.map((i) => i.starts))) await tx.insert(w).values({ workspaceId, starts, status: "planned" }).onConflictDoUpdate({ target: [w.workspaceId, w.starts], set: { status: "planned", note: "", toldAt: null } });
+    for (const i of await tx.insert(wp).values(items).returning()) await enqueue(workspaceId, "write_post", { id: i.id }, `write:${i.id}`, tx);
+  });
+  return { started: ideas.length, channels };
+}
+
+/** Once a day for every brand that wants it: write the posts the coming days still lack. */
+export async function sweepAhead(now = new Date()) {
+  const rows = await (await getDb()).select({ workspaceId: st.workspaceId }).from(st).innerJoin(schema.workspaces, eq(schema.workspaces.id, st.workspaceId))
+    .where(and(eq(schema.workspaces.autoPlan, true), sql`${st.approvedAt} IS NOT NULL`,
+      sql`NOT EXISTS (SELECT 1 FROM jobs j WHERE j.workspace_id = ${st.workspaceId} AND j.type = 'write_ahead' AND j.created_at > ${new Date(+now - 20 * HOUR).toISOString()}::timestamptz)`,
+      sql`NOT EXISTS (SELECT 1 FROM site_runs r WHERE r.workspace_id = ${st.workspaceId} AND r.finished_at IS NULL)`));
   let started = 0;
-  for (const r of rows) {
-    const next = addDays(r.starts, 7);
-    const today = dayKey(now, r.tz);
-    if (today < addDays(next, -3) || today > next) continue;
-    if (!(await accessOf(r.workspaceId)).plan) continue; // nobody pays for it any more
-    try {
-      await planWeek(r.workspaceId, next, now);
-      started++;
-    } catch (e) {
-      // Usually something the person has to do first, which the week's page tells them.
-      if (!(e instanceof AppError)) console.error("[week]", e);
-    }
+  for (const { workspaceId } of rows) {
+    if (!(await accessOf(workspaceId)).plan) continue; // nobody pays for it any more
+    await enqueue(workspaceId, "write_ahead", {}, `ahead:${workspaceId}`);
+    started++;
   }
   return started;
+}
+/** What it can't do is said once: the next message waits until this one is read. */
+export async function runWriteAhead(job: Job) {
+  await orTell(job, () => writeAhead(job.workspace_id), async (reason) => {
+    const n = schema.notifications, title = "No new posts were written";
+    const [unread] = await (await getDb()).select({ id: n.id }).from(n).where(and(eq(n.workspaceId, job.workspace_id), eq(n.title, title), isNull(n.readAt))).limit(1);
+    if (!unread) await notify(job.workspace_id, { type: "week_failed", title, body: reason });
+  });
 }

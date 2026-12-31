@@ -18,15 +18,21 @@ Send an API key as `Authorization: Bearer wep_...`. Keys hold one or more permis
 - **write**: create and edit drafts, use the AI, upload files, turn an approved post back into a draft
 - **publish**: approve and publish, retry, and edit posts that are already approved
 
+One person's keys and agents can make 120 calls a minute together. After that, calls get status 429 until the minute is over. `WEPOSTED_CALLS_PER_MINUTE` changes it on your own server, and 0 turns it off.
+
 ## Signing in from an AI agent
 
 The MCP server at `/api/mcp` also takes a browser sign-in, so an agent needs no key. It follows the MCP authorization spec: OAuth 2.1 with PKCE (S256), public clients, dynamic client registration and rotating refresh tokens. Everything is announced at `/.well-known/oauth-protected-resource/api/mcp` and `/.well-known/oauth-authorization-server`.
 
-The person picks one brand and what the agent may do. Publishing starts switched off, and an agent without it doesn't see the publishing tools. Access lasts an hour and is renewed by the agent. Connected agents are listed in Settings, under Developer, where one click ends them.
+The person picks what the agent may do. Publishing starts switched off, and an agent without it doesn't see the publishing tools. Access lasts an hour and is renewed by the agent. Connected agents are listed in Settings, under Developer, where one click ends them.
 
 Connecting accounts and managing keys can only be done by a signed-in person, so a leaked key can't create more keys.
 
 ## The usual flow
+
+`analysis.start` takes a website and does the rest: it writes the strategy, checks the site and starts the agents. `analysis.get` shows each step while it runs, which takes a few minutes. What the agents draft is in `feed.list`. `feed.approve` schedules a post, `feed.done` ticks off something you did yourself, and `feed.skip` drops it.
+
+To write one post yourself:
 
 1. `posts.create` saves the original.
 2. `posts.adapt` writes a version for each platform. It never replaces a version someone edited unless `overwrite` is true.

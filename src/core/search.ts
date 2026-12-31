@@ -15,9 +15,8 @@ import { AppError } from "./errors";
 import { saveMedia } from "./media";
 import { accessOf, takeDrafts, takeExtra } from "./plans";
 import { htmlToText, safeFetch } from "./safe-fetch";
-import { checkSite, DESCRIPTION, look, readable, siteOf, TITLE, watch } from "./seo";
+import { checkSite, DESCRIPTION, isPrivate, look, readable, siteOf, TITLE, watch } from "./seo";
 import { areasOf, cleanOf, scoreOf } from "./site-score";
-import { findNew } from "./reddit";
 import { research } from "./source";
 import { getBrand } from "./versions";
 import { googleOf, refreshGoogle, searchesOf } from "./google";
@@ -246,7 +245,7 @@ export async function llmsFor(workspaceId: string): Promise<string> {
   const [last] = await history<SeoResult>(workspaceId, "seo");
   const same = last && hostOf(last.result.link) === hostOf(link) && Date.now() - +last.createdAt < 7 * 86400_000;
   const site = same ? last.result : await checkSite(link);
-  const hidden = new Set(site.issues.filter((i) => ["noindex", "broken"].includes(i.id)).flatMap((i) => i.pages.map((p) => p.url)));
+  const hidden = new Set(site.issues.filter((i) => ["noindex", "broken"].includes(i.id)).flatMap((i) => i.pages.map((p) => p.url)).concat(site.pages.map((p) => p.url).filter(isPrivate)));
   const one = (t: string) => t.replace(/\s+/g, " ").trim();
   const [home, ...rest] = site.pages;
   const about = one(brand.message || home?.description || brand.about).slice(0, 400);
@@ -259,7 +258,7 @@ async function sitePages(workspaceId: string, link: string, but: string[] = []) 
   const [last] = await history<SeoResult>(workspaceId, "seo");
   if (!last || hostOf(last.result.link) !== hostOf(link)) return [];
   const no = new Set([...but, ...last.result.issues.filter((i) => ["noindex", "broken"].includes(i.id)).flatMap((i) => i.pages.map((p) => p.url))]);
-  return last.result.pages.filter((p) => p.title && !no.has(p.url)).slice(0, 50);
+  return last.result.pages.filter((p) => p.title && !no.has(p.url) && !isPrivate(p.url)).slice(0, 50);
 }
 /** The picture at the top, made with the article. Without one the article is still good, so a failure is only written down. */
 async function withPicture(row: typeof articles.$inferSelect) {
@@ -340,8 +339,8 @@ export async function turn(workspaceId: string, agent: AutoAgent): Promise<{ tit
   if (agent === "aeo") return (await import("./aeo")).turnAeo(workspaceId);
   if (agent === "code") return (await import("./code")).turnCode(workspaceId);
   if (agent === "reddit") {
-    const found = await findNew(workspaceId);
-    return found ? { title: `${found === 1 ? "A Reddit thread" : `${found} Reddit threads`} you could answer`, body: "" } : null;
+    const { found, drafted } = await (await import("./reddit")).lookAndReply(workspaceId);
+    return found ? { title: `${found === 1 ? "A Reddit thread" : `${found} Reddit threads`} you could answer`, body: drafted ? `A reply for “${drafted}” is ready to read.` : "" } : null;
   }
   const { topics } = await setupOf(workspaceId);
   const [next] = topics.length ? topics : await suggestTopics(workspaceId);

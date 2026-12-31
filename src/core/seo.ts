@@ -45,6 +45,9 @@ export function look(html: string, url: string, robotsHeader = ""): Seen {
 const SLOW = 3000;
 type Site = { https: boolean; robots: string | null; sitemap: number | null; pages: Seen[]; broken: { url: string; found: string }[]; slow?: { url: string; found: string }[] };
 
+/** Pages nobody needs to find in search: signing in, an account, a basket. Keeping them out is right. */
+const PRIVATE_PAGE = /\/(sign-?(in|up|out)|log-?(in|out)|register|(my-?)?account|auth|cart|checkout|(forgot|reset)-?password)(\.\w+)?(\/|$)/i;
+export const isPrivate = (url: string) => PRIVATE_PAGE.test(new URL(url).pathname);
 /** Everything wrong with what was read, most important first, and what is already right. */
 export function judge(site: Site): { issues: SeoIssue[]; passed: string[] } {
   const issues: SeoIssue[] = [];
@@ -59,7 +62,7 @@ export function judge(site: Site): { issues: SeoIssue[]; passed: string[] } {
   const home = site.pages[0]?.url ?? "";
 
   rule("fix", "blocked", "Your robots.txt keeps Google out", "Google can't read these pages, so it has little to show for them.", "Remove the Disallow line that covers them from robots.txt.", site.robots ? site.pages.filter((p) => !mayRead(site.robots!, "Googlebot", new URL(p.url).pathname)).map((p) => ({ url: p.url, found: "Blocked for Googlebot" })) : [], () => "User-agent: Googlebot\nAllow: /");
-  rule("fix", "noindex", "Pages that ask not to be in search", "A noindex tag keeps a page out of results. That is right for sign-in or thank-you pages, and wrong for the rest.", "Remove the noindex tag from every page people should find.", on((p) => p.noindex, () => "noindex"));
+  rule("fix", "noindex", "Pages that ask not to be in search", "A noindex tag keeps a page out of results. That is right for sign-in or thank-you pages, and wrong for the rest.", "Remove the noindex tag from every page people should find.", on((p) => p.noindex && !isPrivate(p.url), () => "noindex"));
   rule("fix", "broken", "Pages that don't open", "People and search engines reach a dead end.", "Bring the page back, or change the link to one that works.", site.broken);
   rule("improve", "slow", "Pages that answer slowly", "People leave a page that keeps them waiting, and Google reads fewer pages of a slow site.", "Ask whoever hosts your site to turn on page caching, and check these pages first.", site.slow ?? []);
   rule("fix", "https", "The site isn't on HTTPS", "Browsers call it not secure, and Google prefers the secure address.", "Turn on HTTPS with your host, and send the old address to it.", site.https ? [] : [{ url: home, found: "http" }]);

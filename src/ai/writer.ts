@@ -2,7 +2,7 @@ import { z } from "zod";
 import { AppError } from "@/core/errors";
 import { spelledOut } from "@/core/rules";
 import type { schema } from "@/db";
-import type { Issue, VersionContent } from "@/db/schema";
+import type { Issue, Plan, VersionContent } from "@/db/schema";
 import { formatOf, platform } from "@/platforms";
 import { checkVersion } from "@/platforms/check";
 import type { MediaInfo, Platform } from "@/platforms/types";
@@ -10,17 +10,22 @@ import { aiMode, ask } from "./ask";
 import { demoAdapt, demoEdit, demoIdeas, demoWrite } from "./demo";
 import { meaningIssues, unsupported } from "./meaning";
 
-export type Brand = typeof schema.brandVoices.$inferSelect & { message?: string; lessons?: string[] };
+export type Brand = typeof schema.brandVoices.$inferSelect & { message?: string; lessons?: string[]; /** What the approved strategy adds. Every agent reads it. */ plan?: Pick<Plan, "model" | "features" | "voice" | "marketing" | "rivals"> };
 
 /** The brand voice as prompt text. Kept stable in order and wording so it caches well. */
 export function voice(b: Brand): string {
   const lines = [
     b.about && `Who they are: ${b.about}`,
+    b.plan?.model && `What they sell: ${b.plan.model}`,
+    b.plan?.features?.length && `What it does: ${b.plan.features.join("; ")}`,
     b.audience && `Who they write for: ${b.audience}`,
     b.message && `What they want to be known for. Let it guide the angle, don't repeat it: ${b.message}`,
     b.goals.length && `What they want from posting. Let it decide what is worth saying, but don't mention it or promise it: ${b.goals.join("; ")}`,
+    b.plan?.marketing?.length && `What their marketing should do first. It decides what matters, and is never quoted: ${b.plan.marketing.join(" ")}`,
+    b.plan?.rivals?.length && `Who buyers compare them with. Know the difference, and don't name them unless asked to: ${b.plan.rivals.map((r) => `${r.name} (${r.differs || r.about})`).join("; ")}`,
     b.contentTypes.length && `Kinds of posts they want to publish. Use the one the material supports best, and never make up a story, customer or result to fit one: ${b.contentTypes.join("; ")}`,
     b.tone && `How they sound: ${b.tone}`,
+    b.plan?.voice?.length && `Rules for sounding like them:\n${b.plan.voice.map((l) => `- ${l}`).join("\n")}`,
     b.tones.length && `Tone: ${b.tones.join(", ")}`,
     b.useWords.length && `Words they like to use, where they fit naturally: ${b.useWords.join(", ")}`,
     b.lessons?.length && `What their own edits to past drafts show they want. Follow these:\n${b.lessons.map((l) => `- ${l}`).join("\n")}`,
@@ -62,7 +67,7 @@ export async function generate(b: Brand, o: { prompt: string; length: "short" | 
 
 /** Write an original nobody will read before it is adapted: checked against what it was written from, with one chance to fix what is wrong. */
 export async function generateChecked(b: Brand, prompt: string): Promise<z.infer<typeof Draft> & { notes: Issue[] }> {
-  const known = [b.about, b.audience, b.message, prompt].filter(Boolean).join("\n\n");
+  const known = [b.about, b.audience, b.message, b.plan?.model, b.plan?.features?.join("\n"), prompt].filter(Boolean).join("\n\n");
   const write = async (avoid?: string[]) => { const d = await generate(b, { prompt, length: "medium", avoid }); return { ...d, notes: await unsupported(b.workspaceId, known, d.body) }; };
   const wrong = (d: { notes: Issue[] }) => d.notes.filter((n) => n.code !== "unchecked");
   const first = await write();

@@ -14,10 +14,11 @@ import type { Caller, Context, Operation } from "./define";
 import { searchOps } from "./search";
 import { strategyOps } from "./strategy";
 import { teamOps } from "./team";
+import { feedOps } from "./feed";
 import { weekOps } from "./week";
 import { workspaceOps } from "./workspace";
 
-export const OPERATIONS: Operation[] = [...workspaceOps, ...strategyOps, ...fileOps, ...weekOps, ...lessonOps, ...agentOps, ...searchOps, ...codeOps, ...chatOps, ...accountOps, ...contentOps, ...libraryOps, ...teamOps, ...billingOps];
+export const OPERATIONS: Operation[] = [...workspaceOps, ...feedOps, ...strategyOps, ...fileOps, ...weekOps, ...lessonOps, ...agentOps, ...searchOps, ...codeOps, ...chatOps, ...accountOps, ...contentOps, ...libraryOps, ...teamOps, ...billingOps];
 export type { Caller, Operation } from "./define";
 
 export const inputSchema = (o: Operation) => {
@@ -38,7 +39,7 @@ export async function runOperation(o: Operation, caller: Caller, rawInput: unkno
   }
   const result = await o.run(caller as Context, parsed.data as never);
   const workspaceId = caller.workspaceId ?? (result as { id?: string } | null)?.id;
-  if (o.scope !== "read" && o.method !== "GET" && workspaceId && o.name !== "workspace.delete") {
+  if (o.scope !== "read" && o.method !== "GET" && workspaceId && !["workspace.delete", "account.delete"].includes(o.name)) {
     const target = (parsed.data as { id?: string }).id ?? (result as { id?: string } | null)?.id;
     await (await getDb()).insert(schema.auditLog).values({ workspaceId, userId: caller.userId, via: caller.via, action: o.name, target });
   }

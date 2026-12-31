@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "./api";
 import { Confirm, CopyButton, Dialog, useAction, useToast } from "./feedback";
 import { plural } from "./format";
@@ -15,13 +15,8 @@ type Connected = { status: "sign_in"; url: string } | { status: "connected"; acc
 const daysLeft = (iso: string) => Math.max(0, Math.ceil((Date.parse(iso) - Date.now()) / 86400_000));
 const inDays = (iso: string) => (daysLeft(iso) < 1 ? "today" : `in ${plural(daysLeft(iso), "day")}`);
 
-// Someone sent away to a platform's sign-in during setup comes back to setup, not to Channels.
-const SETUP = "weposted:setup";
-const inSetup = () => { try { return sessionStorage.getItem(SETUP) === "1"; } catch { return false; } };
-const setSetup = (on: boolean) => { try { if (on) sessionStorage.setItem(SETUP, "1"); else sessionStorage.removeItem(SETUP); } catch { /* storage is blocked: they land on Channels */ } };
-
 /** Connecting an account: straight to the platform's sign-in, or a short form for platforms that need an address or key. */
-function useConnect(setup = false) {
+function useConnect() {
   const [asking, setAsking] = useState<PlatformInfo | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const { busy, run } = useAction();
@@ -31,7 +26,7 @@ function useConnect(setup = false) {
   const [keys, setKeys] = useState({ clientId: "", clientSecret: "" });
   const connect = (p: PlatformInfo, fields: Record<string, string> = {}, ownApp?: typeof keys) => run(p.id, async () => {
     const r = await api<Connected>("POST", "/accounts/connect", { platform: p.id, fields, ownApp });
-    if (r.status === "sign_in") { setSetup(setup); window.location.assign(r.url); return; }
+    if (r.status === "sign_in") { window.location.assign(r.url); return; }
     setAsking(null);
     toast(`${p.name} is connected.`);
     router.refresh();
@@ -80,8 +75,8 @@ function ChannelList({ accounts, platforms, sandbox, busy, start, startOwn, run,
   const list = (some: PlatformInfo[]) => <ul className="channels">{some.map((p) => {
     const mine = accounts.filter((a) => a.platform === p.id);
     return <li key={p.id}><Glyph id={p.id} name={p.name} size="l" /><span className="grow"><span className="name">{p.name}</span><span className={mine.length ? "meta ok" : "meta"}>{mine.length ? "✓ Connected" : how(p)}</span>
-    {p.connect.ownApp && !p.connect.ownApp.needed && <button type="button" className="link quiet" disabled={!!busy} onClick={() => startOwn(p)}>Use your own app</button>}</span>
-    {test(p)}<button type="button" className="btn small" aria-label={`${mine.length ? "Add another" : "Connect"} ${p.name}`} disabled={!!busy} onClick={() => start(p)}>{busy === p.id ? "Opening…" : mine.length ? "Add" : "Connect"}</button></li>;
+    {!mine.length && p.connect.ownApp && !p.connect.ownApp.needed && <button type="button" className="link quiet" disabled={!!busy} onClick={() => startOwn(p)}>Use your own app</button>}</span>
+    {!mine.length && <>{test(p)}<button type="button" className="btn small" aria-label={`Connect ${p.name}`} disabled={!!busy} onClick={() => start(p)}>{busy === p.id ? "Opening…" : "Connect"}</button></>}</li>;
   })}</ul>;
   return (
     <div className="section" style={{ gap: 20 }}>
@@ -97,17 +92,11 @@ function ChannelList({ accounts, platforms, sandbox, busy, start, startOwn, run,
 }
 
 /** The channel list during setup. */
-export function Connect({ accounts, platforms, sandbox }: { accounts: Account[] } & Platforms) {
-  const { dialog, ...connect } = useConnect(true);
-  return <><ChannelList {...{ accounts, platforms, sandbox }} {...connect} />{dialog}</>;
-}
-
-export function Accounts({ accounts, platforms, sandbox, returning, children }: { accounts: Account[]; returning: boolean; children?: React.ReactNode } & Platforms) {
+export function Accounts({ accounts, platforms, sandbox, children }: { accounts: Account[]; children?: React.ReactNode } & Platforms) {
   const [telling, setTelling] = useState<string | null>(null);
   const [leaving, setLeaving] = useState<Account | null>(null);
   const { start, startOwn, dialog, busy, run } = useConnect();
   const router = useRouter();
-  useEffect(() => { if (returning && inSetup()) { setSetup(false); router.replace("/onboarding?step=channels"); } }, [returning, router]);
   const info = (id: string) => platforms.find((p) => p.id === id);
   const search = useRef<HTMLInputElement>(null);
   const ending = accounts.filter((a) => a.status === "expired" || (a.endsAt && daysLeft(a.endsAt) <= 7));
@@ -159,17 +148,17 @@ export function Accounts({ accounts, platforms, sandbox, returning, children }: 
 
 /** After signing in to an account with several places to post, such as pages or channels. */
 export function ChooseDestinations({ state, platformName, destinations }: { state: string; platformName: string; destinations: { id: string; handle: string; name: string }[] }) {
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string>();
   const { busy, run } = useAction();
   const router = useRouter();
-  const done = () => { const setup = inSetup(); setSetup(false); router.replace(setup ? "/onboarding?step=channels" : "/channels"); };
+  const done = () => router.replace("/channels");
   return (
     <Dialog title={`Where on ${platformName} do you post?`} onClose={done}>
       <div>{destinations.map((d) => (
-        <label className="check" key={d.id}><input type="checkbox" checked={picked.includes(d.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, d.id] : picked.filter((x) => x !== d.id))} /><span>{d.name} <span className="muted">{d.handle}</span></span></label>
+        <label className="check" key={d.id}><input type="radio" name="destination" checked={picked === d.id} onChange={() => setPicked(d.id)} /><span>{d.name} <span className="muted">{d.handle}</span></span></label>
       ))}</div>
       <div className="foot"><button className="btn" onClick={done}>Cancel</button>
-        <button className="btn primary" disabled={!!busy || !picked.length} onClick={() => run("choose", async () => { await api("POST", `/accounts/choose/${state}`, { ids: picked }); done(); router.refresh(); })}>{busy ? "Connecting…" : "Connect"}</button></div>
+        <button className="btn primary" disabled={!!busy || !picked} onClick={() => run("choose", async () => { await api("POST", `/accounts/choose/${state}`, { ids: [picked] }); done(); router.refresh(); })}>{busy ? "Connecting…" : "Connect"}</button></div>
     </Dialog>
   );
 }

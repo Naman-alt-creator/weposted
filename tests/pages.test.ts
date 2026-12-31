@@ -79,12 +79,16 @@ it("puts an app's icon in front of its name, the right one, and never inside cod
 
 it("adds up the cost table, starts at our real price, and tells search engines the same answers", () => {
   const costs = landing.match(/<section class="plain" id="costs">[\s\S]*?<\/section>/)![0], body = costs.match(/<tbody>[\s\S]*?<\/tbody>/)![0];
-  const parts = [...body.matchAll(/\$([\d,]+) a month/g)].map((m) => Number(m[1]));
-  const pay = (hour: number, hours: number) => Math.round(hour * hours / 10) * 10;
-  expect(parts).toEqual([pay(35.94, 20), pay(36.98, 20), pay(36.98, 16), 103, pay(35.94, 5), 5 * 5]);
-  expect(costs).toContain(`About $${(Math.round(parts.reduce((a, b) => a + b) / 10) * 10).toLocaleString("en-US")}<`);
-  expect(costs).toContain('$2,500 to $5,000');
+  const parts = [...body.matchAll(/\$([\d,]+) to \$([\d,]+)/g)].map((m) => [m[1], m[2]].map((n) => Number(n.replace(",", ""))));
+  // The middle half of US pay for the job, for so many hours.
+  const pay = (low: number, high: number, hours: number) => [low, high].map((x) => Math.round(x * hours / 5) * 5);
+  expect(parts).toEqual([pay(27.05, 48.25, 20), pay(28, 49.01, 20), [4 * 1000 * 0.25, 4 * 1000 * 0.4], pay(27.05, 48.25, 5), [103, 139], [5 * 5, 5 * 10]]);
+  const total = [0, 1].map((i) => "$" + (Math.round(parts.reduce((n, x) => n + x[i], 0) / 10) * 10).toLocaleString("en-US")).join(" to ");
+  expect(costs).toContain(`${total}<`);
+  expect(costs).toContain(`${PLANS.map((p) => `$${p.price / 100}`).join(" or ")}<`);
   expect(costs).toContain(`From $${Math.min(...PLANS.map((p) => p.price)) / 100}<`);
+  expect(costs).toContain(`${PLANS.map((p) => p.extras.article).join(" or ")} a month, by plan`);
+  expect(costs).toContain(`${PLANS.map((p) => p.extras.reply).join(" or ")} drafts a month, by plan`);
   const text = plain(landing.match(/<section class="plain" id="questions">[\s\S]*?<\/section>/)![0]);
   const faq = [...landing.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []).find((x) => x["@type"] === "FAQPage").mainEntity as { name: string; acceptedAnswer: { text: string } }[];
   expect(faq).toHaveLength(8);
@@ -110,8 +114,8 @@ it("has the real prices and limits, and tells search engines the same questions 
   const cards = html.slice(html.indexOf(">Starter<")).split(/<\/ul><\/li>/).map(plain);
   PLANS.forEach((p, i) => {
     expect(cards[i]).toContain(p.name);
-    for (const said of [`$${p.price / 100}a month`, `${p.brands} brand`, `up to ${p.channels} accounts`, `any of ${PLATFORMS.length} channels`, `${p.drafts} AI drafts a month`, `${p.paidPosts} X posts a month, ${p.paidLinks} with a link`]) expect(cards[i], p.name).toContain(said);
-    for (const [has, said] of [[p.learning, "Learns from your edits"], [p.team, "Unlimited teammates"], [p.team, "Approval links for clients"]] as const) expect(cards[i].includes(said), `${p.name}: ${said}`).toBe(has);
+    for (const said of [`$${p.price / 100}a month`, `1 brand`, `One account on each of ${PLATFORMS.length} channels`, `${p.drafts} AI drafts a month`, `${p.paidPosts} X posts a month, ${p.paidLinks} with a link`]) expect(cards[i], p.name).toContain(said);
+    for (const [has, said] of [[p.learning, "Learns from your edits"], [p.approvals, "Approval links"]] as const) expect(cards[i].includes(said), `${p.name}: ${said}`).toBe(has);
   });
   const graph = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []);
   const faq = graph.find((x) => x["@type"] === "FAQPage").mainEntity as { name: string; acceptedAnswer: { text: string } }[];
@@ -134,14 +138,12 @@ describe("the comparisons", () => {
     if (r.group !== "people") expect(statSync(`public/compare/${r.id}.webp`).size).toBeGreaterThan(200);
   });
   it("say about us what the code says", () => {
-    expect(OURS.Price).toBe(`From $${PLANS[0].price / 100} a month, with ${PLANS[0].channels} channels`);
+    expect(OURS.Price).toBe(`From $${PLANS[0].price / 100} a month, with one account on each of ${PLATFORMS.length} channels`);
     const text = JSON.stringify(RIVALS), [starter, pro] = PLANS;
     expect(text).toContain(`${starter.drafts} a month on Starter`);
     expect(text).toContain(`${starter.drafts} or ${pro.drafts} drafts a month`);
-    expect(text).toContain(`Our Pro has ${pro.channels} channels for $${pro.price / 100}`);
-    expect(text).toContain(`Pro is $${pro.price / 100} with no limit on seats`);
     expect(OURS["Pictures and video"]).toContain(`${starter.extras.picture} a month on Starter`);
-    for (const line of ["Our Starter is $49 with 5", "Ours start at $49"]) expect(text).toContain(line);
+    for (const line of ["Our Starter is $49", "Ours start at $49"]) expect(text).toContain(line);
     expect(starter.price).toBe(4900);
   });
 });

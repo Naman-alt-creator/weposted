@@ -9,7 +9,8 @@ import { runPublish } from "@/core/publish";
 import { releaseDue } from "@/core/schedule";
 import { announceChanges } from "@/core/site";
 import { tellSummaries } from "@/core/summary";
-import { planAhead, runPlanWeek, runWritePost } from "@/core/week";
+import { runPlanWeek, runWriteAhead, runWritePost, sweepAhead } from "@/core/week";
+import { runSiteStep } from "@/core/analysis";
 
 const HANDLERS: Record<Job["type"], (job: Job) => Promise<unknown>> = {
   publish: runPublish,
@@ -20,6 +21,8 @@ const HANDLERS: Record<Job["type"], (job: Job) => Promise<unknown>> = {
   write_post: runWritePost,
   learn: runLearn,
   agent_run: runAgent,
+  write_ahead: runWriteAhead,
+  site_step: runSiteStep,
 };
 
 export async function runNext(): Promise<boolean> {
@@ -43,7 +46,7 @@ export async function hourly() {
   await sweepMetrics();
   for (const a of await accountsToRefresh()) await enqueue(a.workspaceId, "refresh_token", { accountId: a.id }, `refresh:${a.id}`);
   await sweepEdits();
-  await planAhead();
+  await sweepAhead();
   await sweepAgents();
   await tellSummaries();
   await announceChanges();
