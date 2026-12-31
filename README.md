@@ -30,7 +30,7 @@ npm run dev
 Open http://localhost:3000, choose **Log in**, then **Continue as dev user**.
 
 - **Try publishing safely:** set `WEPOSTED_SANDBOX=true` in `.env` and add a test account. It goes through every step and publishes nothing.
-- **Get real writing:** add `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` to `.env`. Without one, texts come from simple templates. Claude writes with `claude-opus-5-6`, which needs an Anthropic organization with 30-day data retention. OpenAI writes with `gpt-6.1-terra`. With both keys, `WEPOSTED_AI=claude` or `openai` picks one.
+- **Get real writing:** add `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` to `.env`. Without one, texts come from simple templates. Claude writes with `claude-opus-5-6`, which needs an Anthropic organization with 30-day data retention. OpenAI writes with `gpt-6.1-terra`. Channel versions, chat and checks use a lighter model, and `.env.example` shows how to give each kind of work its own. With both keys, `WEPOSTED_AI=claude` or `openai` picks one.
 
 Start the server again after you change `.env`.
 

@@ -2,6 +2,19 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
+## 31 December 2026, third update
+
+**New**
+- A model for each kind of work. New posts, articles, strategy and code use the strong one. Channel versions, chat and checks use the light one, at about a tenth of the price. `WEPOSTED_MODEL_POSTS`, `_ARTICLES`, `_STRATEGY`, `_CODE`, `_REPLIES`, `_VERSIONS` and `_CHAT` change that, also to a model from your other AI service
+
+**Changed**
+- New prices and amounts for the version we host: Starter is $59 a month and Pro is $149
+- The plans no longer include X posts with a link, because X charges over ten times more for them. Through your own X app you can still post them, without a limit
+- On a server that charges, the numbers of an X post are read once, three days after it goes out
+
+**Fixed**
+- Settings under Plan shows everything a plan includes again
+
 ## 31 December 2026, second update
 
 **New**

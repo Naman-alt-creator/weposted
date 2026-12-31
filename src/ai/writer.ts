@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AppError } from "@/core/errors";
+import { charged } from "@/core/plans";
 import { spelledOut } from "@/core/rules";
 import type { schema } from "@/db";
 import type { Issue, Plan, VersionContent } from "@/db/schema";
@@ -157,7 +158,7 @@ export type Adapted = { format: string; content: VersionContent; notes: Issue[] 
  * Rewrite an original for one platform. The first answer is checked against the platform's limits and the
  * original's facts; if something is wrong it gets one chance to fix it, and whatever remains is shown to the person.
  */
-export async function adapt(b: Brand, o: { platform: string; format?: string; original: { title: string; body: string }; media: MediaInfo[]; instruction?: string }): Promise<Adapted> {
+export async function adapt(b: Brand, o: { platform: string; format?: string; original: { title: string; body: string }; media: MediaInfo[]; instruction?: string; /** The network charges a lot for links, and the plan leaves them out. */ noLinks?: boolean }): Promise<Adapted> {
   const p = platform(o.platform);
   // Formats the attached files allow. Missing media is fine at this stage: the person can add it later.
   const kinds = o.media.map((m) => m.kind);
@@ -181,7 +182,7 @@ export async function adapt(b: Brand, o: { platform: string; format?: string; or
   const system = `${writerSystem(b)}
 
 You are the ${p.name} agent: you look after this one channel and know what works there. You adapt an existing post for ${p.name}. Keep its message, facts and intent, but rebuild the structure, length, hook, tone and call to action so it reads as if it was written for ${p.name} first. Never just trim or copy it.
-Keep links and mentions from the original where they matter, and add none.
+${o.noLinks ? "Leave every link and web address out, and end so the post is complete without one. Keep mentions from the original where they matter, and add none." : "Keep links and mentions from the original where they matter, and add none."}
 <platform>
 ${channelGuide(b, p)}
 </platform>`;
@@ -198,6 +199,7 @@ ${channelGuide(b, p)}
     const { issues } = checkVersion({ platform: p.id, format, content, media: o.media, bannedWords: b.bannedWords });
     // Media and settings are the person's job, not the writer's.
     const wrong = issues.filter((i) => !i.code.startsWith("media") && i.code !== "settings");
+    if (o.noLinks && charged({ platform: p.id, format, content })?.links) wrong.push({ level: "block", code: "link", message: "It has a link or a web address in it. Leave it out." });
     const notes = await meaningIssues(b.workspaceId, original, content);
     return { format, content, notes, wrong: [...wrong, ...notes.filter((n) => n.code !== "unchecked")] };
   };

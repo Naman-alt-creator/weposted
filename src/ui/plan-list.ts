@@ -12,7 +12,7 @@ export const includes = (p: PaidPlan) => [
   "Daily SEO checks",
   `${p.answers} AEO checks a month`,
   `${p.fixes} pull requests with site fixes a month`,
-  `${p.paidPosts} X posts a month, ${p.paidLinks} with a link`,
+  `${p.paidPosts} X posts a month${p.paidLinks ? `, ${p.paidLinks} with a link` : ", without links"}`,
   ...(p.learning ? ["Learns from your edits"] : []),
   ...(p.approvals ? ["Approval links, so someone else can check a post"] : []),
 ];

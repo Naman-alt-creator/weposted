@@ -210,6 +210,11 @@ describe("without a mouse or a screen", () => {
 
 /** The app's spacing, corners and weights. The rules are in CONTRIBUTING.md. */
 describe("a calm app", () => {
+  it("gives the plan list a class of its own, not the score bar's, which is 12 pixels high", () => {
+    const css = read("src/app/globals.css"), name = read("src/ui/plan.tsx").match(/<ul className="([^"]+)">\{includes/)![1];
+    expect(css.match(new RegExp(`\\n\\.${name} \\{[^}]*`, "g"))).toHaveLength(1);
+    expect(css).not.toMatch(new RegExp(`\\.${name} \\{[^}]*height`));
+  });
   // Post previews copy each network's own look, so they keep their own numbers.
   const rules = [...read("src/app/globals.css").replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*)\{([^{}]*)\}/g)].map(([, on, body]) => ({ on: on.trim(), body })).filter(({ on }) => !/\.(cx|pv)\b/.test(on));
   const sizes = (body: string, name: RegExp) => [...body.matchAll(/(?<![\w-])([a-z-]+):\s*([^;]+)/g)].filter(([, k]) => name.test(k)).flatMap(([, , v]) => [...v.matchAll(/(?<![\w.])(\d+)px/g)].map((m) => +m[1]));

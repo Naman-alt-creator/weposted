@@ -42,12 +42,23 @@ describe("writing with Claude", () => {
     expect(q.system[0].text).toContain("Dry and direct");
     expect(q.system[0].text).toContain("leverage");
   });
-  it("adapts, then checks the meaning with the small model", async () => {
+  it("turns a finished text into a version with the small model, and checks the meaning with it", async () => {
     answers.push({ json: { format: "post", title: "", text: "9 steps to 3. Signups doubled.", parts: [] } }, clean);
     const r = await adapt(brand, { platform: "x", original, media: [] });
     expect(r).toMatchObject({ format: "post", notes: [] });
-    expect(asked.map((a) => a.model)).toEqual(["claude-opus-5-6", "claude-haiku-5-5"]);
+    expect(asked.map((a) => a.model)).toEqual(["claude-haiku-5-5", "claude-haiku-5-5"]);
     expect(asked[1]).not.toHaveProperty("fallbacks");
+  });
+  it("leaves links out where the plan has none, and says so when one stays", async () => {
+    const linked = { json: { format: "post", title: "", text: "Signups doubled. https://a.co", parts: [] } };
+    answers.push(linked, clean, { json: { format: "post", title: "", text: "Signups doubled.", parts: [] } }, clean);
+    expect((await adapt(brand, { platform: "x", original, media: [], noLinks: true })).content.text).toBe("Signups doubled.");
+    expect(JSON.stringify(asked[0].system)).toContain("Leave every link and web address out");
+    expect(asked[2].messages[0].content).toContain("It has a link or a web address in it");
+    asked.length = 0;
+    answers.push(linked, clean);
+    expect((await adapt(brand, { platform: "x", original: { title: "", body: `${original.body} https://a.co` }, media: [] })).content.text).toContain("https://a.co");
+    expect(asked).toHaveLength(2);
   });
   it("tries again when a version is too long or adds facts, and keeps the better one", async () => {
     answers.push({ json: { format: "post", title: "", text: `${"long ".repeat(80)} 40% more`, parts: [] } }, clean, { json: { format: "post", title: "", text: "9 steps became 3.", parts: [] } }, clean);

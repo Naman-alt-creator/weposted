@@ -4,12 +4,12 @@ WePosted can sell two monthly plans through [Dodo Payments](https://dodopayments
 
 | | Starter | Pro |
 |---|---|---|
-| Price a month | $49 | $99 |
-| AI drafts | 60 | 180 |
-| AI pictures | 20 | 35 |
-| Articles | 8 | 30 |
-| Questions tracked in AI answers, every week | 5 | 10 |
-| X posts through your app | 30, 2 with a link | 60, 2 with a link |
+| Price a month | $59 | $149 |
+| AI drafts | 30 | 90 |
+| AI pictures | 5 | 20 |
+| Articles | 5 | 20 |
+| Questions tracked in AI answers, every week | 3 | 10 |
+| X posts through your app | 15, without links | 45, without links |
 | Learns from edits | No | Yes |
 | Approval links | No | Yes |
 
@@ -36,4 +36,4 @@ Dodo tells WePosted about each change through the webhook. WePosted then asks Do
 
 ## Keeping the margin
 
-Each plan has a budget for AI, hosting, X and payment fees, chosen to leave at least 85% with every limit used up. `tests/billing.test.ts` checks it. When a customer's AI use nears the budget, their drafts move to the lighter model until the month ends. `npm run margins` shows what each customer has really cost so far.
+Each plan has a budget for AI, hosting, X and payment fees, chosen to leave at least 90% with every limit used up. `tests/billing.test.ts` checks it. When a customer's AI use nears the budget, new posts and articles move to the lighter model until the month ends. `npm run margins` shows what each customer has really cost so far.

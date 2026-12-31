@@ -24,16 +24,19 @@ export type Plan = {
   costs: { ai: number; hosting: number };
 };
 
+/** The only place where prices and amounts are written down. The price list, the comparisons and every message read them from here. */
 export const PLANS: Plan[] = [
-  { id: "starter", name: "Starter", price: 4900, drafts: 60, tracked: 5, extras: { question: 25, article: 8, reply: 10, search: 5, picture: 20, answer: 5, fix: 5 }, paidPosts: 30, paidLinks: 2, learning: false, approvals: false, costs: { ai: 230, hosting: 50 } },
-  { id: "pro", name: "Pro", price: 9900, drafts: 180, tracked: 10, extras: { question: 50, article: 30, reply: 15, search: 13, picture: 35, answer: 15, fix: 10 }, paidPosts: 60, paidLinks: 2, learning: true, approvals: true, costs: { ai: 547, hosting: 100 } },
+  { id: "starter", name: "Starter", price: 5900, drafts: 30, tracked: 3, extras: { question: 15, article: 5, reply: 3, search: 5, picture: 5, answer: 5, fix: 2 }, paidPosts: 15, paidLinks: 0, learning: false, approvals: false, costs: { ai: 110, hosting: 50 } },
+  { id: "pro", name: "Pro", price: 14900, drafts: 90, tracked: 10, extras: { question: 50, article: 20, reply: 12, search: 13, picture: 20, answer: 10, fix: 7 }, paidPosts: 45, paidLinks: 0, learning: true, approvals: true, costs: { ai: 360, hosting: 100 } },
 ];
 const NO_LIMITS: Plan = { id: "none", name: "No limits", price: 0, drafts: Infinity, tracked: 25, extras: { question: Infinity, article: Infinity, reply: Infinity, search: Infinity, picture: Infinity, answer: Infinity, fix: Infinity }, paidPosts: Infinity, paidLinks: Infinity, learning: true, approvals: true, costs: { ai: Infinity, hosting: 0 } };
 
 /** One draft covers a post and its versions for this many channels. More channels count as another draft. */
 export const CHANNELS_PER_DRAFT = 10;
-/** What a draft with its versions costs on the light model, in cents. Kept aside, so extra help never uses up the money for drafts. */
+/** What a draft with its versions costs on the light model at most, in cents. Kept aside, so extra help never uses up the money for drafts. */
 export const LIGHT_DRAFT = 1.5;
+/** The same for someone with this many channels: the post itself, then a version and its check for each. */
+export const lightDraft = (channels: number) => Math.min(LIGHT_DRAFT, 0.2 + 0.13 * Math.max(1, channels));
 /** What someone without a plan may use of the AI, once: enough to see a strategy made from their own link. */
 const TASTE = 15;
 
@@ -82,7 +85,7 @@ export function monthAt(anchor: Date, at = new Date()): { from: Date; to: Date }
 const refuse = (message: string) => new AppError("plan", message);
 const CHOOSE = "Choose a plan first, in Settings under Plan.";
 /** Nothing to move up to from the biggest plan. */
-const up = (p: Plan) => (p.id === PLANS.at(-1)!.id ? "" : " You can move to a bigger plan in Settings under Plan.");
+export const up = (p: Plan) => (p.id === PLANS.at(-1)!.id ? "" : " You can move to a bigger plan in Settings under Plan.");
 const until = (a: Access) => monthAt(a.startsAt).to.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -198,7 +201,7 @@ export const SEARCH_CENTS = 1;
 /** Perplexity's fast search is $1 for a thousand. */
 export const searchCents = (model: string) => (model.startsWith("perplexity/") ? 0.1 : SEARCH_CENTS);
 /** US dollars per million tokens, in and out. A model that isn't listed counts as an expensive one. */
-const PRICES: [model: string, input: number, output: number][] = [["gpt-6.1-terra", 1, 5], ["gpt-6-luna", 0.1, 0.5], ["gpt-image-2.5", 5, 30], ["claude-haiku-5-5", 0.1, 0.5], ["claude-sonnet-5", 2, 10], ["perplexity/hydra-1-flash", 0.15, 0.5]];
+const PRICES: [model: string, input: number, output: number][] = [["gpt-6.2-sol", 2, 10], ["gpt-6.1-terra", 1, 5], ["gpt-6-luna", 0.1, 0.5], ["gpt-image-2.5", 5, 30], ["claude-opus-5-6", 4, 20], ["claude-opus-5-5", 4, 20], ["claude-sonnet-5", 2, 10], ["claude-haiku-5-5", 0.1, 0.5], ["perplexity/hydra-1-flash", 0.15, 0.5]];
 export function aiCents(model: string, input: number, output: number) {
   const [, i, o] = PRICES.find(([m]) => model.startsWith(m)) ?? ["", 5, 25];
   return (input * i + output * o) / 10_000;
@@ -212,11 +215,17 @@ export async function aiSpent(userId: string, from: Date): Promise<number> {
 }
 
 const DRAFTING = /^(generate|adapt:|check|week|article|geo|aeo|reddit|picture|code)/;
+/** The most each job reads and writes in one go, in tokens. Tells what it would cost on a better model before it starts. */
+const SIZES: [RegExp, input: number, output: number][] = [[/^generate$/, 6_000, 4_000], [/^(week|ideas)$/, 12_000, 6_000], [/^article$/, 45_000, 9_000], [/^(strategy|learn)$/, 40_000, 10_000], [/^code$/, 30_000, 4_500], [/^(adapt:|edit:|chat$)/, 6_000, 2_500]];
+export function mostCents(task: string, model: string) {
+  const [, i, o] = SIZES.find(([x]) => x.test(task)) ?? [null, 20_000, 4_000];
+  return aiCents(model, i, o);
+}
 /**
- * Which model may do this. Everyone starts on the best one. In a heavy month, versions and edits move to the light model
- * first and originals later, so every draft in the plan still gets written and the month's AI money is never overspent.
+ * May this job have the model picked for it? Yes while the month's AI money covers it on top of everything the plan still owes.
+ * After that the light model does it, so every draft in the plan gets written and the money is never overspent.
  */
-export async function aiModel(workspaceId: string, task: string): Promise<"best" | "light"> {
+export async function aiModel(workspaceId: string, task: string, model = "gpt-6.1-terra"): Promise<"best" | "light"> {
   if (!billingOn()) return "best";
   const a = await accessOf(workspaceId);
   if (!a.plan) {
@@ -228,9 +237,10 @@ export async function aiModel(workspaceId: string, task: string): Promise<"best"
   const [month, db, plan] = [monthAt(a.startsAt), await getDb(), a.plan];
   const left = plan.drafts - (await total(db, a.ownerId, "draft", month));
   const extras = await Promise.all(EXTRAS.map(async (x) => Math.max(0, plan.extras[x] - (await total(db, a.ownerId, x, month))) * EXTRA_CENTS[x]));
-  const room = plan.costs.ai - (await aiSpent(a.ownerId, month.from)) - left * LIGHT_DRAFT - extras.reduce((n, x) => n + x, 0);
-  if (room > plan.costs.ai / 20) return "best";
-  if (room > 0) return /^(adapt|edit):|^chat$/.test(task) ? "light" : "best";
+  const channels = (await channelsOf((await ownedBrands(a.ownerId)).map((b) => b.id))).length;
+  const room = plan.costs.ai - (await aiSpent(a.ownerId, month.from)) - left * lightDraft(channels) - extras.reduce((n, x) => n + x, 0);
+  if (room > mostCents(task, model)) return "best";
+  if (room > 0) return "light";
   if (DRAFTING.test(task)) return "light";
   throw refuse(`You've used this month's share of extra writing help. The drafts in your plan still work, and the rest starts again on ${until(a)}.`);
 }
@@ -252,6 +262,15 @@ export const ownApp = (a: { platform: string; app: string | null }) => {
   const { connect } = platform(a.platform);
   return connect.type === "oauth" && !connect.perServer;
 };
+
+/** Does the plan leave out links on this network? Then its agent writes without them. */
+export async function withoutLinks(workspaceId: string, platformId: string): Promise<boolean> {
+  if (!billingOn() || !hasPlatform(platformId) || !platform(platformId).charges) return false;
+  const { plan } = await accessOf(workspaceId), a = schema.accounts;
+  if (!plan || plan.paidLinks > 0) return false;
+  const here = await (await getDb()).select({ platform: a.platform, app: a.app }).from(a).where(and(eq(a.workspaceId, workspaceId), eq(a.platform, platformId), ne(a.status, "disconnected")));
+  return !here.some(ownApp);
+}
 
 /** Can this version go out at that moment under the plan? `count` is set when it is going out now, and counts it. */
 export async function assertCanPublish(v: Going & { id: string; workspaceId: string; postId: string; accountId: string | null }, at: Date, going = false) {
@@ -283,7 +302,7 @@ export async function assertCanPublish(v: Going & { id: string; workspaceId: str
     }
     const own = `Use your own ${name} app to post without this limit.${up(plan)}`;
     if (posts > plan.paidPosts) throw refuse(`${plan.name} includes ${plan.paidPosts} ${name} posts a month, and this one goes over. ${own}`);
-    if (links > plan.paidLinks) throw refuse(`${plan.name} includes ${plan.paidLinks} ${name} posts with a link a month, because ${name} charges much more for those. Take the link out, or: ${own}`);
+    if (links > plan.paidLinks) throw refuse(`${name} charges much more for a post with a link, so ${plan.name} includes ${plan.paidLinks || "none"}${plan.paidLinks ? " a month" : ""}. Take the link out, or use your own ${name} app to post with links.`);
     if (going) {
       await tx.insert(u).values({ userId: ownerId, workspaceId: v.workspaceId, kind: "paid_post", ref: v.id, amount: now.posts });
       if (now.links) await tx.insert(u).values({ userId: ownerId, workspaceId: v.workspaceId, kind: "paid_link", ref: v.id, amount: now.links });

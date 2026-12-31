@@ -45,16 +45,35 @@ export function toOutputSchema(shape: z.ZodType): Record<string, unknown> {
   return json;
 }
 
+/**
+ * What the AI does, by job. Writing something new and fixing code gets the strong model; turning a finished text into versions, chat and checks
+ * get the light one, at a tenth of the price. WEPOSTED_MODEL_<JOB> gives a job a model of its own, from either service: "claude/claude-sonnet-5-6".
+ */
+const JOBS: { id: string; tasks: RegExp; light?: boolean }[] = [
+  { id: "POSTS", tasks: /^(generate|week|ideas)$/ }, { id: "ARTICLES", tasks: /^article$/ }, { id: "STRATEGY", tasks: /^(strategy|learn)$/ }, { id: "CODE", tasks: /^code$/ },
+  { id: "REPLIES", tasks: /^reddit$/ }, { id: "VERSIONS", tasks: /^(adapt|edit):/, light: true }, { id: "CHAT", tasks: /^chat$/, light: true },
+];
+/** The model for a job, and who runs it. A service without a key is passed over. */
+export function modelFor(mode: ServiceId, task: string, role: "writer" | "checker"): { by: ServiceId; model: string; strong: boolean; light: string } {
+  const job = role === "checker" ? undefined : JOBS.find((j) => j.tasks.test(task));
+  const usual = { strong: process.env.WEPOSTED_MODEL_WRITER || SERVICES[mode].writer, light: process.env.WEPOSTED_MODEL_CHECKER || SERVICES[mode].checker };
+  const [, named, model] = (job && process.env[`WEPOSTED_MODEL_${job.id}`]?.trim().match(/^(?:(claude|openai)\/)?(\S+)$/)) || [];
+  const by = (named ?? (model?.startsWith("claude") ? "claude" : /^(gpt|o\d)/.test(model ?? "") ? "openai" : mode)) as ServiceId;
+  if (model && (by === mode || SERVICES[by].hasKey())) return { by, model, strong: model !== usual.light, light: usual.light };
+  const strong = role === "writer" && !job?.light;
+  return { by: mode, model: strong ? usual.strong : usual.light, strong, light: usual.light };
+}
+
 /** One structured answer. Refused, cut-off or mismatched answers throw instead of returning half a result. */
 export async function ask<T extends z.ZodType>(o: {
   workspaceId: string; task: string; role: "writer" | "checker"; system: string; prompt: string; shape: T; effort?: Effort;
 }): Promise<z.infer<T>> {
   const mode = aiMode();
   if (mode === "demo") throw new AppError("unavailable", "Writing isn't switched on yet. It needs an AI key on the server.");
-  const service = SERVICES[mode];
-  const best = (await aiModel(o.workspaceId, o.task)) === "best" && o.role === "writer";
-  const a = await service.ask({
-    model: (best ? process.env.WEPOSTED_MODEL_WRITER : process.env.WEPOSTED_MODEL_CHECKER) || service[best ? "writer" : "checker"],
+  const pick = modelFor(mode, o.task, o.role);
+  const room = (await aiModel(o.workspaceId, o.task, pick.model)) === "best", best = room && pick.strong;
+  const a = await SERVICES[room ? pick.by : mode].ask({
+    model: room ? pick.model : pick.light,
     effort: o.effort ?? (best ? ((process.env.WEPOSTED_WRITER_EFFORT || "high") as Effort) : o.role === "writer" ? "medium" : "low"),
     system: o.system, prompt: o.prompt, schema: toOutputSchema(o.shape),
   });

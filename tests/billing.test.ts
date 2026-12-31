@@ -4,7 +4,8 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { POST as webhook } from "@/app/api/billing/webhook/route";
 import { sweepSubscriptions } from "@/core/billing";
-import { EXTRA_CENTS, EXTRAS, LIGHT_DRAFT, takeExtra, aiCents, aiModel, assertCanPublish, charged, LATE, monthAt, PLANS, SEARCH_CENTS, searchCents, takeDraft, takeDrafts } from "@/core/plans";
+import { PAID_CHECKPOINTS } from "@/core/analytics";
+import { EXTRA_CENTS, EXTRAS, LIGHT_DRAFT, lightDraft, withoutLinks, takeExtra, aiCents, aiModel, assertCanPublish, charged, LATE, monthAt, PLANS, SEARCH_CENTS, searchCents, takeDraft, takeDrafts } from "@/core/plans";
 import { getDb, schema } from "@/db";
 import { platform, PLATFORMS } from "@/platforms";
 import { runPublish } from "@/core/publish";
@@ -62,12 +63,12 @@ describe("margins", () => {
   // Dodo's dearest usual case: a card from outside the US on a subscription.
   const fee = (price: number) => price * (0.04 + 0.015 + 0.005) + 40;
   const x = platform("x").charges!;
-  it.each(PLANS.map((p) => [p.name, p] as const))("%s keeps at least 85% when every limit is used up", (_, p) => {
+  it.each(PLANS.map((p) => [p.name, p] as const))("%s keeps at least 90% when every limit is used up", (_, p) => {
     const posts = (p.paidPosts - p.paidLinks) * x.post + p.paidLinks * x.link;
-    // Each post's numbers are read twice, and followers once a week for each connected account of that network.
-    const reads = p.paidPosts * 2 * x.read + (p.paidPosts ? 5 * x.followers : 0);
+    // Each post's numbers are read once, and followers once a week for each connected account of that network.
+    const reads = p.paidPosts * PAID_CHECKPOINTS.length * x.read + (p.paidPosts ? 5 * x.followers : 0);
     const cost = fee(p.price) + p.costs.ai + p.costs.hosting + posts + reads;
-    expect((p.price - cost) / p.price).toBeGreaterThanOrEqual(0.85);
+    expect((p.price - cost) / p.price).toBeGreaterThanOrEqual(0.9);
   });
   it("prices the models we use", () => {
     expect(aiCents("gpt-6.1-terra", 1_000_000, 0)).toBe(100);
@@ -203,10 +204,10 @@ describe("limits", () => {
     expect((await billing(c.web)).used.drafts).toBe(1);
     // Two at once can't both take the last one.
     const db = await getDb();
-    await db.insert(schema.usage).values({ userId: c.userId, workspaceId: c.workspaceId, kind: "draft", ref: "other", amount: 58 });
+    await db.insert(schema.usage).values({ userId: c.userId, workspaceId: c.workspaceId, kind: "draft", ref: "other", amount: PLANS[0].drafts - 2 });
     const both = await Promise.allSettled([takeDraft(c.workspaceId), takeDraft(c.workspaceId)]);
     expect(both.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
-    expect((both.find((r) => r.status === "rejected") as PromiseRejectedResult).reason.message).toMatch(/60 AI drafts in Starter this month\. They start again on \d+ \w+/);
+    expect((both.find((r) => r.status === "rejected") as PromiseRejectedResult).reason.message).toMatch(/30 AI drafts in Starter this month\. They start again on \d+ \w+/);
     // Last month's drafts don't count.
     await db.update(schema.usage).set({ createdAt: new Date(Date.now() - 20 * DAY) }).where(eq(schema.usage.userId, c.userId));
     expect((await billing(c.web)).used.drafts).toBe(0);
@@ -220,14 +221,34 @@ describe("limits", () => {
   it("moves to the light model in a heavy month, and still writes every draft", async () => {
     const c = await customer("Yan", "starter");
     const spend = async (cents: number) => (await getDb()).insert(schema.aiCalls).values({ workspaceId: c.workspaceId, task: "adapt:x", model: "gpt-6.1-terra", inputTokens: cents * 10_000, outputTokens: 0 });
-    expect(await aiModel(c.workspaceId, "adapt:linkedin")).toBe("best");
-    await spend(10);
-    expect(await aiModel(c.workspaceId, "adapt:linkedin")).toBe("light");
     expect(await aiModel(c.workspaceId, "generate")).toBe("best");
-    await spend(60);
+    expect(await aiModel(c.workspaceId, "article")).toBe("best");
+    // Not enough left for a whole article on the strong model, but enough for a post.
+    await spend(35);
+    expect(await aiModel(c.workspaceId, "article")).toBe("light");
+    expect(await aiModel(c.workspaceId, "generate")).toBe("best");
+    await spend(15);
     expect(await aiModel(c.workspaceId, "generate")).toBe("light");
     expect(await aiModel(c.workspaceId, "check")).toBe("light");
     await expect(aiModel(c.workspaceId, "edit:shorten")).rejects.toMatchObject({ code: "plan" });
+  });
+  it("keeps enough aside for someone on every channel", () => {
+    for (let n = 0; n <= PLATFORMS.length; n++) expect(lightDraft(n)).toBeLessThanOrEqual(LIGHT_DRAFT);
+    expect(lightDraft(5)).toBeGreaterThan(lightDraft(1));
+  });
+  it("leaves links on X to the customer's own X app", async () => {
+    const c = await customer("Lina", "starter");
+    await connect(c.web, "x");
+    expect([await withoutLinks(c.workspaceId, "x"), await withoutLinks(c.workspaceId, "linkedin")]).toEqual([true, false]);
+    const post = ok(await c.web("POST", "/posts", { body: "Read https://a.co" }));
+    const v = ok(await c.web("POST", `/posts/${post.id}/adapt`, { platforms: ["x"] })).versions[0];
+    const db = await getDb();
+    await db.update(schema.versions).set({ content: { title: "", text: "Read https://a.co", parts: [] } }).where(eq(schema.versions.id, v.id));
+    const send = () => c.web("POST", `/posts/${post.id}/schedule`, { versionIds: [v.id], mode: "queue" });
+    expect(await send()).toMatchObject({ status: 400, data: { error: { message: expect.stringContaining("use your own X app to post with links") } } });
+    await db.update(schema.accounts).set({ app: "own" }).where(eq(schema.accounts.workspaceId, c.workspaceId));
+    expect(await withoutLinks(c.workspaceId, "x")).toBe(false);
+    ok(await send());
   });
   it("spots what X charges more for", () => {
     const v = (text: string, parts: string[] = []) => ({ platform: "x", format: parts.length ? platform("x").formats.find((f) => f.body === "thread")!.id : platform("x").formats[0].id, content: { title: "", text, parts } });
@@ -245,16 +266,16 @@ describe("limits", () => {
       return ok(await c.web("POST", `/posts/${post.id}/adapt`, { platforms: ["x"] })).versions[0] as { id: string; postId: string };
     };
     const schedule = (v: { id: string; postId: string }) => c.web("POST", `/posts/${v.postId}/schedule`, { versionIds: [v.id], mode: "queue" });
-    await db.insert(schema.usage).values({ userId: c.userId, workspaceId: c.workspaceId, kind: "paid_post", ref: "earlier", amount: 28 });
+    await db.insert(schema.usage).values({ userId: c.userId, workspaceId: c.workspaceId, kind: "paid_post", ref: "earlier", amount: 13 });
     const [a, b, d] = [await make("First thing we shipped."), await make("Second thing we shipped."), await make("Third thing we shipped.")];
     ok(await schedule(a));
     ok(await schedule(b));
-    expect(await schedule(d)).toMatchObject({ status: 400, data: { error: { message: expect.stringContaining("30 X posts a month") } } });
+    expect(await schedule(d)).toMatchObject({ status: 400, data: { error: { message: expect.stringContaining("15 X posts a month") } } });
     // Going out counts it once, also when it is tried again.
     const [row] = await db.select().from(schema.versions).where(eq(schema.versions.id, a.id));
     await assertCanPublish(row, new Date(), true);
     await assertCanPublish(row, new Date(), true);
-    expect((await billing(c.web)).used.paidPosts).toBe(29);
+    expect((await billing(c.web)).used.paidPosts).toBe(14);
     // Their own app on X has no limit here.
     await db.update(schema.accounts).set({ app: "own" }).where(eq(schema.accounts.workspaceId, c.workspaceId));
     ok(await schedule(d));
@@ -290,18 +311,18 @@ describe("articles, replies, questions and pictures", () => {
     expect(await used()).toEqual([0, 1, 0, 0]);
     await back();
     expect(await used()).toEqual([0, 0, 0, 0]);
-    await takeExtra(p.workspaceId, "question", 22);
-    await expect(takeExtra(p.workspaceId, "question", 5)).rejects.toThrow(/includes 25 questions a month, and only 3 are left/);
-    await takeExtra(p.workspaceId, "reply", 10);
-    await expect(takeExtra(p.workspaceId, "reply")).rejects.toThrow(/includes 10 Reddit replies a month, and you've used them all/);
-    expect(await used()).toEqual([0, 0, 10, 22]); // no draft was touched
-    await takeExtra(p.workspaceId, "picture", 19);
+    await takeExtra(p.workspaceId, "question", 12);
+    await expect(takeExtra(p.workspaceId, "question", 5)).rejects.toThrow(/includes 15 questions a month, and only 3 are left/);
+    await takeExtra(p.workspaceId, "reply", 3);
+    await expect(takeExtra(p.workspaceId, "reply")).rejects.toThrow(/includes 3 Reddit replies a month, and you've used them all/);
+    expect(await used()).toEqual([0, 0, 3, 12]); // no draft was touched
+    await takeExtra(p.workspaceId, "picture", 4);
     await takeExtra(p.workspaceId, "picture");
-    await expect(takeExtra(p.workspaceId, "picture")).rejects.toThrow(/includes 20 pictures a month, and you've used them all/);
-    expect((await billing(p.web)).used).toMatchObject({ drafts: 0, pictures: 20 });
+    await expect(takeExtra(p.workspaceId, "picture")).rejects.toThrow(/includes 5 pictures a month, and you've used them all/);
+    expect((await billing(p.web)).used).toMatchObject({ drafts: 0, pictures: 5 });
     // The same kind of work more than once in a month: each time counts.
-    await takeDrafts(p.workspaceId, "seo", 30);
-    await takeDrafts(p.workspaceId, "seo", 29);
+    await takeDrafts(p.workspaceId, "seo", 15);
+    await takeDrafts(p.workspaceId, "seo", 14);
     await expect(takeDrafts(p.workspaceId, "seo", 2)).rejects.toThrow(/needs 2 AI drafts, and Starter has 1 left/);
   });
   it("fit in the plan's AI money together, every one of them used", () => {

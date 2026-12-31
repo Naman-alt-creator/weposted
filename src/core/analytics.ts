@@ -10,8 +10,8 @@ import { zoned, type Slot } from "./time";
 const HOUR = 3600_000;
 /** When to look at a post's numbers, in hours after publishing. Few and spread out because some platforms charge per read. */
 export const CHECKPOINTS = [1, 6, 24, 72, 168, 336, 672];
-/** On a server with paying customers, for a network that charges us for each read: after a day, for the week's summary, and after a week. */
-export const PAID_CHECKPOINTS = [24, 168];
+/** On a server with paying customers, for a network that charges us for each read: once, after three days, when most of what a post gets has come in. */
+export const PAID_CHECKPOINTS = [72];
 const paidByUs = (a: { platform: string; app: string | null }) => billingOn() && hasPlatform(a.platform) && Boolean(platform(a.platform).charges) && !ownApp(a);
 
 /** Queue a metrics read for each post that passed a checkpoint since its last read, and a daily follower count. */

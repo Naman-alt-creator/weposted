@@ -6,7 +6,7 @@ import type { Auto, AutoAgent } from "@/db/schema";
 import { AppError } from "./errors";
 import { enqueue, type Job } from "./jobs";
 import { notify } from "./notify";
-import { accessOf } from "./plans";
+import { accessOf, up } from "./plans";
 
 const s = schema.searchSetups;
 const HOUR = 3600_000;
@@ -30,7 +30,7 @@ export async function setEvery(workspaceId: string, agent: AutoAgent, every: Eve
   if (!CHOICES[agent].includes(every)) throw new AppError("invalid", `The ${NAMES[agent]} can work: ${CHOICES[agent].join(", ")}.`);
   const { plan } = await accessOf(workspaceId);
   const need = { day: 30, often: 13, week: 0, off: 0 }[every], has = agent === "reddit" ? plan?.extras.search : agent === "writer" ? plan?.extras.article : undefined;
-  if (has !== undefined && has < need) throw new AppError("plan", `${plan!.name} includes ${has} ${agent === "writer" ? "articles" : "Reddit searches"} a month, enough for ${has >= 13 ? "three" : "one"} a week. You can move to a bigger plan in Settings under Plan.`);
+  if (has !== undefined && has < need) throw new AppError("plan", `${plan!.name} includes ${has} ${agent === "writer" ? "articles" : "Reddit searches"} a month, enough for ${has >= 13 ? "three" : "one"} a week.${up(plan!)}`);
   await put(workspaceId, agent, { every });
 }
 /** Put an agent to work by itself, as often as the plan has room for. Whoever chose for themselves keeps their choice. */

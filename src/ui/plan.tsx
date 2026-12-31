@@ -71,7 +71,7 @@ export function PlanPage({ billing, paid, support }: { billing: On; paid?: strin
           return (
             <article className="card" key={p.id} aria-label={p.name}>
               <div><h3>{p.name}</h3><p className="price"><b className="num">${p.price}</b> <span className="muted">a month</span></p></div>
-              <ul className="ticks">{includes(p).map((x) => <li key={x}>{x}</li>)}</ul>
+              <ul className="plan-points">{includes(p).map((x) => <li key={x}>{x}</li>)}</ul>
               {on && !s.nextPlan ? <button type="button" className="btn" disabled>Your plan</button>
                 : <button type="button" className="btn" disabled={Boolean(busy || waiting || s?.state === "ending" || s?.state === "unpaid" || (live && s.nextPlan === p.id))} onClick={() => choose(p)}>{busy === "/billing/checkout" ? "Opening…" : on ? `Stay on ${p.name}` : live && s.nextPlan === p.id ? `Starts ${day(s.endsAt)}` : live ? `Move to ${p.name}` : `Choose ${p.name}`}</button>}
             </article>
@@ -91,7 +91,7 @@ export function PlanPage({ billing, paid, support }: { billing: On; paid?: strin
 }
 
 function Usage({ b, plan }: { b: On; plan: PaidPlan }) {
-  const rows: [string, number, number | null][] = [["AI drafts", b.used.drafts, plan.drafts], ["AI pictures", b.used.pictures, plan.pictures], ["Articles", b.used.articles, plan.articles], ["Reddit replies", b.used.replies, plan.replies], ["Questions asked by the GEO agent", b.used.questions, plan.questions], ["AEO checks", b.used.answers, plan.answers], ["Pull requests with site fixes", b.used.fixes, plan.fixes], ["X posts", b.used.paidPosts, plan.paidPosts], ["X posts with a link", b.used.paidLinks, plan.paidLinks]];
+  const rows: [string, number, number | null][] = [["AI drafts", b.used.drafts, plan.drafts], ["AI pictures", b.used.pictures, plan.pictures], ["Articles", b.used.articles, plan.articles], ["Reddit replies", b.used.replies, plan.replies], ["Questions asked by the GEO agent", b.used.questions, plan.questions], ["AEO checks", b.used.answers, plan.answers], ["Pull requests with site fixes", b.used.fixes, plan.fixes], ["X posts", b.used.paidPosts, plan.paidPosts], ...(plan.paidLinks === 0 ? [] : [["X posts with a link", b.used.paidLinks, plan.paidLinks] as [string, number, number | null]])];
   return (
     <div className="section">
       <dl className="usage">{rows.map(([label, used, max]) => (

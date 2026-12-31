@@ -24,7 +24,7 @@ vi.mock("openai", () => {
 const { default: OpenAI } = await import("openai") as any;
 const { adapt, edit, generate, generateChecked, ideas } = await import("@/ai/writer");
 const { draftPlan, moreIdeas } = await import("@/ai/strategy");
-const { aiMode } = await import("@/ai/ask");
+const { aiMode, modelFor } = await import("@/ai/ask");
 const { getBrand } = await import("@/core/versions");
 const { person } = await import("./helpers");
 
@@ -47,10 +47,10 @@ describe("writing with OpenAI", () => {
     expect(schema.additionalProperties).toBe(false);
     expect([...schema.required].sort()).toEqual(Object.keys(schema.properties).sort());
   });
-  it("checks the meaning with the small model", async () => {
+  it("writes versions and checks the meaning with the small model", async () => {
     answers.push({ json: { format: "post", title: "", text: "9 steps to 3.", parts: [] } }, { json: { added_claims: [], changed_meaning: [] } });
     await adapt(brand, { platform: "x", original: { title: "", body: "We cut onboarding from 9 steps to 3." }, media: [] });
-    expect(asked.map((a) => [a.model, a.reasoning.effort])).toEqual([["gpt-6.1-terra", "high"], ["gpt-6-luna", "low"]]);
+    expect(asked.map((a) => [a.model, a.reasoning.effort])).toEqual([["gpt-6-luna", "medium"], ["gpt-6-luna", "low"]]);
   });
   it("drops ideas and lines that aren't in the notes", async () => {
     const line = "Export works for workspaces with more than 10,000 posts";
@@ -104,6 +104,29 @@ describe("writing with OpenAI", () => {
     await fails({ error: new OpenAI.AuthenticationError("bad key") }, /OpenAI API key isn't working/);
     await fails({ error: new OpenAI.RateLimitError("quota", "insufficient_quota") }, /out of credit/);
     await fails({ error: new OpenAI.RateLimitError("slow down") }, /busy/);
+  });
+});
+
+describe("a model for each job", () => {
+  const with_ = (env: Record<string, string>, task: string, role: "writer" | "checker" = "writer") => {
+    for (const k of Object.keys(process.env)) if (/^WEPOSTED_MODEL_|^(ANTHROPIC|OPENAI)_/.test(k)) delete process.env[k];
+    Object.assign(process.env, env);
+    const { by, model, strong } = modelFor("openai", task, role);
+    return [by, model, strong];
+  };
+  it("gives new writing and code to the strong one, and versions, chat and checks to the light one", () => {
+    for (const task of ["generate", "week", "article", "strategy", "code", "reddit"]) expect(with_({}, task), task).toEqual(["openai", "gpt-6.1-terra", true]);
+    for (const task of ["adapt:x", "edit:shorten", "chat"]) expect(with_({}, task), task).toEqual(["openai", "gpt-6-luna", false]);
+    for (const task of ["check", "code", "strategy"]) expect(with_({}, task, "checker"), task).toEqual(["openai", "gpt-6-luna", false]);
+  });
+  it("takes the one named for a job, also from the other service when it has a key", () => {
+    const own = { WEPOSTED_MODEL_ARTICLES: "claude/claude-sonnet-5-6" };
+    expect(with_({ ...own, ANTHROPIC_API_KEY: "x" }, "article")).toEqual(["claude", "claude-sonnet-5-6", true]);
+    expect(with_({ ...own, ANTHROPIC_API_KEY: "x" }, "generate")).toEqual(["openai", "gpt-6.1-terra", true]);
+    expect(with_(own, "article")).toEqual(["openai", "gpt-6.1-terra", true]); // no key for it
+    expect(with_({ WEPOSTED_MODEL_ARTICLES: "claude-sonnet-5-6", ANTHROPIC_API_KEY: "x" }, "article")[0]).toBe("claude");
+    expect(with_({ WEPOSTED_MODEL_VERSIONS: "gpt-6.1-terra" }, "adapt:x")).toEqual(["openai", "gpt-6.1-terra", true]);
+    expect(with_({ WEPOSTED_MODEL_WRITER: "gpt-6.2-sol" }, "article")).toEqual(["openai", "gpt-6.2-sol", true]);
   });
 });
 
