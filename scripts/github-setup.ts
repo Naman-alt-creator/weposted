@@ -19,20 +19,25 @@ const page = (body: string) => `<!doctype html><meta charset="utf-8"><title>WePo
 const keep = (values: Record<string, string>) => {
   if (!toVercel) return appendFileSync(".env", `\n${Object.entries(values).map(([k, v]) => `${k}="${v}"`).join("\n")}\n`);
   for (const [k, v] of Object.entries(values)) {
-    const r = spawnSync("vercel", ["env", "add", k, "production"], { input: v, shell: true, stdio: ["pipe", "ignore", "ignore"] });
-    if (r.status !== 0) throw new Error(`Vercel didn't take ${k}. If it is there already, remove it and start again.`);
+    const r = spawnSync("vercel", ["env", "add", k, "production", "--sensitive", "--force", "--yes"], { input: v, shell: true, stdio: ["pipe", "ignore", "ignore"] });
+    if (r.status !== 0) throw new Error(`Vercel didn't take ${k}. Check that you're signed in there, then reload this page to try again.`);
   }
 };
 
+// GitHub hands the keys over once, so they are kept here until they are saved.
+let made: Record<string, string> | null = null;
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", here), send = (body: string, status = 200) => { res.writeHead(status, { "content-type": "text/html; charset=utf-8" }); res.end(page(body)); };
   if (url.pathname === "/") return send(`<h1>Make the GitHub App</h1><p>GitHub shows it filled in. Press Create there, and you come back here.</p><form method="post" action="https://github.com/settings/apps/new?state=${state}"><input type="hidden" name="manifest" value="${esc(JSON.stringify(manifestFor(site, `${here}/done`)))}"><button style="font:inherit;padding:10px 16px">Continue on GitHub</button></form>`);
   if (url.pathname !== "/done") return send("Nothing here.", 404);
   if (url.searchParams.get("state") !== state) return send("This didn't come from the page that was opened. Start again.", 400);
   try {
-    const r = await fetch(`https://api.github.com/app-manifests/${encodeURIComponent(url.searchParams.get("code") ?? "")}/conversions`, { method: "POST", headers: { accept: "application/vnd.github+json" } });
-    if (!r.ok) throw new Error("GitHub didn't hand over the App. Start again.");
-    keep(namesFrom(await r.json()));
+    if (!made) {
+      const r = await fetch(`https://api.github.com/app-manifests/${encodeURIComponent(url.searchParams.get("code") ?? "")}/conversions`, { method: "POST", headers: { accept: "application/vnd.github+json" } });
+      if (!r.ok) throw new Error("GitHub didn't hand over the App. Start again.");
+      made = namesFrom(await r.json());
+    }
+    keep(made);
     send(`<h1>Done</h1><p>The keys are in ${toVercel ? "Vercel. Deploy once more to use them" : ".env. Restart WePosted to use them"}. You can close this page.</p>`);
     console.log("Done.");
     setTimeout(() => process.exit(0), 500);

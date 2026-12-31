@@ -33,7 +33,7 @@ export const EVERY: Record<string, { name: string; title: string; description: s
 /** Parts of the site that belong to one person, so robots have nothing to read there. tests/search.test.ts checks that no page of the app is forgotten. */
 export const PRIVATE = ["/api/", "/approve/", "/join/", "/oauth/", "/onboarding", "/agents", "/analytics", "/calendar", "/channels", "/compose", "/context", "/drafts", "/home", "/media", "/queue", "/settings", "/strategy", "/templates", "/week"];
 
-export const SHARE = { url: "/share.png", width: 1200, height: 630, alt: "WePosted, that does social and organic marketing for you. Agents for your channels, your search results and your articles. Nothing goes out without your yes. Beside it, the icons of its eleven agents." };
+export const SHARE = { url: "/share.png", width: 1200, height: 630, alt: "WePosted, that does social and organic marketing for you. Its eleven agents: LinkedIn, X, Instagram, TikTok, Facebook, Reddit, SEO, AEO, GEO, Writer and Coding." };
 
 /** Title, description, one true address and share card for a public page. */
 export function pageMetadata(path: Path): Metadata {
