@@ -20,7 +20,7 @@ export const billingOps = [
     input: z.object({ plan }), run: (ctx, i) => checkout(ctx.userId, i.plan),
   }),
   op({
-    name: "billing.change", summary: "Move to another plan. A bigger one starts and is charged now, less what is left of the month. A smaller one starts at the next payment.", scope: "account", method: "POST", path: "/billing/plan", withoutWorkspace: true,
+    name: "billing.change", summary: "Move to another plan. A bigger one is charged now, less what is left of the month, and starts once that is paid, which can take two days with some banks. A smaller one starts at the next payment.", scope: "account", method: "POST", path: "/billing/plan", withoutWorkspace: true,
     input: z.object({ plan }), run: (ctx, i) => changePlan(ctx.userId, i.plan),
   }),
   op({

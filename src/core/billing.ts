@@ -36,6 +36,8 @@ export async function dodo<T>(method: string, path: string, body?: unknown): Pro
   }
   const text = await res.text();
   if (!res.ok) {
+    // Not a fault: the bank is still working on the payment for a bigger plan.
+    if (res.status === 409 && text.includes("PENDING_PLAN_CHANGE_EXISTS")) throw new AppError("conflict", "The payment for your new plan is still being processed. Your plan changes as soon as it goes through, which can take two days with some banks.");
     await report(`billing ${method}`, `${res.status} ${text.slice(0, 300)}`);
     throw new AppError("unavailable", "The payment service couldn't do that. Try again, or manage your payment details from the plan page.");
   }
@@ -97,7 +99,7 @@ export async function checkout(userId: string, planId: string): Promise<{ url: s
   return { url: r.checkout_url };
 }
 
-/** A bigger plan starts now and is charged now, less what is left of this month. A smaller one starts at the next payment. */
+/** A bigger plan is charged now, less what is left of this month, and starts once that is paid: some banks take two days. A smaller one starts at the next payment. */
 export async function changePlan(userId: string, planId: string) {
   const [x, to] = [await current(userId), wanted(planId)];
   const from = planById(x.plan);

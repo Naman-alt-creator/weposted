@@ -66,13 +66,13 @@ export function Dialog({ title, mark, closable, onClose, large, children }: { ti
 }
 
 /** Says what will happen and asks first. */
-export function Confirm({ title, body, confirm, action, onClose }: { title: string; body: React.ReactNode; confirm: string; action: () => Promise<unknown>; onClose: () => void }) {
+export function Confirm({ title, body, confirm, keep = "Cancel", action, onClose }: { title: string; body: React.ReactNode; confirm: string; keep?: string; action: () => Promise<unknown>; onClose: () => void }) {
   const { busy, run } = useAction();
   return (
     <Dialog title={title} onClose={onClose}>
       <div className="muted">{body}</div>
       <div className="foot">
-        <button type="button" className="btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>Cancel</button>
+        <button type="button" className="btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>{keep}</button>
         <button type="button" className="btn primary" disabled={!!busy} onClick={async () => { await run("go", action); onClose(); }}>{busy ? "Working…" : confirm}</button>
       </div>
     </Dialog>

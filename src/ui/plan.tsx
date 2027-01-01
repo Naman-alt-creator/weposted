@@ -53,13 +53,13 @@ export function PlanPage({ billing, paid, support }: { billing: On; paid?: strin
       {!waiting && !b.plan && s?.state !== "unpaid" && <p className="note"><b>{s ? "Your plan has ended" : "You have no plan yet"}</b>You can look around, and draft a strategy from a link. Writing posts, connecting channels and publishing need a plan.</p>}
       {b.plan && live && (
         <section className="section" style={{ gap: 16 }}>
-          <div className="between"><h2>{b.plan.name}</h2><span className="muted">{s.state === "ending" ? `Ends on ${day(s.endsAt)}` : s.nextPlan ? `${nameOf(s.nextPlan)} starts on ${day(s.endsAt)}` : `$${b.plan.price} a month, next payment ${day(s.endsAt)}`}</span></div>
+          <div className="between"><h2>{b.plan.name}</h2><span className="muted">{s.state === "ending" ? `Ends on ${day(s.endsAt)}` : s.nextPlan ? `${nameOf(s.nextPlan)} starts on ${day(s.endsAt)}` : `$${(current ?? b.plan).price} a month, next payment ${day(s.endsAt)}`}</span></div>
           <Usage b={b} plan={b.plan} />
           <div className="actions">
             {b.used.channels === 0 && s.state === "active" && <Link className="btn small primary" href="/channels">Connect your channels</Link>}
             <button type="button" className="btn small" disabled={!!busy} onClick={() => open("/billing/portal")}>{busy === "/billing/portal" ? "Opening…" : "Invoices and payment method"}</button>
-            {s.state === "ending" ? <button type="button" className="btn small primary" disabled={!!busy} onClick={() => run("keep", async () => { update(await api<Billing>("POST", "/billing/resume")); toast(`You're keeping ${b.plan!.name}.`); })}>Keep my plan</button>
-              : <ConfirmButton className="btn small ghost" title={`Cancel ${b.plan.name}?`} body={`It keeps working until ${day(s.endsAt)}, and you won't be charged again. After that your posts and strategy stay here, but nothing new is written or published.`} confirm="Cancel my plan" action={async () => update(await api<Billing>("POST", "/billing/cancel"))}>Cancel plan</ConfirmButton>}
+            {s.state === "ending" ? <button type="button" className="btn small primary" disabled={!!busy} onClick={() => run("keep", async () => { update(await api<Billing>("POST", "/billing/resume")); toast(`You're keeping ${(current ?? b.plan!).name}.`); })}>Keep my plan</button>
+              : <ConfirmButton className="btn small ghost" title={`Cancel ${(current ?? b.plan).name}?`} body={`It keeps working until ${day(s.endsAt)}, and you won't be charged again. After that your posts and strategy stay here, but nothing new is written or published.`} confirm="Cancel my plan" keep="Keep my plan" action={async () => update(await api<Billing>("POST", "/billing/cancel"))}>Cancel plan</ConfirmButton>}
           </div>
         </section>
       )}
@@ -84,9 +84,9 @@ export function PlanPage({ billing, paid, support }: { billing: On; paid?: strin
         ? <Confirm title={`Stay on ${moving.name}?`} body={`${nameOf(s.nextPlan)} won't start.`} confirm={`Stay on ${moving.name}`} onClose={() => setMoving(null)} action={async () => update(await api<Billing>("POST", "/billing/plan", { plan: moving.id }))} />
         : <Confirm title={`Move to ${moving.name}?`} confirm={`Move to ${moving.name}`} onClose={() => setMoving(null)}
           body={moving.price > (current?.price ?? 0)
-            ? `It starts now. Your card is charged $${moving.price}, less what's left of this month on ${current?.name}. Your monthly allowances start again today.`
+            ? `Your card is charged $${moving.price}, less what's left of this month on ${current?.name}. ${moving.name} starts once that's paid, usually right away. Some banks take up to two days. Your monthly allowances start again then.`
             : `${current?.name} keeps working until ${day(s!.endsAt)}. Then ${moving.name} starts at $${moving.price} a month.`}
-          action={async () => { const next = await api<Billing>("POST", "/billing/plan", { plan: moving.id }); update(next); toast(next.on && next.subscription?.nextPlan ? `${moving.name} starts on ${day(next.subscription.endsAt)}.` : `You're on ${moving.name}.`); }} />)}
+          action={async () => { const next = await api<Billing>("POST", "/billing/plan", { plan: moving.id }); update(next); toast(next.on && next.subscription?.nextPlan ? `${moving.name} starts on ${day(next.subscription.endsAt)}.` : next.on && next.subscription?.plan !== moving.id ? `Your payment is being processed. ${moving.name} starts as soon as it goes through.` : `You're on ${moving.name}.`); }} />)}
     </>
   );
 }

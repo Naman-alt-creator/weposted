@@ -2,6 +2,15 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
+## 1 January 2027, sixth release
+
+**New**
+- The payment setup can put the plans under one of several brands in your Dodo account, with `DODO_PAYMENTS_BRAND_ID`
+
+**Fixed**
+- Moving to a bigger plan says so when the bank is still working on the payment, instead of showing an error
+- An account without limits that also has a plan shows that plan's price, not $0
+
 ## 1 January 2027, fifth release
 
 **New**

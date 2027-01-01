@@ -17,8 +17,9 @@ const DAY = 86400_000;
 const SECRET = Buffer.from("a-secret-for-pretend-payments").toString("base64");
 type Pretend = { subscription_id: string; status: string; product_id: string; customer: { customer_id: string }; metadata: Record<string, string>; previous_billing_date: string; next_billing_date: string; cancel_at_next_billing_date: boolean; scheduled_change: { product_id: string } | null };
 const subs = new Map<string, Pretend>();
+const waiting = new Set<string>();
 const products = PLANS.map((p) => ({ product_id: `pdt_${p.id}`, price: p.price, metadata: { weposted_plan: p.id } }));
-let down = false;
+let down = false, slow = false;
 let net: ReturnType<typeof mockNetwork>;
 
 beforeAll(() => {
@@ -35,13 +36,17 @@ beforeAll(() => {
     if (!s) return { status: 404, json: {} };
     if (at.startsWith("GET /subscriptions/")) return { json: s };
     if (at.endsWith("/change-plan/scheduled")) { s.scheduled_change = null; return { json: {} }; }
+    if (at.endsWith("/change-plan") && slow) { // the bank takes its time: a second request is refused
+      if (waiting.has(s.subscription_id)) return { status: 409, json: { code: "PENDING_PLAN_CHANGE_EXISTS", message: "A pending plan change already exists for this subscription." } };
+      waiting.add(s.subscription_id); return { json: {} };
+    }
     if (at.endsWith("/change-plan")) { if (body.effective_at === "next_billing_date") s.scheduled_change = { product_id: body.product_id }; else s.product_id = body.product_id; return { json: {} }; }
     if (r.method === "PATCH") { Object.assign(s, body); return { json: s }; }
     return undefined;
   });
 });
 afterAll(() => { net.restore(); delete process.env.DODO_PAYMENTS_API_KEY; });
-beforeEach(() => { down = false; net.sent.length = 0; });
+beforeEach(() => { down = slow = false; net.sent.length = 0; });
 
 let n = 0;
 async function tell(type: string, id: string, o: { event?: string; key?: string; age?: number } = {}) {
@@ -149,6 +154,19 @@ describe("paying", () => {
     expect(ok(await c.web("POST", "/billing/cancel"))).toMatchObject({ plan: { id: "pro" }, subscription: { state: "ending" } });
     expect(await c.web("POST", "/billing/plan", { plan: "starter" })).toMatchObject({ status: 409 });
     expect(ok(await c.web("POST", "/billing/resume")).subscription.state).toBe("active");
+  });
+  it("keeps the old plan while the bank is still working on the payment, and says so", async () => {
+    const c = await customer("Wren", "starter");
+    const before = await (await getDb()).select().from(schema.trouble);
+    slow = true;
+    expect(ok(await c.web("POST", "/billing/plan", { plan: "pro" }))).toMatchObject({ plan: { id: "starter" }, subscription: { plan: "starter", nextPlan: null, state: "active" } });
+    const again = await c.web("POST", "/billing/plan", { plan: "pro" });
+    expect(again.status).toBe(409);
+    expect(JSON.stringify(again)).toContain("still being processed");
+    expect(await (await getDb()).select().from(schema.trouble)).toEqual(before); // nothing broke, so the owner isn't told
+    c.sub.product_id = "pdt_pro";
+    await tell("subscription.plan_changed", c.id);
+    expect((await billing(c.web)).plan.id).toBe("pro");
   });
   it("ends with the paid month, after a few days' grace, and says so when a payment fails", async () => {
     const c = await customer("Sol", "pro");

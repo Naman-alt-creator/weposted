@@ -40,7 +40,7 @@ const QUESTIONS: [string, string][] = [
   ["Can I add a second brand or a second X account?", "No. WePosted is for one person and one brand, with one account on each channel. That keeps each channel’s agent on one voice. You can disconnect an account and connect another at any time."],
   ["Why is there a limit on X posts?", "X charges for every post an app sends, and over ten times more for one with a link, so the plans leave links on X out. Connect your own X app and both limits go away: X then bills you directly."],
   ["What does running it myself cost?", "WePosted itself costs nothing. You pay for your server, your AI provider and any network that charges you, such as X."],
-  ["Can I change plan or cancel?", "Yes, in Settings under Plan. A bigger plan starts right away, and you pay its price less what’s left of your current month. A smaller one starts when your paid month ends. If you cancel, you keep your plan until then."],
+  ["Can I change plan or cancel?", "Yes, in Settings under Plan. A bigger plan starts as soon as your payment goes through, usually right away, and you pay its price less what’s left of your current month. A smaller one starts when your paid month ends. If you cancel, you keep your plan until then."],
   ["Can I get my money back?", "Yes. Write to us within 7 days of your first payment and you get all of it back, without giving a reason. Later payments aren’t refunded."],
   ["Can I start on a paid plan today?", "Not everyone can yet. The hosted app is still being set up, and sign-in isn’t open to everyone. You can run your own copy today."],
 ];

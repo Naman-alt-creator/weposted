@@ -32,7 +32,7 @@ A post from a release uses a draft, and a new version of a page uses an article,
 
 1. In Dodo's **test mode**, create an API key. Set `DODO_PAYMENTS_API_KEY` and leave `DODO_PAYMENTS_MODE=test`.
 2. Add your own email to `WEPOSTED_UNLIMITED_EMAILS`. From here on, everyone else needs a plan.
-3. `npm run billing:setup` creates the two products. Running it again adds only what's missing.
+3. `npm run billing:setup` creates the two products. Running it again adds only what's missing. If your Dodo account also sells something else, add a brand for WePosted there first and set its id as `DODO_PAYMENTS_BRAND_ID` for this command.
 4. In Dodo, add a webhook for `{WEPOSTED_URL}/api/billing/webhook` with every `subscription.*` event. Set its secret as `DODO_PAYMENTS_WEBHOOK_KEY`.
 5. Set `WEPOSTED_SUPPORT_EMAIL`, and read `/terms`, `/privacy` and `/refunds`. They describe the WePosted we host, so change them to fit you.
 6. Buy a plan with a [test card](https://docs.dodopayments.com/miscellaneous/test-mode-vs-live-mode), change it and cancel it.
