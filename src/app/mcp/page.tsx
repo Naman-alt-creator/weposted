@@ -3,6 +3,7 @@ import { PLANS } from "@/core/plans";
 import { breadcrumbs, pageMetadata, REPO, SITE } from "@/core/site";
 import { End } from "@/ui/end";
 import { Faq, faqData } from "@/ui/faq";
+import { AskForOne } from "@/ui/legal";
 import { Icon, type IconName } from "@/ui/icons";
 import { Address, ChatExample, Connect } from "@/ui/mcp";
 import m from "@/ui/mcp.module.css";
@@ -78,7 +79,7 @@ export default function Page() {
       <section className={s.part} id="pricing">
         <h2 className={s.h2}>Part of every plan</h2>
         <Prices />
-        <p className={s.fine}>In US dollars, before any sales tax. Sign-in to the version we host isn’t open to everyone yet. You can <a className={s.u} href="/open-source">run your own copy</a> today. <a className={s.u} href="/pricing">Compare the plans</a></p>
+        <p className={s.fine}>In US dollars, before any sales tax. <AskForOne />You can also <a className={s.u} href="/open-source">run your own copy</a>. <a className={s.u} href="/pricing">Compare the plans</a></p>
       </section>
 
       <section className={s.part} id="questions">

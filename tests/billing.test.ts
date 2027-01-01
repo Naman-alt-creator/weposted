@@ -26,7 +26,7 @@ beforeAll(() => {
   Object.assign(process.env, { DODO_PAYMENTS_API_KEY: "test-key", DODO_PAYMENTS_WEBHOOK_KEY: `whsec_${SECRET}` });
   net = mockNetwork((r) => {
     const url = new URL(r.url);
-    if (url.origin !== "https://test.dodopayments.com" || down) return down ? { status: 503, json: { message: "down" } } : undefined;
+    if (!["https://test.dodopayments.com", "https://live.dodopayments.com"].includes(url.origin) || down) return down ? { status: 503, json: { message: "down" } } : undefined;
     const body = r.body ? JSON.parse(r.body) : {};
     const at = `${r.method} ${url.pathname}`;
     if (at === "GET /products") return { json: { items: products } };
@@ -167,6 +167,22 @@ describe("paying", () => {
     c.sub.product_id = "pdt_pro";
     await tell("subscription.plan_changed", c.id);
     expect((await billing(c.web)).plan.id).toBe("pro");
+  });
+  it("stops counting a plan from test mode once real payments are on, and lets them buy a real one", async () => {
+    const c = await customer("Quilla", "starter");
+    expect((await billing(c.web)).plan.id).toBe("starter");
+    process.env.DODO_PAYMENTS_MODE = "live";
+    try {
+      expect(await billing(c.web)).toMatchObject({ test: false, plan: null, subscription: null });
+      // Bought again with real money: the test plan doesn't make it a second one, and its customer isn't sent along.
+      expect(ok(await c.web("POST", "/billing/checkout", { plan: "pro" })).url).toContain("checkout");
+      expect(JSON.parse(net.sent.find((r) => r.url.endsWith("/checkouts"))!.body).customer).toMatchObject({ email: expect.any(String) });
+      subs.set("sub_real", { ...c.sub, subscription_id: "sub_real", product_id: "pdt_pro", customer: { customer_id: "cus_real" } });
+      expect((await tell("subscription.active", "sub_real")).status).toBe(200);
+      expect(await billing(c.web)).toMatchObject({ plan: { id: "pro" }, subscription: { plan: "pro", state: "active" } });
+      expect(subs.get("sub_real")!.cancel_at_next_billing_date).toBe(false);
+    } finally { delete process.env.DODO_PAYMENTS_MODE; }
+    expect((await billing(c.web)).plan).toBeNull(); // and a real plan isn't used for trying things out
   });
   it("ends with the paid month, after a few days' grace, and says so when a payment fails", async () => {
     const c = await customer("Sol", "pro");

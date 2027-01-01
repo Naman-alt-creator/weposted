@@ -11,6 +11,9 @@ const listed = (name: string) => (process.env[name] ?? "").toLowerCase().split(/
  */
 export const openToAll = () => !listed("WEPOSTED_ALLOWED_EMAILS").length && (!hosted() || Boolean(process.env.DODO_PAYMENTS_API_KEY && process.env.DODO_PAYMENTS_MODE === "live"));
 
+/** The WePosted we host, while its owner adds people by hand. Pages that mention it stop doing so once it opens. */
+export const byHand = () => hosted() && !openToAll();
+
 /**
  * The one person who can sign in with a password, for people who run their own copy and don't want to set up Google first.
  * Null without both settings, with a short password, and always on weposted.app.

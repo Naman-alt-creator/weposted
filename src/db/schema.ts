@@ -451,6 +451,7 @@ export const subscriptions = pgTable("subscriptions", {
   startsAt: ts("starts_at").notNull(), // the paid month: allowances start again with it
   endsAt: ts("ends_at").notNull(),
   cancelAtEnd: boolean("cancel_at_end").notNull().default(false),
+  live: boolean("live"), // paid with real money, or null when that wasn't noted yet
   createdAt: created(),
   updatedAt: updated(),
 });

@@ -2,6 +2,12 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
+## 1 January 2027, seventh release
+
+**Changed**
+- Plans bought in Dodo's test mode stop counting once `DODO_PAYMENTS_MODE` is `live`, so nobody keeps a plan they never paid for, and whoever tried one out can buy a real one
+- weposted.app says how to ask for an account. That sentence goes away by itself once sign-in is open to everyone
+
 ## 1 January 2027, sixth release
 
 **New**

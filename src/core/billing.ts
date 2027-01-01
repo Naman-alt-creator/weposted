@@ -6,7 +6,7 @@ import { getDb, schema, type DB } from "@/db";
 import { AppError } from "./errors";
 import { baseUrl } from "./media";
 import { keyState } from "./own-key";
-import { billingOn, lockOwner, ownedBrands, PLANS, planById, planOf, usageOf, type Plan } from "./plans";
+import { billingOn, counts, livePayments as live, lockOwner, ownedBrands, PLANS, planById, planOf, usageOf, type Plan } from "./plans";
 import { report } from "./trouble";
 
 const s = schema.subscriptions;
@@ -18,7 +18,6 @@ type DodoSubscription = {
 type DodoProduct = { product_id: string; price?: number | null; metadata?: Record<string, unknown> };
 
 export const PLAN_TAG = "weposted_plan";
-const live = () => process.env.DODO_PAYMENTS_MODE === "live";
 /** DODO_PAYMENTS_URL points somewhere else for trying things out with a pretend Dodo. */
 export const dodoUrl = () => process.env.DODO_PAYMENTS_URL || (live() ? "https://live.dodopayments.com" : "https://test.dodopayments.com");
 
@@ -63,7 +62,7 @@ async function planOfProduct(id: string): Promise<string | null> {
   return typeof tag === "string" && planById(tag) ? tag : null;
 }
 
-const mine = async (userId: string): Promise<Sub | undefined> => (await (await getDb()).select().from(s).where(eq(s.userId, userId)))[0];
+const mine = async (userId: string): Promise<Sub | undefined> => (await (await getDb()).select().from(s).where(eq(s.userId, userId))).find(counts);
 /** Dodo still bills it, or tries to. */
 const open = (x: Sub | undefined) => Boolean(x && ["active", "past_due", "on_hold", "paused"].includes(x.status));
 
@@ -155,14 +154,14 @@ export async function syncSubscription(id: string): Promise<void> {
   const next = d.scheduled_change ? await planOfProduct(d.scheduled_change.product_id) : null;
   const values = {
     providerId: id, customerId: d.customer.customer_id, plan, nextPlan: next === plan ? null : next, status: d.status,
-    startsAt: new Date(d.previous_billing_date), endsAt: new Date(d.next_billing_date), cancelAtEnd: d.cancel_at_next_billing_date, updatedAt: new Date(),
+    startsAt: new Date(d.previous_billing_date), endsAt: new Date(d.next_billing_date), cancelAtEnd: d.cancel_at_next_billing_date, live: live(), updatedAt: new Date(),
   };
   const double = await db.transaction(async (t) => {
     const tx = t as unknown as DB;
     await lockOwner(tx, userId);
     const [now] = await tx.select().from(s).where(eq(s.userId, userId));
     // An old subscription's last message must not replace the one in use. Two in use means someone paid twice.
-    if (now && now.providerId !== id && open(now)) return PAID.includes(d.status) && !d.cancel_at_next_billing_date;
+    if (now && now.providerId !== id && open(now) && counts(now)) return PAID.includes(d.status) && !d.cancel_at_next_billing_date;
     await tx.insert(s).values({ userId, ...values }).onConflictDoUpdate({ target: s.userId, set: values });
     return false;
   });
@@ -188,8 +187,8 @@ export async function refresh(userId: string, id?: string) {
 /** Messages can get lost. Paid months that seem to be over are looked up before anyone loses their plan. */
 export async function sweepSubscriptions(now = new Date()) {
   if (!billingOn()) return;
-  const rows = await (await getDb()).select({ id: s.providerId }).from(s).where(and(inArray(s.status, PAID), lt(s.endsAt, now)));
-  for (const r of rows) await syncSubscription(r.id).catch((e) => report("billing", e));
+  const rows = await (await getDb()).select({ id: s.providerId, live: s.live }).from(s).where(and(inArray(s.status, PAID), lt(s.endsAt, now)));
+  for (const r of rows.filter(counts)) await syncSubscription(r.id).catch((e) => report("billing", e));
 }
 
 /** Standard Webhooks: a signature over the id, the time and the exact body. */

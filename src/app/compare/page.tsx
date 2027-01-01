@@ -1,4 +1,5 @@
 import { GROUPS, RIVALS } from "@/core/rivals";
+import { byHand } from "@/core/access";
 import { pageMetadata } from "@/core/site";
 import { Rivals } from "@/ui/rivals";
 import { Part, Site } from "@/ui/site";
@@ -18,7 +19,7 @@ export default function Page() {
         ["You want a free hosted plan", "Ours is free only on your own server. Buffer, Publer, Metricool and Typefully have free plans they host."],
         ["You send clients reports", "WePosted shows results in the app and makes no reports. Metricool, SocialPilot and Sendible do."],
         ["You want to answer or message people automatically", "WePosted never does. Taplio and Hypefury offer it."],
-        ["You need it open to everyone today", "Sign-in to our hosted version isn’t open to everyone yet, and some networks must still approve it. You can run your own copy now."],
+        ["You need every network today", `Facebook must still approve our hosted version.${byHand() ? " We also add new accounts to it one by one for now." : ""} You can run your own copy now.`],
       ]} />
     </Site>
   );

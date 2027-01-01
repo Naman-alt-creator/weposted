@@ -1,6 +1,6 @@
 // What each customer really cost in the paid month so far, next to what they pay: npm run margins. Prints no names or addresses.
 import { getDb, schema } from "../src/db";
-import { aiSpent, monthAt, planById, usageOf } from "../src/core/plans";
+import { aiSpent, counts, monthAt, planById, usageOf } from "../src/core/plans";
 import { platform } from "../src/platforms";
 
 const dollars = (cents: number) => Number((cents / 100).toFixed(2));
@@ -11,7 +11,7 @@ async function main() {
   const table = [];
   for (const s of rows) {
     const p = planById(s.plan);
-    if (!p || !["active", "past_due"].includes(s.status)) continue;
+    if (!p || !counts(s) || !["active", "past_due"].includes(s.status)) continue;
     const { used } = await usageOf(s.userId);
     const ai = await aiSpent(s.userId, monthAt(s.startsAt).from);
     const posts = (used.paidPosts - used.paidLinks) * x.post + used.paidLinks * x.link;

@@ -12,7 +12,7 @@ Add your website. In a few minutes it writes your strategy, checks your site for
 
 **Who it's for:** solo founders and small teams with a website, who know they should post and keep putting it off. It also suits a young SaaS company before its first marketing hire, and consultants who want to be on LinkedIn and X without giving it their week. It works for one person and one brand, so it isn't made for agencies.
 
-> **Status: early.** The app, API, command line and MCP server work, and every change is tested. LinkedIn has published a real post. The other channels have only been tried against pretend servers so far. The version we host at [weposted.app](https://weposted.app) isn't open to everyone yet, so for now you run your own.
+> **Status: early.** The app, API, command line and MCP server work, and every change is tested. LinkedIn has published a real post. The other channels have only been tried against pretend servers so far. For the version we host at [weposted.app](https://weposted.app), we add new accounts one by one for now. You can run your own today.
 
 ## Try it on your computer
 

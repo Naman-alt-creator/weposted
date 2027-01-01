@@ -73,6 +73,8 @@ export async function assertSpace(workspaceId: string, bytes: number) {
 }
 
 export const billingOn = () => Boolean(process.env.DODO_PAYMENTS_API_KEY);
+/** Whether payments take real money. */
+export const livePayments = () => process.env.DODO_PAYMENTS_MODE === "live";
 export const planById = (id: string) => PLANS.find((p) => p.id === id);
 const free = (email: string) => (process.env.WEPOSTED_UNLIMITED_EMAILS ?? "").toLowerCase().split(/[\s,;]+/).includes(email.toLowerCase());
 
@@ -82,7 +84,9 @@ export const LATE = 3 * DAY;
 const PAYING = ["active", "past_due"];
 
 type Sub = typeof schema.subscriptions.$inferSelect;
-export const planOf = (s: Sub | null | undefined, now = Date.now()) => (s && PAYING.includes(s.status) && +s.endsAt + LATE > now ? planById(s.plan) ?? null : null);
+/** A plan from trying payments out doesn't count once real payments are on, nor the other way round. */
+export const counts = (s: Pick<Sub, "live">) => s.live === null || s.live === livePayments();
+export const planOf = (s: Sub | null | undefined, now = Date.now()) => (s && counts(s) && PAYING.includes(s.status) && +s.endsAt + LATE > now ? planById(s.plan) ?? null : null);
 
 /** `own`: the AI work runs on their own key, so the plan shows no limits on it. */
 export type Access = { ownerId: string; plan: Plan | null; startsAt: Date; own: boolean };

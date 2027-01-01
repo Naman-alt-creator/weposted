@@ -2,7 +2,7 @@
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { getDb, rowsOf, schema } from "@/db";
 import { hosted, openToAll } from "./access";
-import { aiCents, billingOn, searchCents } from "./plans";
+import { aiCents, billingOn, livePayments, searchCents } from "./plans";
 
 const SWEPT = "swept";
 /** The hourly work is done once more. */
@@ -22,7 +22,7 @@ export async function serverStatus() {
   const [[row], calls, trouble, hourly] = await Promise.all([
     db.execute(sql`SELECT
       (SELECT count(*)::int FROM users) AS people,
-      (SELECT count(*)::int FROM subscriptions WHERE status IN ('active', 'past_due') AND ends_at > now()) AS paying,
+      (SELECT count(*)::int FROM subscriptions WHERE status IN ('active', 'past_due') AND ends_at > now() AND coalesce(live, ${livePayments()}) = ${livePayments()}) AS paying,
       (SELECT count(*)::int FROM versions WHERE status = 'scheduled' AND scheduled_at < now() - interval '30 minutes') AS late,
       (SELECT count(*)::int FROM jobs WHERE status = 'queued' AND run_at < now() - interval '30 minutes') AS waiting`).then((r) => rowsOf<Record<"people" | "paying" | "late" | "waiting", number>>(r)),
     db.select({ model: c.model, i: sql<number>`sum(${c.inputTokens})::float`, o: sql<number>`sum(${c.outputTokens})::float`, s: sql<number>`sum(${c.searches})::float` }).from(c).where(and(eq(c.own, false), gte(c.createdAt, monthStart))).groupBy(c.model),

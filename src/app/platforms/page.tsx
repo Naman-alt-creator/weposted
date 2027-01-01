@@ -2,6 +2,7 @@ import { pageMetadata, REPO } from "@/core/site";
 import { PLATFORMS, TAKE_ARTICLES } from "@/platforms";
 import type { Platform } from "@/platforms/types";
 import { Site } from "@/ui/site";
+import { AskForOne } from "@/ui/legal";
 import s from "@/ui/site.module.css";
 
 export const metadata = pageMetadata("/platforms");
@@ -39,7 +40,7 @@ export default function Page() {
         <h2 className={s.h2}>What you can connect today</h2>
         <dl className={s.grid}>
           <div><dt>On your own server</dt><dd>All of them. Networks where you sign in need an app of your own with that network, and some review it first. The <a className={s.u} href={`${REPO}/blob/main/docs/CHANNELS.md`}>channel guide</a> says what each one asks for.</dd></div>
-          <div><dt>On the hosted version</dt><dd>LinkedIn, X, Reddit, Bluesky, Mastodon, Dev.to and Product Hunt. The hosted app is still being set up, so sign-in isn’t open to everyone yet.</dd></div>
+          <div><dt>On the hosted version</dt><dd>LinkedIn, X, Reddit, Bluesky, Mastodon, Dev.to and Product Hunt. <AskForOne /></dd></div>
           <div><dt>Not on the hosted version yet</dt><dd>Facebook Pages. Facebook has to approve our app first.</dd></div>
           <div><dt>Articles</dt><dd>The Writer agent can send an article to {TAKE_ARTICLES.map((p) => p.name).join(", ").replace(/, ([^,]*)$/, " or $1")}, or you copy it to your own site.</dd></div>
           <div><dt>How well each one is tested</dt><dd>LinkedIn has published a real post. The others have only been tried against test servers so far.</dd></div>

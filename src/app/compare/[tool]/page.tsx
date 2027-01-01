@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CHECKED, OURS, pathOf, rival, RIVALS, versus, type Rival } from "@/core/rivals";
 import { pageMetadata, REPO } from "@/core/site";
+import { AskForOne } from "@/ui/legal";
 import { Logo, Ours, Rivals } from "@/ui/rivals";
 import { Part, Site } from "@/ui/site";
 import s from "@/ui/site.module.css";
@@ -39,7 +40,7 @@ export function Comparison({ r }: { r: Rival }) {
           <thead><tr><th scope="col">What you get</th><th scope="col"><span className={s.chan}><Ours size={24} />WePosted</span></th><th scope="col"><span className={s.chan}><Logo r={r} size={24} />{r.name}</span></th></tr></thead>
           <tbody>{(Object.keys(OURS) as (keyof typeof OURS)[]).filter((k) => r.rows[k]).map((k) => <tr key={k}><th scope="row">{k}</th><td data-label="WePosted">{OURS[k]}</td><td data-label={r.name}>{r.rows[k]}</td></tr>)}</tbody>
         </table>
-        <p className={s.fine}>WePosted is new. Sign-in to the version we host isn’t open to everyone yet, and <a className={s.u} href="/platforms#ready">some networks</a> must still approve it. You can <a className={s.u} href="/open-source">run your own copy</a> today.</p>
+        <p className={s.fine}>WePosted is new, and <a className={s.u} href="/platforms#ready">some networks</a> must still approve it. <AskForOne />You can also <a className={s.u} href="/open-source">run your own copy</a> today.</p>
       </section>
       <Part id="weposted" title={none ? "Why it can be worth it" : "Where WePosted is better"} items={r.us} />
       <Part id="them" title={none ? "When not posting is right" : `Where ${name} is better`} items={r.them} />
