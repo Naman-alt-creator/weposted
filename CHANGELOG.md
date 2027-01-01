@@ -2,6 +2,12 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
+## 1 January 2027, third release
+
+**Changed**
+- The first research asks about the brand's own buyer and looks in forums and on review sites first. Where those say too little, it searches the rest of the web. At most about $0.08 for each brand
+- A strategy names the narrowest customer your pages describe first, and never adds one because other sites talk about them
+
 ## 1 January 2027, second release
 
 **New**

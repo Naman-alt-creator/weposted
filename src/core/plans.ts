@@ -267,8 +267,8 @@ async function spare(a: Access & { plan: Plan }): Promise<number> {
   const channels = (await channelsOf((await ownedBrands(a.ownerId)).map((b) => b.id))).length;
   return plan.costs.ai - (await aiSpent(a.ownerId, month.from)) - left * lightDraft(channels) - extras.reduce((n, x) => n + x, 0);
 }
-/** The most one round of looking around the web costs, in cents: three searches and the pages of five competitors. */
-const RESEARCH = 7;
+/** The most one round of looking around the web costs, in cents: three searches, two of them again on the whole web, and the pages of five competitors. */
+const RESEARCH = 8;
 /** May the first research also look at other sites? Always on your own server. With a plan, only from money nothing else needs, and with enough left to write the strategy well. */
 export async function mayResearch(workspaceId: string): Promise<boolean> {
   if (!billingOn()) return true;

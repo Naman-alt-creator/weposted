@@ -242,7 +242,7 @@ describe("the wider first research", () => {
   const look = (path: string, b: any) => {
     if (path === "/extract") return { results: b.urls.filter((u: string) => !u.includes("/about")).map((u: string) => ({ url: u, raw_content: u.includes("rival") ? `# Rival\n${"Payroll for restaurants. ".repeat(20)} [Plans](https://x) from $19 a month` : `# Acme\n${u}\n${LONG}` })) };
     if (b.query.includes("Acme")) return { results: [RESULT("https://reviews.example/acme", `People at 127.0.0.1 like it`), RESULT("https://other.example/acme", "Another Acme that makes anvils")] };
-    return { results: [RESULT(`https://forum.example/${b.query.replace(/ /g, "-")}`, "Shift changes make payday a mess.")] };
+    return { results: [1, 2].map((n) => ({ ...RESULT(`https://forum.example/${b.query.replace(/ /g, "-")}/${n}`, "Shift changes make payday a mess."), score: 0.6 })) };
   };
   const words = { name: "Acme", buyers: "bakery payroll complaints", market: "choose payroll software" };
   it("asks what others say, leaves out namesakes, and lists what it read", async () => {
@@ -250,13 +250,30 @@ describe("the wider first research", () => {
     say = (b) => ("buyers" in (b.text.format.schema.properties) ? words : { about: "Payroll for bakeries.", perWeek: 3 });
     const lines: string[] = [];
     const { row } = await makeStrategy(me.workspaceId, site, await readSite(site, me.workspaceId), async (l) => { lines.push(l); });
-    expect(row.plan.sources!.map((s) => s.url)).toEqual(["https://reviews.example/acme", "https://forum.example/bakery-payroll-complaints", "https://forum.example/choose-payroll-software"]);
-    expect(lines).toEqual(["Searched the web and read 3 pages about your market: reviews.example  forum.example"]);
+    expect(row.plan.sources!.map((s) => s.url)).toEqual(["https://reviews.example/acme", "https://forum.example/bakery-payroll-complaints/1", "https://forum.example/bakery-payroll-complaints/2", "https://forum.example/choose-payroll-software/1", "https://forum.example/choose-payroll-software/2"]);
+    expect(lines).toEqual(["Searched the web and read 5 pages about your market: reviews.example  forum.example"]);
     const last = calls.at(-1)!.body;
     expect(JSON.stringify(last)).toContain("Shift changes make payday a mess."); expect(JSON.stringify(last)).not.toContain("anvils");
     // Three deep searches, two credits each. The site itself was read without Tavily.
     expect(net.sent.map((s) => new URL(s.url).pathname)).toEqual(["/search", "/search", "/search"]);
     expect((await (await getDb()).select().from(schema.aiCalls).where(eq(schema.aiCalls.workspaceId, me.workspaceId))).filter((c) => c.model.startsWith("tavily/")).reduce((n, c) => n + c.searches, 0)).toBe(6);
+  });
+  it("looks in forums and reviews first, and on the whole web only when those say too little", async () => {
+    const me = await on("wide-where", null), asked: any[] = []; process.env.TAVILY_API_KEY = "tvly";
+    tavily = (path, b) => { asked.push(b);
+      if (b.include_domains) return { results: b.query === words.market ? [1, 2, 3].map((n) => ({ ...RESULT(`https://www.g2.com/${n}`, "It broke on the first payday."), score: 0.7 })) : [{ ...RESULT("https://www.quora.com/bakery", "What is it like to work at a bakery?"), score: 0.22 }, { ...RESULT("https://www.reddit.com/r/bakery", "Payroll eats my Sunday."), score: 0.6 }] };
+      return { results: b.query === words.buyers ? [{ ...RESULT("https://baker.example/blog", "Payday takes me an evening."), score: 0.3 }] : [] }; };
+    say = () => words;
+    const found = await lookAround({ ...(await getBrand(me.workspaceId)), audience: "Owners of very small bakeries" }, site, [{ url: site, text: LONG }]);
+    // The far-off match is left out. One close one is too few, so the rest of the web is asked too, for one credit.
+    expect(found.map((f) => f.url)).toEqual(["https://www.reddit.com/r/bakery", "https://baker.example/blog", "https://www.g2.com/1", "https://www.g2.com/2", "https://www.g2.com/3"]);
+    expect(Object.keys(found[0]).sort()).toEqual(["text", "title", "url"]);
+    const of = (q: string) => asked.filter((b) => b.query === q).map((b) => [b.search_depth, Boolean(b.include_domains)]);
+    expect([of(words.buyers), of(words.market)]).toEqual([[["advanced", true], ["basic", false]], [["advanced", true]]]);
+    expect(asked.find((b) => b.query === words.buyers).include_domains).toContain("indiehackers.com");
+    expect(asked.find((b) => b.query === words.market).include_domains).toContain("capterra.com");
+    expect(asked.every((b) => b.include_domains || b.exclude_domains.length === 1)).toBe(true);
+    expect(JSON.stringify(calls[0].body)).toContain("Owners of very small bakeries");
   });
   it("reads a site that turns us away, and goes on without Tavily when it is down", async () => {
     const me = await on("wide-closed", null), closed = `${site}/closed`;
