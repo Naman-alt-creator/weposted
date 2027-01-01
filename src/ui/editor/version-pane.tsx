@@ -69,6 +69,8 @@ export function VersionPane({ v, original, platform, accounts, timezone, rewriti
   const account = accounts.find((a) => a.id === accountId);
   const finished = [content.title, thread ? parts.join("\n\n") : content.text].filter(Boolean).join("\n\n");
 
+  // What stops it from going out is said above the preview, so nobody has to scroll to find it.
+  const issues = (level: "block" | "warn") => { const list = locked ? [] : v.issues.filter((i) => (i.level === "block") === (level === "block")); return list.length > 0 && <ul className="issues" aria-label={level === "block" ? "To fix first" : "Checks"}>{list.map((i, n) => <li key={n} className={level === "block" ? "err" : "warn"}>{level === "block" ? "Fix first: " : "Check: "}{i.message}</li>)}</ul>; };
   // Clicking the words in the composer opens the editor with the cursor in the text.
   const open = () => { if (window.getSelection()?.toString()) return; setEditing(true); requestAnimationFrame(() => { const t = form.current?.querySelector("textarea"); t?.focus(); t?.setSelectionRange(t.value.length, t.value.length); }); };
   const counts = v.lengths;
@@ -90,11 +92,12 @@ export function VersionPane({ v, original, platform, accounts, timezone, rewriti
             <form className="inline" onSubmit={(e) => { e.preventDefault(); act("done", "published", link ? { url: link } : {}); }}><input aria-label="Link to the published post" type="url" pattern="https://.*" title="A link starting with https://" value={link} placeholder="Link to it (optional)" onChange={(e) => setLink(e.target.value)} /><button className="btn primary" disabled={!!busy}>I published it</button></form></div>
         )}
 
+        {issues("block")}
         <Composer v={{ platform: v.platform, platformName: platform.name, format: format.id, settings, body: format.body, content, files, comment: v.firstComment, account: v.account && account ? { ...v.account, ...account } : v.account, titled: format.needsTitle || format.body === "outline" || format.media.min > 0 }}
           length={thread ? undefined : counts[0]} onEdit={locked ? undefined : open} onPost={!locked && (v.status === "draft" || holds) ? onSchedule : undefined} />
         <p className="between meta"><span>{platform.formats.length > 1 ? format.name : ""}</span><span className="num">{total}</span></p>
         <Said v={v} />
-        {!locked && v.issues.length > 0 && <ul className="issues" aria-label="Checks">{v.issues.map((i, n) => <li key={n} className={i.level === "block" ? "err" : "warn"}>{i.level === "block" ? "Fix first: " : "Check: "}{i.message}</li>)}</ul>}
+        {issues("warn")}
         {!editing && <p className="meta">{changes({ ...v, content }, original, format)}</p>}
         {editing && <div className="card" ref={form} style={{ padding: 16 }}>
         {(platform.formats.length > 1 || accounts.length > 1) && (

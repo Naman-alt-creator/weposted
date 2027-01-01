@@ -72,6 +72,28 @@ describe("smart crossposting", () => {
     ok(await web("POST", `/posts/${post.id}/adapt`, { platforms: ["linkedin"], overwrite: true }));
     expect((await version(li.id)).content.text).toContain("One more thing");
   });
+  it("posts someone's own words as they are, and keeps up with them until they're approved", async () => {
+    const post = ok(await web("POST", "/posts", { body: "My own words." }));
+    const mine = ok(await web("POST", `/posts/${post.id}/versions`, { platform: "x" }));
+    expect(mine).toMatchObject({ own: true, edited: false, ready: true, content: { text: "My own words." } });
+    let now = ok(await web("PATCH", `/posts/${post.id}`, { body: "My own words, and more." }));
+    expect(now.versions[0]).toMatchObject({ outdated: false, content: { text: "My own words, and more." } });
+    ok(await web("POST", `/posts/${post.id}/schedule`, { versionIds: [mine.id], mode: "queue" }));
+    now = ok(await web("PATCH", `/posts/${post.id}`, { body: "Changed after the yes." }));
+    expect(now.versions[0]).toMatchObject({ status: "scheduled", outdated: true, content: { text: "My own words, and more." } });
+  });
+  it("gives a picture added later to every draft, but not to one with files of its own or an approved one", async () => {
+    const { post, versions } = await adapted();
+    const [first, second] = [await upload(web, await png(800, 800)), await upload(web, await png(900, 900))];
+    const id = (p: string) => versions.find((v: any) => v.platform === p).id;
+    ok(await web("PATCH", `/versions/${id("threads")}`, { mediaIds: [second.id] }));
+    ok(await web("POST", `/posts/${post.id}/schedule`, { versionIds: [id("x")], mode: "queue" }));
+    const now = ok(await web("PATCH", `/posts/${post.id}`, { mediaIds: [first.id] }));
+    const files = Object.fromEntries(now.versions.map((v: any) => [v.platform, v.media.map((m: any) => m.id)]));
+    expect(files).toMatchObject({ linkedin: [first.id], threads: [second.id], x: [] });
+    const gone = ok(await web("PATCH", `/posts/${post.id}`, { mediaIds: [] }));
+    expect(gone.versions.find((v: any) => v.platform === "linkedin").media).toEqual([]);
+  });
   it("refuses to schedule a version that breaks the platform's rules", async () => {
     const { post, versions } = await adapted(BODY, ["x"]);
     ok(await web("PATCH", `/versions/${versions[0].id}`, { format: "post", text: "y".repeat(281) }));

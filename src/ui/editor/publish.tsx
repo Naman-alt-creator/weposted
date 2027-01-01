@@ -30,7 +30,8 @@ export function Publish({ versions, timezone, on, before, onDone, onClose }: { v
     await before();
     const r = await api<{ scheduled: Version[]; failed: { platform: string; reason: string }[] }>("POST", `/posts/${open[0].postId}/schedule`, { versionIds: chosen.map((v) => v.id), mode, ...(mode === "at" ? { at } : {}) });
     r.failed.forEach((f) => toast(f.reason, true));
-    if (r.scheduled.length) toast(mode === "now" ? "Publishing now." : `${plural(r.scheduled.length, "post")} approved.`);
+    const times = [...new Set(r.scheduled.map((v) => v.scheduledAt!))].sort();
+    if (r.scheduled.length) toast(mode === "now" ? "Publishing now." : `${plural(r.scheduled.length, "post")} approved. ${times.length > 1 ? "The first goes" : r.scheduled.length > 1 ? "They go" : "It goes"} out ${when(times[0], timezone)}.`);
     await onDone(mode !== "now" && !r.failed.length && chosen.length === open.length); // everything has a time
     onClose();
   });

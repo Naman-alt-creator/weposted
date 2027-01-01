@@ -91,7 +91,7 @@ export async function present(workspaceId: string, rows: VersionRow[]) {
       content: v.content,
       media: c.media.map((m) => ({ id: m.id, kind: m.kind, mime: m.mime, width: m.width, height: m.height, alt: m.alt, url: `/api/media/${m.id}` })),
       settings: v.settings, firstComment: c.comment, lengths: c.counts, issues, ready: !blocked(issues),
-      edited: v.edited, outdated: Boolean(post && v.sourceHash && v.sourceHash !== sourceHash(post)),
+      own: !v.written, edited: v.edited, outdated: Boolean(post && v.sourceHash && v.sourceHash !== sourceHash(post)),
       seen, approval: said ? { decision: said.decision, by: said.byName, note: said.note, at: said.createdAt } : null,
       status: v.status, scheduledAt: v.scheduledAt, publishedAt: v.publishedAt, url: v.externalUrl,
       composeUrl: v.status === "needs_action" && c.account && p.composeUrl ? p.composeUrl(c.account, v.format) : null,

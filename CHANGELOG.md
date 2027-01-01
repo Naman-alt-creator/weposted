@@ -2,6 +2,17 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
+## 1 January 2027, fifth release
+
+**New**
+- "Use my text as it is" in the post window: your own words go to every channel unchanged, without using an AI draft. Until you approve them, they follow what you change
+- The Post button in a channel's preview works before an agent has written anything
+- After you approve, the message says when the post goes out
+
+**Fixed**
+- A picture added after the versions were written is now in every draft, instead of being left out. Approved posts stay as you approved them, and the window says so when you change the original afterwards
+- What stops a post from going out is said above its preview
+
 ## 1 January 2027, fourth release
 
 **New**

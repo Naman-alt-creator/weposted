@@ -35,7 +35,7 @@ Connecting accounts and managing keys can only be done by a signed-in person, so
 To write one post yourself:
 
 1. `posts.create` saves the original.
-2. `posts.adapt` writes a version for each platform. It never replaces a version someone edited unless `overwrite` is true.
+2. `posts.adapt` writes a version for each platform. It never replaces a version someone edited unless `overwrite` is true. To post your own words unchanged, use `versions.create` instead. That uses no AI draft, and the version follows the original until someone edits or approves it.
 3. Review. Each version has `ready`, `lengths` and `issues`. A `block` issue stops publishing. A `warn` issue, such as a number that isn't in the original, is for a person to judge.
 4. `versions.update` edits one version.
 5. `posts.approve` with mode `at`, `queue` or `now`.

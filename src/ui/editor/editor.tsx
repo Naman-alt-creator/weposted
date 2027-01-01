@@ -41,6 +41,7 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
   const { close } = useWindow();
   const [writing, setWriting] = useState<string[]>([]);
   const [kept, setKept] = useState<Adapted["skipped"]>([]);
+  const [late, setLate] = useState(false); // the files changed after a version was approved
   const [rounds, setRounds] = useState<Record<string, number>>({}); // redraws a version whose text was replaced
   const [scheduling, setScheduling] = useState<boolean | string>(false); // true for every version, or the ID of one
   const { busy, run } = useAction();
@@ -49,6 +50,8 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
   const id = useRef(post?.id);
   const [made, setMade] = useState(Boolean(post));
   const flushPane = useRef<() => Promise<void>>(async () => {}); // saves what was just typed in the open version
+  const shown = useRef(versions);
+  useEffect(() => { shown.current = versions; });
 
   const put = useCallback((list: Version[]) => setVersions((old) => [...old.map((v) => list.find((n) => n.id === v.id) ?? v), ...list.filter((n) => !old.some((v) => v.id === n.id))]), []);
   const refresh = useCallback(async () => { if (id.current) setVersions((await api<Post>("GET", `/posts/${id.current}`)).versions); }, []);
@@ -61,9 +64,14 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
       window.history.replaceState(null, "", `/compose/${p.id}`);
       return;
     }
+    await flushPane.current();
     const p = await api<Post>("PATCH", `/posts/${id.current}`, patch);
-    // The versions' own text may be newer here, so only take what the original decides.
-    setVersions((old) => old.map((v) => { const n = p.versions.find((x) => x.id === v.id); return n ? { ...v, outdated: n.outdated, firstComment: n.firstComment, issues: n.issues, ready: n.ready } : v; }));
+    // Drafts take on the original's files, and its words where the text is the person's own. Those are drawn again.
+    const files = (v: Version) => v.media.map((m) => m.id).join();
+    const moved = p.versions.filter((n) => shown.current.some((v) => v.id === n.id && (files(v) !== files(n) || (n.own && !n.edited && v.content.text !== n.content.text)))).map((n) => n.id);
+    setVersions((old) => old.map((v) => { const n = p.versions.find((x) => x.id === v.id); return !n ? v : moved.includes(v.id) ? n : { ...v, outdated: n.outdated, firstComment: n.firstComment, issues: n.issues, ready: n.ready }; }));
+    if (moved.length) setRounds((r) => ({ ...r, ...Object.fromEntries(moved.map((v) => [v, (r[v] ?? 0) + 1])) }));
+    if (patch.mediaIds && p.versions.some((v) => v.status === "scheduled")) setLate(true);
   });
   const { change, flush } = save;
   useBeforeClose(async () => { await Promise.all([flush(), flushPane.current()]); });
@@ -117,7 +125,24 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
       } catch (e) { toast(messageOf(e), true); } finally { setWriting((w) => w.filter((x) => x !== p)); }
     }));
   });
-  const schedule = async () => { if (missing.length) await adapt(missing); setScheduling(true); };
+  /** The person's own words go out unchanged: no agent writes, and no draft is used. */
+  const asIs = (ids: string[], then?: (v: Version) => void) => run("own", async () => {
+    await Promise.all([flush(), flushPane.current()]);
+    await Promise.all(ids.map(async (p) => {
+      try {
+        const v = await api<Version>("POST", `/posts/${id.current}/versions`, { platform: p });
+        put([v]);
+        setTab((t) => (t === p ? v.id : t));
+        then?.(v);
+      } catch (e) { toast(`${info(p)?.name}: ${messageOf(e)}`, true); }
+    }));
+  });
+  const own = versions.length > 0 && versions.every((v) => v.own);
+  const schedule = async () => {
+    if (missing.length) await (own ? asIs(missing) : adapt(missing));
+    else if (!(await run("save", async () => { await Promise.all([flush(), flushPane.current()]); return true; }))) return; // what was just typed is in what gets approved
+    setScheduling(true);
+  };
 
   const name = nameOf({ title, body });
   const adapted = versions.length > 0; // the second step: read what each agent wrote
@@ -136,7 +161,7 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
   );
   // One picture goes to every channel, so it only gets a special shape when all of them want it.
   const wanted = new Set(targets.map((t) => info(t)?.pictures ?? "square")), shape = wanted.size === 1 ? [...wanted][0] : "square";
-  const rewrite = version?.status === "draft" && <button type="button" className={`btn small${version.outdated ? "" : " ghost"}`} disabled={!!busy || !body.trim()} onClick={() => adapt([version.platform], version.edited)}>{writing.includes(version.platform) ? "Writing…" : version.edited ? "Write again, replacing my edits" : "Write again"}</button>;
+  const rewrite = version?.status === "draft" && <button type="button" className={`btn small${version.outdated ? "" : " ghost"}`} disabled={!!busy || !body.trim()} onClick={() => adapt([version.platform], version.edited)}>{writing.includes(version.platform) ? "Writing…" : version.edited ? "Write again, replacing my edits" : version.own ? `Have the ${info(version.platform)?.name} agent write it` : "Write again"}</button>;
   return (
     <>
       <WindowHead title={adapted ? name : "New post"} meta={saved}>{made && id.current && <PostMenu id={id.current} title={name} after="/drafts" />}</WindowHead>
@@ -164,14 +189,16 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
           {version && info(version.platform) ? (
             <>
               {version.outdated && version.status === "draft" && <p className="meta warn">Your post changed after this was written.</p>}
+              {version.status === "scheduled" && (version.outdated || late) && <p className="meta warn">Your post changed after you approved this. It still goes out as you see it here.</p>}
               <VersionPane key={`${version.id}-${rounds[version.id] ?? 0}-${version.status}`} original={body} rewriting={writing.includes(version.platform)} again={rewrite} flushRef={flushPane} onSchedule={() => setScheduling(version.id)} v={version} platform={info(version.platform)!} accounts={accounts.filter((a) => a.platform === version.platform)} timezone={workspace.timezone} onSaved={(v) => put([v])} onDeleted={() => { setVersions((l) => l.filter((v) => v.id !== version.id)); if (versions.filter((v) => v.platform === version.platform).length === 1) setTargets((t) => t.filter((x) => x !== version.platform)); }} />
             </>
           ) : current && (
             <>
-              <Composer v={{ platform: current.platform, platformName: info(current.platform)!.name, format: info(current.platform)!.formats[0].id, body: "single", content: { title, text: body, parts: [] }, files, account: accounts.find((a) => a.platform === current.platform) ?? null, titled: false }} />
+              <Composer v={{ platform: current.platform, platformName: info(current.platform)!.name, format: info(current.platform)!.formats[0].id, body: "single", content: { title, text: body, parts: [] }, files, account: accounts.find((a) => a.platform === current.platform) ?? null, titled: false }}
+                onPost={body.trim() && !busy ? () => asIs([current.platform], (v) => setScheduling(v.id)) : undefined} />
               {writing.includes(current.platform) ? <p role="status">The {info(current.platform)?.name} agent is writing…</p>
                 : !adapted ? <p className="meta">This is your own text, until the {info(current.platform)?.name} agent writes its version.</p>
-                : <div className="between"><span className="meta">This is your own text.</span><button type="button" className="btn small" disabled={!!busy || !body.trim()} onClick={() => adapt([current.platform])}>Have the {info(current.platform)?.name} agent write it</button></div>}
+                : <div className="between"><button type="button" className="btn small ghost" disabled={!!busy || !body.trim()} onClick={() => asIs([current.platform])}>Use my text as it is</button><button type="button" className="btn small" disabled={!!busy || !body.trim()} onClick={() => adapt([current.platform])}>Have the {info(current.platform)?.name} agent write it</button></div>}
             </>
           )}
           {left.length > 0 && <p className="meta">Add to this post: {left.map((p, i) => <span key={p.id}>{i > 0 && ", "}<button type="button" className="link" aria-label={`Add ${p.name}`} onClick={() => { setTargets((t) => [...t, p.id]); setTab(p.id); }}>{p.name}</button></span>)}</p>}
@@ -181,7 +208,7 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
       <footer className="window-foot">
         <span className="who meta">{adapted ? (!waiting.length ? "" : timed ? "Each version goes out at its time." : "Nothing goes out until you approve it.") : chosen.length ? <><span className="glyphs">{chosen.slice(0, 8).map((p) => <Glyph key={p} id={p} name={info(p)?.name ?? p} size="s" />)}</span>{writing.length ? <span role="status">Writing…</span> : chosen.length === 1 ? `The ${agents[0]} agent writes its version` : `${agents.length} agents each write their own version`}</> : connected.length ? "" : "Your post goes to every channel you connect."}</span>
         {!connected.length && !adapted ? <Link className="btn primary" href="/channels">Connect a channel</Link>
-          : !adapted ? <button type="button" className="btn primary" disabled={!!busy || !body.trim() || !chosen.length} onClick={() => adapt(chosen)}>{writing.length ? `Writing ${plural(writing.length, "version")}…` : chosen.length > 1 ? `Write for ${chosen.length} channels` : `Write for ${agents[0] ?? "your channel"}`}</button>
+          : !adapted ? <span className="actions"><button type="button" className="btn ghost" disabled={!!busy || !body.trim() || !chosen.length} onClick={() => asIs(chosen)}>{busy === "own" ? "Getting it ready…" : "Use my text as it is"}</button><button type="button" className="btn primary" disabled={!!busy || !body.trim() || !chosen.length} onClick={() => adapt(chosen)}>{writing.length ? `Writing ${plural(writing.length, "version")}…` : chosen.length > 1 ? `Write for ${chosen.length} channels` : `Write for ${agents[0] ?? "your channel"}`}</button></span>
             : (waiting.length > 0 || missing.length > 0) && <button type="button" className={`btn${timed ? "" : " primary"}`} disabled={!!busy || !body.trim()} onClick={schedule}>{writing.length ? `Writing ${plural(writing.length, "version")}…` : timed ? "Change the time" : "Approve"}</button>}
       </footer>
       {scheduling && waiting.length > 0 && <Publish versions={tabs.flatMap((t) => (t.v && (scheduling === true || scheduling === t.v.id) ? [t.v] : []))} timezone={workspace.timezone} on={on} before={() => flushPane.current()} onClose={() => setScheduling(false)} onDone={async (all) => { await refresh(); if (all && scheduling === true) close(); else router.refresh(); }} />}

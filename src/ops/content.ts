@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, ilike, inArray, lt, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { edit, EDIT_ACTIONS, generate, ideas, type EditAction } from "@/ai/writer";
-import { adaptPost, filesFor, pickAccount, usualSettings } from "@/core/adapt";
+import { adaptPost, filesFor, followOriginal, pickAccount, usualSettings } from "@/core/adapt";
 import { bestTimes, overview, topPosts } from "@/core/analytics";
 import { AppError } from "@/core/errors";
 import { loadMedia, maxUploadBytes, saveMedia } from "@/core/media";
@@ -131,7 +131,7 @@ export const contentOps = [
     run: addPost,
   }),
   op({
-    name: "posts.update", summary: "Change an original post. Existing versions don't change; they are marked outdated until adapted again.", scope: "write", method: "PATCH", path: "/posts/{id}",
+    name: "posts.update", summary: "Change an original post. Drafts take on its files, and its text where a version was added by hand and never edited. Versions the AI wrote keep their text and are marked outdated until adapted again. Approved versions don't change.", scope: "write", method: "PATCH", path: "/posts/{id}",
     input: z.object({ id, title: title.optional(), body: body.optional(), mediaIds: mediaIds.optional(), pillar: pillar.optional(), firstComment: firstComment.optional() }),
     async run(ctx, { id, ...change }) {
       const before = await getPost(ctx.workspaceId, id);
@@ -145,7 +145,9 @@ export const contentOps = [
         }
       }
       if (change.mediaIds) await loadMedia(ctx.workspaceId, change.mediaIds);
-      const [{ workspaceId: _, ...post }] = await (await getDb()).update(schema.posts).set({ ...change, updatedAt: new Date() }).where(eq(schema.posts.id, id)).returning();
+      const [after] = await (await getDb()).update(schema.posts).set({ ...change, updatedAt: new Date() }).where(eq(schema.posts.id, id)).returning();
+      await followOriginal(ctx.workspaceId, before, after);
+      const { workspaceId: _, ...post } = after;
       return { ...post, versions: await versionsOf(ctx, id) };
     },
   }),

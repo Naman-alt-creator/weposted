@@ -1,4 +1,4 @@
-import { and, desc, eq, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { adapt, eachLimited } from "@/ai/writer";
 import { getDb, schema } from "@/db";
 import { formatOf, hasPlatform, platform } from "@/platforms";
@@ -7,7 +7,7 @@ import { defaultAccount } from "./accounts";
 import { AppError } from "./errors";
 import { loadMedia } from "./media";
 import { takeDraft, withoutLinks } from "./plans";
-import { getBrand, getPost, present, sourceHash } from "./versions";
+import { formatForMedia, getBrand, getPost, present, sourceHash, type PostRow } from "./versions";
 import { report } from "./trouble";
 
 const v = schema.versions;
@@ -34,6 +34,37 @@ export async function usualSettings(workspaceId: string, platformId: string, acc
 export function filesFor(platformId: string, format: string, media: { id: string; kind: MediaKind }[]) {
   const { kinds, max } = formatOf(platform(platformId), format).media;
   return media.filter((m) => kinds.includes(m.kind)).slice(0, max).map((m) => m.id);
+}
+
+/**
+ * A change to the original reaches the drafts made from it: new or removed files everywhere they fit, and new words where a version is the person's own text.
+ * Files someone chose for one version stay, and so does everything that was already approved.
+ */
+export async function followOriginal(workspaceId: string, before: PostRow, after: PostRow) {
+  const filesChanged = before.mediaIds.join() !== after.mediaIds.join();
+  if (!filesChanged && before.body === after.body && before.title === after.title) return;
+  const db = await getDb();
+  const rows = (await db.select().from(v).where(and(eq(v.postId, after.id), eq(v.workspaceId, workspaceId), eq(v.status, "draft")))).filter((row) => hasPlatform(row.platform));
+  if (!rows.length) return;
+  const ids = [...new Set([...before.mediaIds, ...after.mediaIds])];
+  const known = ids.length ? await db.select({ id: schema.media.id, kind: schema.media.kind }).from(schema.media).where(and(eq(schema.media.workspaceId, workspaceId), inArray(schema.media.id, ids))) : [];
+  const files = (of: string[]) => of.flatMap((id) => known.find((m) => m.id === id) ?? []);
+  const old = files(before.mediaIds), now = files(after.mediaIds);
+  for (const row of rows) {
+    const p = platform(row.platform);
+    let { format, mediaIds, content, sourceHash: hash } = row;
+    if (filesChanged && row.mediaIds.join() === filesFor(p.id, row.format, old).join()) {
+      const next = formatForMedia(p.id, now.map((m) => m.kind));
+      if (row.format === formatForMedia(p.id, old.map((m) => m.kind)) && formatOf(p, next).body === formatOf(p, row.format).body) format = next;
+      mediaIds = filesFor(p.id, format, now);
+    }
+    if (!row.written && !row.edited && row.content.text === before.body) {
+      content = { ...row.content, text: after.body, title: row.content.title === before.title ? after.title : row.content.title };
+      hash = sourceHash(after);
+    }
+    if (content === row.content && mediaIds.join() === row.mediaIds.join()) continue;
+    await db.update(v).set({ format, mediaIds, content, sourceHash: hash, updatedAt: new Date() }).where(and(eq(v.id, row.id), eq(v.status, "draft"), eq(v.edited, row.edited)));
+  }
 }
 
 /** The platforms with a connected account. */

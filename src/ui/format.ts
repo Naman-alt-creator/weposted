@@ -28,7 +28,11 @@ export function compact(n: number | null): string {
 }
 export const percent = (n: number | null) => (n === null ? "–" : `${n}%`);
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-export const nameOf = (p: { title: string; body?: string }) => p.title.trim() || (p.body ?? "").trim().split("\n")[0].slice(0, 90) || "Untitled";
+/** A post's title, or its first line, cut after a whole word. */
+export const nameOf = (p: { title: string; body?: string }) => {
+  const line = p.title.trim() || (p.body ?? "").trim().split("\n")[0] || "Untitled";
+  return line.length > 90 ? `${line.slice(0, 89).replace(/\s+\S*$/, "").replace(/[\s,;:.]+$/, "")}…` : line;
+};
 
 export const STATUS: Record<string, string> = { draft: "draft", scheduled: "coming up", publishing: "publishing", published: "published", needs_action: "needs you", failed: "failed" };
 export const needsPerson = (s: string) => s === "failed" || s === "needs_action";
