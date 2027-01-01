@@ -5,7 +5,7 @@ import { SITE } from "./site-address";
 /** The day we last read every guide in `from`. */
 export const AGENTS_CHECKED = "2026-12-26";
 /** The day these pages last changed, for the sitemap. */
-const AGENTS_CHANGED = "2026-12-30";
+const AGENTS_CHANGED = "2027-01-01";
 export const MCP_ADDRESS = `${SITE}/api/mcp`;
 export const AGENT_GROUPS = { chat: "Chat apps", code: "Coding tools and your own computer" } as const;
 
