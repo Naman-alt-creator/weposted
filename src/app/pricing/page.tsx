@@ -18,7 +18,11 @@ const ROWS: [name: string, self: string, paid: (p: Plan) => string][] = [
   ["Questions tracked in AI answers", "30", (p) => `${p.tracked}, asked twice a month`],
   ["Checks of what your pages answer", "No limit, with your own AI key", (p) => String(p.extras.answer)],
   ["Pull requests a month, with up to 5 site fixes in each", "No limit, with your own AI key", (p) => String(p.extras.fix)],
-  ["SEO checks", "Every day, up to 50 pages", () => "Every day, up to 50 pages"],
+  ["SEO checks", `Every day, up to ${PLANS[1].pages} pages`, (p) => `Every day, up to ${p.pages} pages`],
+  ["Competitors’ sites watched", String(PLANS[1].rivals), (p) => String(p.rivals)],
+  ["Posts from your GitHub releases", "Yes", (p) => yes(p.releases)],
+  ["New versions of pages that lose clicks", "Yes", (p) => yes(p.refresh)],
+  ["No limits on AI work with your own OpenAI key", "Yes", (p) => yes(p.ownKey)],
   ["X posts a month", "No limit, through your own X app", (p) => String(p.paidPosts)],
   ["X posts with a link", "No limit, through your own X app", (p) => (p.paidLinks ? String(p.paidLinks) : "Through your own X app")],
   ["Learns from your edits", "Yes", (p) => yes(p.learning)],
@@ -29,6 +33,7 @@ const ROWS: [name: string, self: string, paid: (p: Plan) => string][] = [
 /** Shown on the page and told to search engines, word for word the same. */
 const QUESTIONS: [string, string][] = [
   ["What counts as one AI draft?", `One post, with its versions for up to ${CHANNELS_PER_DRAFT} channels. Rewriting it doesn’t use another one. Pictures, articles, Reddit replies, tracked questions, answer checks and pull requests have their own amounts, so they don’t use up your drafts, and SEO checks don’t count at all. In a busy month, later posts and articles are written by a lighter AI model. In a very busy one, extra rewrites and chat can pause until the next month, but the drafts in your plan always get written.`],
+  ["What happens when I use my own OpenAI key?", "On Pro, the limits on drafts, pictures, articles, Reddit replies, answer checks and pull requests go away, and OpenAI bills you for what you use. Questions tracked and pages read stay as they are, and so does the limit on X posts. If the key stops working, you go back to the amounts in your plan, and we tell you."],
   ["What do the AI pictures look like?", "An illustration, a photo or simple shapes, made from your post or from what you describe. They have no words or logos in them and show no real people. Every one you make counts, including when you ask for a change, and they all stay in your files. WePosted doesn’t make video."],
   ["What happens when I’ve used all my drafts?", "You can still write posts yourself and publish them. Your drafts start again a month after your plan began, or right away if you move to a bigger plan."],
   ["Can I add a second brand or a second X account?", "No. WePosted is for one person and one brand, with one account on each channel. That keeps each channel’s agent on one voice. You can disconnect an account and connect another at any time."],

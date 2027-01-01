@@ -7,7 +7,10 @@ import { mayRead, sitemapsIn } from "./robots";
 import { decode, htmlParts, meta, normalizeUrl, PageError, safeFetch } from "./safe-fetch";
 import { worthReading } from "./source";
 
+/** What someone without a plan gets. Plans say their own in src/core/plans.ts. */
 export const MAX_PAGES = 50;
+/** A slow site shouldn't keep the check going for ever. Pages it didn't get to are counted as more. */
+const ENOUGH = 120_000;
 /** Longer titles and descriptions are usually cut in results. Google sets no limit, so these are only guides. */
 export const TITLE = 60, DESCRIPTION = 160;
 const QUICK = { maxBytes: 1_500_000, truncate: true, timeoutMs: 12_000 };
@@ -165,7 +168,7 @@ export async function watch(r: Rival): Promise<Rival> {
   return { link: r.link, known: now.slice(0, KNOWN), fresh: [...(now.length > KNOWN ? [] : fresh), ...r.fresh].slice(0, 20), checkedAt };
 }
 
-export async function checkSite(link: string): Promise<SeoResult> {
+export async function checkSite(link: string, most = MAX_PAGES): Promise<SeoResult> {
   const start = siteOf(link);
   const began = Date.now();
   const front = await safeFetch(start.toString(), { ...QUICK, timeoutMs: 20_000 });
@@ -181,10 +184,10 @@ export async function checkSite(link: string): Promise<SeoResult> {
   const pages: string[] = [];
   const every = [...worthReading(html, front.url, 6), ...spread([...own.links.filter(inside), ...(listed ?? [])])].filter((u) => !/\.(pdf|png|jpe?g|webp|gif|svg|zip|xml|json|txt|mp4|dmg|exe)$/i.test(bare(u)));
   let more = 0;
-  for (const u of every) { const k = bare(u); if (seen.has(k)) continue; seen.add(k); if (pages.length < MAX_PAGES - 1) pages.push(k); else more++; }
+  for (const u of every) { const k = bare(u); if (seen.has(k)) continue; seen.add(k); if (pages.length < most - 1) pages.push(k); else more++; }
   const broken: Site["broken"] = [];
   const slow: { url: string; found: string }[] = [];
-  const read = await eachOf(pages, 8, async (u) => { const from = Date.now(); return safeFetch(u, QUICK).then((r) => { const ms = Date.now() - from; times.push(ms); if (ms > SLOW) slow.push({ url: u, found: `Took ${(ms / 1000).toFixed(1)} seconds` }); return r; }).then((r) => (/html/i.test(r.type) && inside(r.url) ? look(r.body.toString("utf8"), r.url, String(r.headers["x-robots-tag"] ?? "")) : null), (e: Error) => {
+  const read = await eachOf(pages, 8, async (u) => { const from = Date.now(); if (from - began > ENOUGH) { more++; return null; } return safeFetch(u, QUICK).then((r) => { const ms = Date.now() - from; times.push(ms); if (ms > SLOW) slow.push({ url: u, found: `Took ${(ms / 1000).toFixed(1)} seconds` }); return r; }).then((r) => (/html/i.test(r.type) && inside(r.url) ? look(r.body.toString("utf8"), r.url, String(r.headers["x-robots-tag"] ?? "")) : null), (e: Error) => {
     const status = e instanceof PageError && e.status >= 400 ? e.status : undefined;
     // Pages that only refuse us (401, 403, 429) are not broken for everyone.
     if (status && ![401, 403, 429].includes(status)) broken.push({ url: u, found: `Answers ${status}` });

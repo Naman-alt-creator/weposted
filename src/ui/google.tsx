@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { ConfirmButton, Dialog, useAction } from "./feedback";
 import { compact, date, dayText, percent, plural } from "./format";
+import { EveryPick } from "./every";
 import { Glyph, Icon } from "./icons";
 import type { Google, GoogleResult } from "./types";
 
@@ -76,6 +77,21 @@ export function GoogleReturn({ result, google: g }: { result: GoogleResult; goog
   );
 }
 
+/** Pages that get fewer clicks than they did, and whether the Writer agent takes them on by itself. */
+function Falling({ google: g, pages }: { google: Google; pages: NonNullable<NonNullable<NonNullable<Google["numbers"]>["search"]>["falling"]> }) {
+  const { allowed, every } = g.refresh;
+  if (!pages.length && !allowed) return null;
+  return (
+    <div className="section">
+      <div className="between"><div><h3>Losing clicks</h3><p className="meta">{pages.length ? "These pages got at least 30% fewer clicks than in the 28 days before." : "No page lost many clicks in these 28 days."}</p></div>
+        {allowed ? <EveryPick key={every} agent="refresh" every={every} label="Writes a new version of one" /> : <p className="meta">On Pro, new versions are written for you. <Link className="link" href="/settings/plan">See plans</Link></p>}</div>
+      {pages.length > 0 && <div className="cards">{pages.map((p) => (
+        <article key={p.name} className="card"><a className="mono clip" href={p.name} target="_blank" rel="noreferrer" title={p.name}>{short(p.name)}</a><p className="meta">{plural(p.clicks, "click")}, down from {compact(p.before)}. Position {p.position}</p>
+          <div className="actions"><Link className="btn small" href={`/agents/writer?${new URLSearchParams({ page: p.name })}`}>Write a new version<span className="sr">: {short(p.name)}</span></Link></div></article>))}</div>}
+    </div>
+  );
+}
+
 export function SearchNumbers({ google: g, timezone }: { google: Google; timezone: string }) {
   const [choosing, setChoosing] = useState(false);
   const s = g.numbers?.search;
@@ -94,6 +110,7 @@ export function SearchNumbers({ google: g, timezone }: { google: Google; timezon
             <Kpi name="Average position" value={s.position === null ? "–" : String(s.position)}><span className="meta">1 is the first result</span></Kpi>
           </div>
           <p className="meta">People opened it {percent(s.ctr)} of the times it was shown.</p>
+          <Falling google={g} pages={s.falling ?? []} />
           {s.near.length > 0 && <div className="section"><div><h3>Almost at the top</h3><p className="meta">Google already shows you for these, below the first few results. A better page can move them up.</p></div>
             <div className="cards">{s.near.map((n) => (
               <article key={n.name} className="card"><div><h3>{n.name}</h3><p className="meta">Position {n.position}, shown {compact(n.impressions)} times, {plural(n.clicks, "click")}</p></div>

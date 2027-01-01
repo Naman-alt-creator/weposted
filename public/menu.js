@@ -2,6 +2,8 @@
 (() => {
   if (window.wepostedMenu) return;
   window.wepostedMenu = true;
+  // Set by the app in this browser (src/ui/remember.tsx). Someone who is signed in gets "Open WePosted" instead of "Log in".
+  try { if (localStorage.getItem("weposted_in")) document.documentElement.dataset.in = ""; } catch { /* storage is switched off */ }
   const heads = () => [...document.querySelectorAll(".mm > ul > li > button")], phone = matchMedia("(max-width: 820px)");
   let timer, opened = 0;
   const set = (button, on) => {

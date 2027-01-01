@@ -35,6 +35,10 @@ It never opens or changes `.env` files, workflows, packages and lock files, buil
 
 Once a repository is connected it looks for something to fix every day, and you can change that on its page. It works on one pull request at a time. If you close one without merging, it doesn't propose the same fixes again by itself.
 
+## Posts from your releases
+
+Once GitHub is connected, every release you publish there becomes one draft in the Agents Feed. WePosted looks about once an hour. Drafts and pre-releases on GitHub don't count, and neither do lines nobody outside the team reads, such as version bumps and "Full Changelog". If that leaves nothing, it says so and writes nothing. On the same page you can pick another of the repositories you allowed, or switch it off. On a server that charges, this comes with Pro.
+
 ## Without GitHub
 
 Pick the fixes and press **Use my own coding tool**. You get one text to paste into any coding assistant or send to a developer. It uses no AI.

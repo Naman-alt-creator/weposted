@@ -73,7 +73,7 @@ ol.grid { counter-reset: n; } ol.grid > li { counter-increment: n; } ol.grid > l
   .intro { padding: 40px 16px 0; } .part, .last { padding: 0 16px; } .grid, .rivals { grid-template-columns: minmax(0, 1fr); }
   .foot { margin: var(--gap) 8px 8px; padding: 40px 20px 24px; } .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cols div { gap: 0; }
 
-  .site thead { display: none; } .site tr { display: grid; gap: 8px; padding: 20px 0; border-top: 1px solid var(--border); } .site th, .site td { border: 0; padding: 0; }
+  .site thead { display: none; } .site tr { display: grid; gap: 8px; padding: 20px 0; border-top: 1px solid var(--border); } .site th, .site td { border: 0; padding: 0; white-space: normal; }
   .site td { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 0 12px; } .site td::before { content: attr(data-label); color: var(--text-secondary); grid-row: span 2; }
 }
 @media (prefers-reduced-motion: reduce) { .cursor { animation: none; } .b:active { transform: none; } }

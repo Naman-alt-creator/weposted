@@ -2,6 +2,7 @@ import { z } from "zod";
 import { MAX_ASKS, aeoOf, runAeo, suggestAsks } from "@/core/aeo";
 import { briefOf, codeOf, PER_PULL, proposeFixes, refreshCode } from "@/core/code";
 import { chooseRepo, connectKey, disconnectCode, startGithub } from "@/core/code-host";
+import { releasesOf, setReleases } from "@/core/releases";
 import { op } from "./define";
 
 const link = z.string().trim().max(500).describe("The home page of the person's own website. Uses the one from last time, or the brand's website, when left out");
@@ -49,6 +50,14 @@ export const codeOps = [
   op({
     name: "code.choose", summary: "Pick which of the allowed repositories the brand's website is made from.", scope: "account", method: "PUT", path: "/code",
     input: z.object({ repo: z.string().max(300) }), run: async (ctx, i) => { await chooseRepo(ctx.workspaceId, i.repo); return codeOf(ctx.workspaceId); },
+  }),
+  op({
+    name: "releases.get", summary: "Get which GitHub repository WePosted watches for releases, and what came of the last look. Each new release becomes one draft in the Agents Feed.", scope: "read", method: "GET", path: "/releases", input: z.object({}),
+    run: (ctx) => releasesOf(ctx.workspaceId),
+  }),
+  op({
+    name: "releases.set", summary: "Choose the repository whose releases become posts, or switch it on or off. Only releases published from then on count, and each post uses one AI draft. Nothing goes out without a yes.", scope: "write", method: "PUT", path: "/releases",
+    input: z.object({ repo: z.string().max(300).optional().describe("One of the repositories from releases.get"), on: z.boolean().optional() }), run: (ctx, i) => setReleases(ctx.workspaceId, i),
   }),
   op({
     name: "code.disconnect", summary: "Disconnect GitHub and delete the stored key. Pull requests that are open stay on GitHub.", scope: "account", method: "DELETE", path: "/code", destructive: true, input: z.object({}),

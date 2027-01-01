@@ -30,7 +30,7 @@ export function Frame({ at, data, children }: { at: Path; data: object[]; childr
       <header className={s.top}>
         <a className={s.brand} href="/"><span><Mark /></span>WePosted</a>
         <Menu at={at} />
-        <div className={s.row}><a className={`${s.b} ${s.login}`} href="/signin">Log in</a><a className={`${s.b} ${s.ink}`} href="/signin">Get started</a></div>
+        <div className={s.row}><a className={`${s.b} ${s.login}`} data-when="out" href="/signin">Log in</a><a className={`${s.b} ${s.ink}`} data-when="out" href="/signin">Get started</a><a className={`${s.b} ${s.ink}`} data-when="in" href="/signin">Open WePosted</a></div>
       </header>
       <main id="page-content" tabIndex={-1}>{children}</main>
       <footer className={s.foot}><div>

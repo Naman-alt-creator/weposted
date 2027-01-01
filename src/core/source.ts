@@ -2,6 +2,7 @@
 import { AppError } from "./errors";
 import { walled, websiteOf } from "./links";
 import { scriptsOf, scriptText } from "./script-text";
+import { hasTavily, readWholeSite } from "./tavily";
 import { htmlParts, htmlToText, normalizeUrl, PageError, safeFetch } from "./safe-fetch";
 
 const entities = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
@@ -112,14 +113,23 @@ export async function research(link: string): Promise<{ url: string; pages: Page
 }
 
 /** Read the website someone gave. Nothing but a website is taken: a profile or a page on someone else's network says why not. */
-export async function readSite(link: string): Promise<{ link: string; pages: Page[] }> {
+export async function readSite(link: string, workspaceId: string): Promise<{ link: string; pages: Page[] }> {
   const site = websiteOf(link);
   if (!site.link) throw new AppError("invalid", site.why);
-  const { url, pages } = await research(site.link);
+  // Our own reader goes first: it costs nothing. What it can't read well, Tavily may.
+  const own = await research(site.link).catch((e: unknown) => { if (!hasTavily()) throw e; return e; });
+  const thin = !isRead(own) || size(own.pages) < THIN;
+  const more = thin && hasTavily() ? await readWholeSite(workspaceId, site.link) : [];
+  const found = size(more) > Math.max(200, isRead(own) ? size(own.pages) : 0) ? { url: isRead(own) ? own.url : more[0].url, pages: more } : own;
+  if (!isRead(found)) throw found;
+  const { url, pages } = found;
   let left = 36_000;
   return { link: url, pages: pages.flatMap((p) => { const text = p.text.slice(0, left); left -= text.length; return text ? [{ url: p.url, text }] : []; }) };
 }
 
+const isRead = (x: unknown): x is Awaited<ReturnType<typeof research>> => typeof x === "object" && x !== null && "pages" in x;
+/** A whole site that says less than this was probably read badly. */
+const THIN = 1500;
 const size = (pages: Page[]) => pages.reduce((n, p) => n + p.text.length, 0);
 /** Less than this, and the page is probably filled in by a script. */
 const LITTLE = 400;

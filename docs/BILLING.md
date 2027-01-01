@@ -11,12 +11,21 @@ WePosted can sell two monthly plans through [Dodo Payments](https://dodopayments
 | Reddit replies | 20 | 60 |
 | Questions tracked in AI answers, asked twice a month | 20 | 30 |
 | Pull requests with site fixes, up to 5 in each | 6 | 30 |
+| Pages read in each SEO check | 50 | 200 |
+| Competitors' sites watched | 3 | 10 |
+| Posts from GitHub releases | No | Yes |
+| New versions of pages that lose clicks in Google | No | Yes |
+| No limits on AI work with their own OpenAI key | No | Yes |
 | X posts through your app | 60, without links | 90, without links |
 | Learns from edits | No | Yes |
 
 Both plans are for one person and one brand, with one account on each channel. Your own server has the same rule, and no monthly amounts.
 
 One draft is a post with its versions for up to 8 channels. Rewriting it is free. Every picture made counts, also when someone asks for a change to one. The first reply in a Reddit community also reads its rules, which are then remembered for three months. Pro reads up to 15 new communities a month, Starter 4. On a server that charges, the GEO agent asks one AI, the one that writes. Chat replies aren't drafts, but they count toward the month's AI budget. The numbers live in `src/core/plans.ts`; the price list and the comparisons read them from there.
+
+A post from a release uses a draft, and a new version of a page uses an article, so both stay inside the amounts above.
+
+**Their own OpenAI key.** Someone on Pro can add one in Settings under Plan, when this server writes with OpenAI. It is tried with one short question, stored encrypted and never shown again. From then on all AI work for their brand runs on it, also work you gave to another service, and none of it counts toward the plan. Pages read, competitors, tracked questions and X posts keep their limits. If OpenAI refuses the key or the account is out of credit, they go back to the plan's amounts and are told once.
 
 ## Set it up
 

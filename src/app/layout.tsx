@@ -11,5 +11,5 @@ export const metadata: Metadata = { metadataBase: new URL(SITE), title: { defaul
 export const viewport: Viewport = { colorScheme: "dark", themeColor: "#060605" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" className={inter.variable}><body><Toaster>{children}</Toaster>{process.env.VERCEL && <Speed />}</body></html>;
+  return <html lang="en" className={inter.variable} suppressHydrationWarning /* menu.js marks it for people who are signed in */><body><Toaster>{children}</Toaster>{process.env.VERCEL && <Speed />}</body></html>;
 }

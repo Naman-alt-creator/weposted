@@ -96,13 +96,15 @@ export type Plan = {
   month?: Week[];
   /** Who a buyer compares them with. `differs` rests on what the search found. */
   rivals?: Competitor[];
+  /** Pages on other sites that were read for it, when this server can search the web. */
+  sources?: { title: string; url: string }[];
 };
 export type Customer = { who: string; now: string; trigger: string };
 export type Message = { who: string; say: string; proof: string };
 export type Doubt = { doubt: string; answer: string };
 export type Channel = { name: string; why: string; effort: "low" | "medium" | "high" };
 export type Week = { focus: string; steps: string[] };
-export type Competitor = { name: string; link: string; about: string; differs: string };
+export type Competitor = { name: string; link: string; about: string; differs: string; /** As their own pricing page puts it. */ price?: string };
 
 /** The content strategy drafted from what someone pasted about themselves. One per workspace. */
 export const strategies = pgTable("strategies", {
@@ -314,7 +316,17 @@ export const aiCalls = pgTable("ai_calls", {
   inputTokens: integer("input_tokens").notNull().default(0),
   outputTokens: integer("output_tokens").notNull().default(0),
   searches: integer("searches").notNull().default(0), // live web searches, which are charged each
+  own: boolean("own").notNull().default(false), // paid for with the person's own key
   createdAt: created(),
+});
+
+/** Someone's own OpenAI key. `hint` is its last four characters, `problem` why it isn't used right now. */
+export const aiKeys = pgTable("ai_keys", {
+  userId: text("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  key: text("key").notNull(), // encrypted
+  hint: text("hint").notNull(),
+  problem: text("problem").notNull().default(""),
+  updatedAt: updated(),
 });
 
 export const jobs = pgTable("jobs", {
@@ -403,6 +415,7 @@ export const weekPosts = pgTable("week_posts", {
   error: text("error").notNull().default(""),
   notes: jsonb("notes").$type<Issue[]>().notNull().default([]), // claims the source pages don't support
   postId: text("post_id").references(() => posts.id, { onDelete: "cascade" }),
+  link: text("link").notNull().default(""), // the release it is about. Such a post isn't part of a planned week
   createdAt: created(),
 });
 
@@ -526,7 +539,8 @@ export const blogPosts = pgTable("blog_posts", {
 // ---------- SEO, GEO and Writer agents ----------
 export type SeoIssue = { id: string; level: "fix" | "improve"; title: string; why: string; how: string; /** Ready to paste. */ code?: string; pages: { url: string; found: string }[] };
 /** How often an agent works by itself. A missing one is off. `last` is when it last ran, by itself or not. */
-export type AutoAgent = "seo" | "aeo" | "geo" | "reddit" | "writer" | "code";
+/** `refresh` is the Writer agent bringing a page that loses clicks up to date. */
+export type AutoAgent = "seo" | "aeo" | "geo" | "reddit" | "writer" | "refresh" | "code";
 export type Auto = Partial<Record<AutoAgent, { every: "day" | "often" | "week" | "twice" | "off"; last?: string }>>;
 /** Another site, the pages it had, and the ones that were new since. */
 export type Rival = { link: string; known: string[]; fresh: { url: string; seen: string }[]; checkedAt: string | null; problem?: string };
@@ -563,7 +577,7 @@ export const searchSetups = pgTable("search_setups", {
 export type GoogleRow = { name: string; clicks: number; impressions: number; ctr: number; position: number };
 /** The last 28 days from Google, as they were read. */
 export type GoogleNumbers = {
-  search: { from: string; to: string; clicks: number; impressions: number; ctr: number; position: number | null; before: { clicks: number; impressions: number } | null; queries: GoogleRow[]; pages: GoogleRow[]; /** Just below the first few results. */ near: (GoogleRow & { page: string })[]; /** Shown often and hardly ever opened. */ quiet: GoogleRow[] } | null;
+  search: { from: string; to: string; clicks: number; impressions: number; ctr: number; position: number | null; before: { clicks: number; impressions: number } | null; queries: GoogleRow[]; pages: GoogleRow[]; /** Just below the first few results. */ near: (GoogleRow & { page: string })[]; /** Shown often and hardly ever opened. */ quiet: GoogleRow[]; /** Lost clicks since the 28 days before. Numbers read before 2027 don't have it. */ falling?: (GoogleRow & { before: number })[] } | null;
   visits: { from: string; to: string; sessions: number; before: number; channels: { name: string; sessions: number; before: number }[]; ai: { name: string; sessions: number }[]; social: { name: string; sessions: number }[]; landing: { name: string; sessions: number }[] } | null;
   problems: string[];
 };
@@ -597,6 +611,16 @@ export const codeLinks = pgTable("code_links", {
   branch: text("branch").notNull().default(""),
   public: boolean("public").notNull().default(false),
   status: text("status").$type<"active" | "expired">().notNull().default("active"),
+  updatedAt: updated(),
+});
+/** The repository whose releases become posts. `since` is the newest one it knows about, and `said` what came of the last look. */
+export const releaseWatches = pgTable("release_watches", {
+  workspaceId: text("workspace_id").primaryKey().references(() => workspaces.id, { onDelete: "cascade" }),
+  repo: text("repo").notNull(),
+  watching: boolean("watching").notNull().default(true),
+  since: ts("since").notNull().defaultNow(),
+  checkedAt: ts("checked_at"),
+  said: text("said").notNull().default(""),
   updatedAt: updated(),
 });
 /** A pull request the Coding agent opened. "left" is one it stopped following. */
@@ -657,6 +681,7 @@ export const articles = pgTable("articles", {
   mediaId: text("media_id").references(() => media.id, { onDelete: "set null" }), // its picture
   postId: text("post_id").references(() => posts.id, { onDelete: "set null" }),
   pull: text("pull").notNull().default(""), // the pull request that proposes it to their site
+  why: text("why").notNull().default(""), // why a page was brought up to date without being asked
   createdAt: created(),
   updatedAt: updated(),
 });

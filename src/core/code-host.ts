@@ -11,7 +11,7 @@ import { AppError, PlatformError } from "./errors";
 import { hostOf } from "./links";
 import { baseUrl } from "./media";
 
-const { codeLinks: links, codeFixes: fixes, oauthStates: states } = schema;
+const { codeLinks: links, codeFixes: fixes, releaseWatches: watches, oauthStates: states } = schema;
 const platform = "GitHub", KIND = "github-code";
 const API = () => process.env.GITHUB_API_URL || "https://api.github.com", WEB = "https://github.com";
 const HEADERS = { accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28" };
@@ -38,7 +38,11 @@ export const linkOf = async (workspaceId: string): Promise<Link | undefined> => 
 const save = async (workspaceId: string, set: Omit<typeof links.$inferInsert, "workspaceId">) => {
   const values = { ...set, updatedAt: new Date() };
   await (await getDb()).insert(links).values({ workspaceId, ...values }).onConflictDoUpdate({ target: links.workspaceId, set: values });
-  if (set.repo) await begin(workspaceId, "code"); // it looks for something to fix every day from now on
+  if (set.repo) {
+    await begin(workspaceId, "code"); // it looks for something to fix every day from now on
+    // Releases become posts too, on a plan that has it. They may come from another repository, which is picked on the same page.
+    await (await getDb()).insert(watches).values({ workspaceId, repo: set.repo }).onConflictDoNothing();
+  }
 };
 /** Pull requests in a repository that is no longer connected can't be looked at any more. */
 const leave = async (workspaceId: string) => { await (await getDb()).update(fixes).set({ status: "left" }).where(and(eq(fixes.workspaceId, workspaceId), eq(fixes.status, "open"))); };
@@ -116,6 +120,7 @@ export async function chooseRepo(workspaceId: string, repo: string) {
 }
 export async function disconnectCode(workspaceId: string) {
   await leave(workspaceId);
+  await (await getDb()).delete(watches).where(eq(watches.workspaceId, workspaceId));
   await (await getDb()).delete(links).where(eq(links.workspaceId, workspaceId));
 }
 
@@ -152,6 +157,15 @@ export async function openRepo(workspaceId: string): Promise<Snapshot> {
       read: (list) => Promise.all(list.map(async (f) => ({ path: f.path, text: Buffer.from((await git<{ content: string }>(key, `${at}/git/blobs/${f.sha}`)).content, "base64").toString("utf8") }))),
     };
   });
+}
+
+export type Release = { tag: string; name: string; notes: string; url: string; at: Date };
+/** The latest finished releases of one of the allowed repositories. */
+export async function releasesIn(workspaceId: string, repo: string): Promise<Release[]> {
+  const l = await linkOf(workspaceId);
+  if (!l?.repos.some((r) => r.name === repo)) throw new AppError("conflict", "WePosted can't see that repository any more. Pick another one.");
+  const list = await withKey(l, repo, (key) => git<{ tag_name: string; name: string | null; body: string | null; html_url: string; draft: boolean; prerelease: boolean; published_at: string | null }[]>(key, `/repos/${repo}/releases?per_page=10`));
+  return list.filter((x) => !x.draft && !x.prerelease && x.published_at).map((x) => ({ tag: x.tag_name, name: x.name ?? "", notes: x.body ?? "", url: x.html_url, at: new Date(x.published_at!) }));
 }
 
 // ---------- Proposing ----------

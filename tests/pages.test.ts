@@ -115,7 +115,7 @@ it("has the real prices and limits, and tells search engines the same questions 
   PLANS.forEach((p, i) => {
     expect(cards[i]).toContain(p.name);
     for (const said of [`$${p.price / 100}a month`, `1 brand`, `One account on each of ${PLATFORMS.length} channels`, `${p.drafts} AI drafts a month`, `${p.paidPosts} X posts a month, without links`]) expect(cards[i], p.name).toContain(said);
-    for (const [has, said] of [[p.learning, "Learns from your edits"], [false, "Approval links"], [false, "Instagram"]] as const) expect(cards[i].includes(said), `${p.name}: ${said}`).toBe(has);
+    for (const [has, said] of [[true, `up to ${p.pages} pages`], [true, `${p.rivals} competitors’ sites watched`], [p.releases, "Posts from your GitHub releases"], [p.refresh, "pages that lose clicks"], [p.ownKey, "your own OpenAI key"], [p.learning, "Learns from your edits"], [false, "Approval links"], [false, "Instagram"]] as const) expect(cards[i].includes(said), `${p.name}: ${said}`).toBe(has);
   });
   const graph = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []);
   const faq = graph.find((x) => x["@type"] === "FAQPage").mainEntity as { name: string; acceptedAnswer: { text: string } }[];
@@ -146,4 +146,13 @@ describe("the comparisons", () => {
     for (const line of ["Our Starter is $109", "Ours start at $109"]) expect(text).toContain(line);
     expect([starter.price, pro.price]).toEqual([10900, 19900]);
   });
+});
+
+it("greets people who are signed in with their way back, on every public page", () => {
+  for (const html of [landing, HTML["/pricing"]]) {
+    expect(html).toMatch(/data-when="in" href="\/signin">Open WePosted</);
+    expect([...html.matchAll(/data-when="out"/g)]).toHaveLength(2);
+  }
+  expect(readFileSync("public/menu.js", "utf8")).toContain('localStorage.getItem("weposted_in")');
+  expect(landing).toContain("html[data-in] [data-when=out]");
 });

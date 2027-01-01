@@ -1,6 +1,7 @@
 // What each paid plan includes on a server that charges for WePosted, and the checks that keep to it.
 // Without a payment key every function here says yes: running it yourself has no limits.
 import { and, asc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { aiMode } from "@/ai/mode";
 import { getDb, schema, type DB } from "@/db";
 import type { VersionContent } from "@/db/schema";
 import { formatOf, hasPlatform, platform } from "@/platforms";
@@ -21,15 +22,19 @@ export type Plan = {
   /** Posts on networks that charge per post (X), sent through this server's own app. Those with a link cost far more, so they have a limit of their own. */
   paidPosts: number; paidLinks: number;
   learning: boolean;
+  /** Pages of their site read in each SEO check, and competitors' sites watched. */
+  pages: number; rivals: number;
+  /** Posts from GitHub releases, new versions of pages that lose clicks, and the person's own OpenAI key. The first two use the drafts and articles above, the last costs us nothing. */
+  releases: boolean; refresh: boolean; ownKey: boolean;
   costs: { ai: number; hosting: number };
 };
 
 /** The only place where prices and amounts are written down. The price list, the comparisons and every message read them from here. */
 export const PLANS: Plan[] = [
-  { id: "starter", name: "Starter", price: 10900, drafts: 60, tracked: 20, extras: { question: 40, article: 10, reply: 20, rules: 4, search: 5, picture: 10, answer: 2, fix: 6 }, paidPosts: 60, paidLinks: 0, learning: false, costs: { ai: 221, hosting: 50 } },
-  { id: "pro", name: "Pro", price: 19900, drafts: 90, tracked: 30, extras: { question: 60, article: 30, reply: 60, rules: 15, search: 13, picture: 30, answer: 8, fix: 30 }, paidPosts: 90, paidLinks: 0, learning: true, costs: { ai: 471, hosting: 100 } },
+  { id: "starter", name: "Starter", price: 10900, drafts: 60, tracked: 20, extras: { question: 40, article: 10, reply: 20, rules: 4, search: 5, picture: 10, answer: 2, fix: 6 }, paidPosts: 60, paidLinks: 0, learning: false, pages: 50, rivals: 3, releases: false, refresh: false, ownKey: false, costs: { ai: 221, hosting: 50 } },
+  { id: "pro", name: "Pro", price: 19900, drafts: 90, tracked: 30, extras: { question: 60, article: 30, reply: 60, rules: 15, search: 13, picture: 30, answer: 8, fix: 30 }, paidPosts: 90, paidLinks: 0, learning: true, pages: 200, rivals: 10, releases: true, refresh: true, ownKey: true, costs: { ai: 471, hosting: 100 } },
 ];
-const NO_LIMITS: Plan = { id: "none", name: "No limits", price: 0, drafts: Infinity, tracked: 30, extras: { question: Infinity, article: Infinity, reply: Infinity, rules: Infinity, search: Infinity, picture: Infinity, answer: Infinity, fix: Infinity }, paidPosts: Infinity, paidLinks: Infinity, learning: true, costs: { ai: Infinity, hosting: 0 } };
+const NO_LIMITS: Plan = { id: "none", name: "No limits", price: 0, drafts: Infinity, tracked: 30, extras: { question: Infinity, article: Infinity, reply: Infinity, rules: Infinity, search: Infinity, picture: Infinity, answer: Infinity, fix: Infinity }, paidPosts: Infinity, paidLinks: Infinity, learning: true, pages: 200, rivals: 10, releases: true, refresh: true, ownKey: false, costs: { ai: Infinity, hosting: 0 } };
 
 /** One draft covers a post and its versions for this many channels. More channels count as another draft. */
 export const CHANNELS_PER_DRAFT = 8;
@@ -52,13 +57,18 @@ const PAYING = ["active", "past_due"];
 type Sub = typeof schema.subscriptions.$inferSelect;
 export const planOf = (s: Sub | null | undefined, now = Date.now()) => (s && PAYING.includes(s.status) && +s.endsAt + LATE > now ? planById(s.plan) ?? null : null);
 
-export type Access = { ownerId: string; plan: Plan | null; startsAt: Date };
+/** `own`: the AI work runs on their own key, so the plan shows no limits on it. */
+export type Access = { ownerId: string; plan: Plan | null; startsAt: Date; own: boolean };
+const withOwnKey = (p: Plan): Plan => ({ ...p, drafts: Infinity, extras: NO_LIMITS.extras });
 
 export async function accessOfUser(userId: string, db?: DB): Promise<Access> {
-  if (!billingOn()) return { ownerId: userId, plan: NO_LIMITS, startsAt: new Date(0) };
-  const [row] = await (db ?? (await getDb())).select({ email: schema.users.email, sub: schema.subscriptions }).from(schema.users)
+  if (!billingOn()) return { ownerId: userId, plan: NO_LIMITS, startsAt: new Date(0), own: false };
+  const [row] = await (db ?? (await getDb())).select({ email: schema.users.email, sub: schema.subscriptions, key: schema.aiKeys.userId, problem: schema.aiKeys.problem }).from(schema.users)
+    .leftJoin(schema.aiKeys, eq(schema.aiKeys.userId, schema.users.id))
     .leftJoin(schema.subscriptions, eq(schema.subscriptions.userId, schema.users.id)).where(eq(schema.users.id, userId));
-  return { ownerId: userId, plan: row && free(row.email) ? NO_LIMITS : planOf(row?.sub), startsAt: row?.sub?.startsAt ?? new Date(0) };
+  const plan = row && free(row.email) ? NO_LIMITS : planOf(row?.sub);
+  const own = Boolean(plan?.ownKey && row.key && !row.problem) && aiMode() === "openai";
+  return { ownerId: userId, plan: plan && own ? withOwnKey(plan) : plan, startsAt: row?.sub?.startsAt ?? new Date(0), own };
 }
 
 /** A brand is covered by its owner's plan, whoever is working in it. */
@@ -86,7 +96,7 @@ const refuse = (message: string) => new AppError("plan", message);
 const CHOOSE = "Choose a plan first, in Settings under Plan.";
 /** Nothing to move up to from the biggest plan. */
 export const up = (p: Plan) => (p.id === PLANS.at(-1)!.id ? "" : " You can move to a bigger plan in Settings under Plan.");
-const until = (a: Access) => monthAt(a.startsAt).to.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+const until = (a: Pick<Access, "startsAt">) => monthAt(a.startsAt).to.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** The brands someone owns, oldest first. */
@@ -153,7 +163,7 @@ export async function takeExtra(workspaceId: string, kind: Extra, amount = 1): P
     const tx = t as unknown as DB;
     await lockOwner(tx, ownerId);
     const left = plan.extras[kind] - (await total(tx, ownerId, kind, monthAt(startsAt)));
-    if (amount > left) throw refuse(`${plan.name} includes ${many(plan.extras[kind], kind)} a month, and ${left > 0 ? `${left === 1 ? "only 1 is" : `only ${left} are`} left` : "you've used them all"}. They start again on ${until({ ownerId, plan, startsAt })}.${up(plan)}`);
+    if (amount > left) throw refuse(`${plan.name} includes ${many(plan.extras[kind], kind)} a month, and ${left > 0 ? `${left === 1 ? "only 1 is" : `only ${left} are`} left` : "you've used them all"}. They start again on ${until({ startsAt })}.${up(plan)}`);
     const [row] = await tx.insert(u).values({ userId: ownerId, workspaceId, kind, amount }).returning();
     return () => db.delete(u).where(eq(u.id, row.id));
   });
@@ -167,7 +177,7 @@ export async function takeDrafts(workspaceId: string, what: string, amount: numb
     const tx = t as unknown as DB;
     await lockOwner(tx, ownerId);
     const left = plan.drafts - (await total(tx, ownerId, "draft", monthAt(startsAt)));
-    if (amount > left) throw refuse(`This needs ${count(amount, "AI draft")}, and ${plan.name} has ${left > 0 ? left : "none"} left this month. They start again on ${until({ ownerId, plan, startsAt })}.${up(plan)}`);
+    if (amount > left) throw refuse(`This needs ${count(amount, "AI draft")}, and ${plan.name} has ${left > 0 ? left : "none"} left this month. They start again on ${until({ startsAt })}.${up(plan)}`);
     const [row] = await tx.insert(u).values({ userId: ownerId, workspaceId, kind: "draft", ref: `${what}:${crypto.randomUUID()}`, amount }).returning(); // each ref counts once, and one without a ref would be taken over by the next post
     return () => db.delete(u).where(eq(u.id, row.id));
   });
@@ -191,7 +201,7 @@ export async function takeDraft(workspaceId: string, post?: { id: string; channe
     const before = mine ?? loose;
     const more = amount - (before?.amount ?? 0);
     if (before && more <= 0 && mine) return KEEP;
-    if (more > 0 && (await total(tx, ownerId, "draft", month)) + more > plan.drafts) throw refuse(`You've used the ${plan.drafts} AI drafts in ${plan.name} this month. They start again on ${until({ ownerId, plan, startsAt })}.${up(plan)}`);
+    if (more > 0 && (await total(tx, ownerId, "draft", month)) + more > plan.drafts) throw refuse(`You've used the ${plan.drafts} AI drafts in ${plan.name} this month. They start again on ${until({ startsAt })}.${up(plan)}`);
     if (before) {
       await tx.update(u).set({ ref: post!.id, amount: Math.max(amount, before.amount) }).where(eq(u.id, before.id));
       return () => db.update(u).set({ ref: before.ref, amount: before.amount }).where(eq(u.id, before.id));
@@ -204,8 +214,10 @@ export async function takeDraft(workspaceId: string, post?: { id: string; channe
 // ---------- What the AI costs us ----------
 /** What one live web search costs, in cents. Claude and OpenAI both charge $10 for a thousand. */
 export const SEARCH_CENTS = 1;
+/** One Tavily credit, when paid as you go. */
+const TAVILY_CENTS = 0.8;
 /** Perplexity's fast search is $1 for a thousand. */
-export const searchCents = (model: string) => (model.startsWith("perplexity/") ? 0.1 : SEARCH_CENTS);
+export const searchCents = (model: string) => (model.startsWith("perplexity/") ? 0.1 : model.startsWith("tavily/") ? TAVILY_CENTS : SEARCH_CENTS);
 /** US dollars per million tokens, in and out. A model that isn't listed counts as an expensive one. */
 const PRICES: [model: string, input: number, output: number][] = [["gpt-6.2-sol", 2, 10], ["gpt-6.1-terra", 1, 5], ["gpt-6-luna", 0.1, 0.5], ["gpt-image-2.5", 5, 30], ["claude-opus-5-6", 4, 20], ["claude-opus-5-5", 4, 20], ["claude-sonnet-5", 2, 10], ["claude-haiku-5-5", 0.1, 0.5], ["perplexity/hydra-1-flash", 0.15, 0.5]];
 export function aiCents(model: string, input: number, output: number) {
@@ -216,7 +228,7 @@ export async function aiSpent(userId: string, from: Date): Promise<number> {
   const c = schema.aiCalls;
   const brands = (await ownedBrands(userId)).map((b) => b.id);
   if (!brands.length) return 0;
-  const rows = await (await getDb()).select({ model: c.model, i: sql<number>`sum(${c.inputTokens})::float`, o: sql<number>`sum(${c.outputTokens})::float`, s: sql<number>`sum(${c.searches})::float` }).from(c).where(and(inArray(c.workspaceId, brands), gte(c.createdAt, from))).groupBy(c.model);
+  const rows = await (await getDb()).select({ model: c.model, i: sql<number>`sum(${c.inputTokens})::float`, o: sql<number>`sum(${c.outputTokens})::float`, s: sql<number>`sum(${c.searches})::float` }).from(c).where(and(inArray(c.workspaceId, brands), eq(c.own, false), gte(c.createdAt, from))).groupBy(c.model);
   return rows.reduce((n, r) => n + aiCents(r.model, r.i, r.o) + r.s * searchCents(r.model), 0);
 }
 
@@ -240,15 +252,31 @@ export async function aiModel(workspaceId: string, task: string, model = "gpt-6.
   }
   if (a.plan.costs.ai === Infinity) return "best";
   await planFor(workspaceId);
-  const [month, db, plan] = [monthAt(a.startsAt), await getDb(), a.plan];
-  const left = plan.drafts - (await total(db, a.ownerId, "draft", month));
-  const extras = await Promise.all(EXTRAS.map(async (x) => Math.max(0, plan.extras[x] - (await total(db, a.ownerId, x, month))) * EXTRA_CENTS[x]));
-  const channels = (await channelsOf((await ownedBrands(a.ownerId)).map((b) => b.id))).length;
-  const room = plan.costs.ai - (await aiSpent(a.ownerId, month.from)) - left * lightDraft(channels) - extras.reduce((n, x) => n + x, 0);
+  if (a.own) return "best"; // they pay for it
+  const room = await spare({ ...a, plan: a.plan });
   if (room > mostCents(task, model)) return "best";
   if (room > 0) return "light";
   if (DRAFTING.test(task)) return "light";
   throw refuse(`You've used this month's share of extra writing help. The drafts in your plan still work, and the rest starts again on ${until(a)}.`);
+}
+/** This month's AI money that no draft or other amount in the plan still needs, in cents. */
+async function spare(a: Access & { plan: Plan }): Promise<number> {
+  const [month, db, plan] = [monthAt(a.startsAt), await getDb(), a.plan];
+  const left = plan.drafts - (await total(db, a.ownerId, "draft", month));
+  const extras = await Promise.all(EXTRAS.map(async (x) => Math.max(0, plan.extras[x] - (await total(db, a.ownerId, x, month))) * EXTRA_CENTS[x]));
+  const channels = (await channelsOf((await ownedBrands(a.ownerId)).map((b) => b.id))).length;
+  return plan.costs.ai - (await aiSpent(a.ownerId, month.from)) - left * lightDraft(channels) - extras.reduce((n, x) => n + x, 0);
+}
+/** The most one round of looking around the web costs, in cents: three searches and the pages of five competitors. */
+const RESEARCH = 7;
+/** May the first research also look at other sites? Always on your own server. With a plan, only from money nothing else needs, and with enough left to write the strategy well. */
+export async function mayResearch(workspaceId: string): Promise<boolean> {
+  if (!billingOn()) return true;
+  const a = await accessOf(workspaceId);
+  if (!a.plan) return (await aiSpent(a.ownerId, new Date(0))) < TASTE;
+  if (a.plan.costs.ai === Infinity) return true;
+  if (a.own) return (await aiSpent(a.ownerId, monthAt(a.startsAt).from)) < 5 * RESEARCH; // the web searches stay on our bill
+  return (await spare({ ...a, plan: a.plan })) > RESEARCH + mostCents("strategy", "gpt-6.1-terra");
 }
 
 // ---------- Posts a network charges for ----------

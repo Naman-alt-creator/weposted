@@ -102,7 +102,7 @@ describe("the SEO agent", () => {
   });
   it("checks a site, remembers it, and compares with last time", async () => {
     const me = await person("seo");
-    expect((await me.web("GET", "/seo")).data).toEqual({ link: "", every: "off", canTestSpeed: false, scores: [], rivals: [], check: null });
+    expect((await me.web("GET", "/seo")).data).toEqual({ link: "", every: "off", canTestSpeed: false, pages: 200, watches: 10, scores: [], rivals: [], check: null });
     expect((await me.web("POST", "/seo/check", {})).data.error.message).toMatch(/address of your website/);
     expect((await me.web("POST", "/seo/check", { link: "linkedin.com/in/ana" })).data.error.message).toMatch(/a page on LinkedIn/);
     const { check } = ok(await me.web("POST", "/seo/check", { link: site }));

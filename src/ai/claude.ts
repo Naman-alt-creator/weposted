@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { AppError } from "@/core/errors";
 import type { Service } from "./ask";
+import { hasKey } from "./mode";
 
 let client: Anthropic | null = null;
 
@@ -19,7 +20,7 @@ function explain(e: unknown): never {
 
 export const claude: Service = {
   name: "Claude",
-  hasKey: () => Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN),
+  hasKey: () => hasKey("claude"),
   writer: "claude-opus-5-6",
   checker: "claude-haiku-5-5",
   async ask(q) {

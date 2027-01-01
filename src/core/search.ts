@@ -1,5 +1,5 @@
 // What the SEO, GEO and Writer agents keep, and the pages they work from.
-import { and, desc, eq, notInArray } from "drizzle-orm";
+import { and, desc, eq, gte, notInArray } from "drizzle-orm";
 import { articleTopics, askAround, buyerQuestions, geoFixes, onlyKnownLinks, pitch, rewriteHeads, says, writeArticle } from "@/ai/search";
 import { aiMode, aiName, askers } from "@/ai/ask";
 import { eachLimited } from "@/ai/writer";
@@ -13,9 +13,9 @@ import { edit } from "@/ai/writer";
 import { sections, slugOf } from "./article";
 import { AppError } from "./errors";
 import { saveMedia } from "./media";
-import { accessOf, takeDrafts, takeExtra } from "./plans";
+import { accessOf, PLANS, takeDrafts, takeExtra, up } from "./plans";
 import { htmlToText, safeFetch } from "./safe-fetch";
-import { checkSite, DESCRIPTION, isPrivate, look, readable, siteOf, TITLE, watch } from "./seo";
+import { checkSite, DESCRIPTION, isPrivate, MAX_PAGES, look, readable, siteOf, TITLE, watch } from "./seo";
 import { canTestSpeed, testSpeed } from "./speed";
 import { areasOf, cleanOf, scoreOf } from "./site-score";
 import { research } from "./source";
@@ -27,7 +27,9 @@ const { searchChecks: checks, articles } = schema;
 export { keep, setupOf };
 /** Older checks are dropped: the last ones are enough to see which way things go. */
 const KEEP = 12;
-export const MAX_QUESTIONS = 30, MAX_RIVALS = 3;
+export const MAX_QUESTIONS = 30, MAX_RIVALS = Math.max(...PLANS.map((p) => p.rivals));
+/** How many pages a check reads and how many competitors it watches, under this brand's plan. */
+const reach = async (workspaceId: string) => { const { plan } = await accessOf(workspaceId); return { plan, pages: plan?.pages ?? MAX_PAGES, rivals: plan?.rivals ?? PLANS[0].rivals }; };
 /** How many questions this brand's plan asks each week. */
 export const trackedBy = async (workspaceId: string) => (await accessOf(workspaceId)).plan?.tracked ?? 5;
 
@@ -46,19 +48,19 @@ export async function add(workspaceId: string, kind: Kind, result: SeoResult | A
 // ---------- SEO ----------
 const seoCount = (r: SeoResult) => ({ fix: r.issues.filter((i) => i.level === "fix").length, improve: r.issues.filter((i) => i.level === "improve").length });
 export async function seoOf(workspaceId: string) {
-  const [{ link, auto, rivals }, rows] = await Promise.all([setupOf(workspaceId), history<SeoResult>(workspaceId, "seo")]);
+  const [{ link, auto, rivals }, rows, most] = await Promise.all([setupOf(workspaceId), history<SeoResult>(workspaceId, "seo"), reach(workspaceId)]);
   const [last, ...before] = rows;
   const here = (r: Row<SeoResult>) => new URL(r.result.link).host === new URL(last.result.link).host;
   // Only the same site can be compared.
   const old = last && before.find(here);
   // A new check starts without a speed test, so the last one stays until there is another.
   const speed = last && rows.find((r) => here(r) && r.result.speed)?.result.speed;
-  return { link, canTestSpeed: canTestSpeed(), scores: last ? rows.filter(here).map((r) => ({ score: scoreOf(r.result), at: r.createdAt })).reverse() : [], every: everyOf(auto, "seo"), rivals: rivals.map(({ known, ...r }) => ({ ...r, pages: known.length })), check: last ? { ...last.result, speed, ...seoCount(last.result), score: scoreOf(last.result), clean: cleanOf(last.result), areas: areasOf(last.result), checkedAt: last.createdAt, before: old ? { ...seoCount(old.result), score: scoreOf(old.result), checkedAt: old.createdAt } : null } : null };
+  return { link, canTestSpeed: canTestSpeed(), pages: most.pages, watches: most.rivals, scores: last ? rows.filter(here).map((r) => ({ score: scoreOf(r.result), at: r.createdAt })).reverse() : [], every: everyOf(auto, "seo"), rivals: rivals.map(({ known, ...r }) => ({ ...r, pages: known.length })), check: last ? { ...last.result, speed, ...seoCount(last.result), score: scoreOf(last.result), clean: cleanOf(last.result), areas: areasOf(last.result), checkedAt: last.createdAt, before: old ? { ...seoCount(old.result), score: scoreOf(old.result), checkedAt: old.createdAt } : null } : null };
 }
 export async function runSeo(workspaceId: string, link?: string) {
   const at = link?.trim() || (await setupOf(workspaceId)).link;
   if (!at) throw new AppError("invalid", "Add the address of your website first.");
-  const result = await checkSite(at);
+  const result = await checkSite(at, (await reach(workspaceId)).pages);
   await keep(workspaceId, { link: result.link });
   await add(workspaceId, "seo", result);
   await ran(workspaceId, "seo");
@@ -78,8 +80,9 @@ export async function runSpeed(workspaceId: string) {
 async function watchRivals(workspaceId: string) {
   const { rivals } = await setupOf(workspaceId);
   if (!rivals.length) return;
-  const next = await eachLimited(rivals, 3, watch);
-  await keep(workspaceId, { rivals: next.map((r, i) => (r.status === "fulfilled" ? r.value : { ...rivals[i], problem: r.reason instanceof AppError ? r.reason.message : "It couldn't be read this time." })) });
+  const mine = rivals.slice(0, (await reach(workspaceId)).rivals); // on a smaller plan the rest waits
+  const next = await eachLimited(mine, 5, watch);
+  await keep(workspaceId, { rivals: [...next.map((r, i) => (r.status === "fulfilled" ? r.value : { ...rivals[i], problem: r.reason instanceof AppError ? r.reason.message : "It couldn't be read this time." })), ...rivals.slice(mine.length)] });
 }
 /** The sites to compare with. Ones that were there before keep what is known about them. */
 export async function setRivals(workspaceId: string, links: string[]) {
@@ -91,7 +94,8 @@ export async function setRivals(workspaceId: string, links: string[]) {
     if (host(link) === host(s.link)) throw new AppError("invalid", "That's your own site. Add a competitor's.");
     next.set(host(link), s.rivals.find((r) => host(r.link) === host(link)) ?? { link, known: [], fresh: [], checkedAt: null });
   }
-  if (next.size > MAX_RIVALS) throw new AppError("invalid", `Add up to ${MAX_RIVALS} sites.`);
+  const { plan, rivals: most } = await reach(workspaceId);
+  if (next.size > most) throw new AppError(most < MAX_RIVALS ? "plan" : "invalid", `${most < MAX_RIVALS && plan ? `${plan.name} watches` : "WePosted watches"} up to ${most} competitors.${plan ? up(plan) : ""}`);
   await keep(workspaceId, { rivals: [...next.values()] });
   await watchRivals(workspaceId);
   return seoOf(workspaceId);
@@ -257,7 +261,7 @@ export async function llmsFor(workspaceId: string): Promise<string> {
   if (!link) throw new AppError("invalid", "Add the address of your website first.");
   const [last] = await history<SeoResult>(workspaceId, "seo");
   const same = last && hostOf(last.result.link) === hostOf(link) && Date.now() - +last.createdAt < 7 * 86400_000;
-  const site = same ? last.result : await checkSite(link);
+  const site = same ? last.result : await checkSite(link, (await reach(workspaceId)).pages);
   const hidden = new Set(site.issues.filter((i) => ["noindex", "broken"].includes(i.id)).flatMap((i) => i.pages.map((p) => p.url)).concat(site.pages.map((p) => p.url).filter(isPrivate)));
   const one = (t: string) => t.replace(/\s+/g, " ").trim();
   const [home, ...rest] = site.pages;
@@ -307,7 +311,7 @@ export async function newArticle(workspaceId: string, i: { phrase: string; notes
 }
 
 /** Bring a page that is already online up to date. The new text is an article of its own: the page changes only when they put it there. */
-export async function refreshArticle(workspaceId: string, i: { url: string; phrase?: string; notes: string; tone?: string }) {
+export async function refreshArticle(workspaceId: string, i: { url: string; phrase?: string; notes: string; tone?: string; /** Said in the feed when nobody asked for it. */ why?: string }) {
   if (aiMode() === "demo") throw new AppError("unavailable", "Writing isn't switched on yet. It needs an AI key on the server.");
   const m = await material(workspaceId);
   const url = siteOf(i.url).toString();
@@ -327,9 +331,27 @@ export async function refreshArticle(workspaceId: string, i: { url: string; phra
   try {
     const a = await writeArticle(m.brand, { phrase, notes: i.notes, tone: i.tone, pages: m.pages.filter((p) => p.url !== page.url), site: await sitePages(workspaceId, m.link, [page.url, ...m.pages.map((p) => p.url)]), old: { url: page.url, text, links, searches } });
     const slug = new URL(page.url).pathname.split("/").filter(Boolean).at(-1) ?? a.slug; // its address stays
-    const [row] = await (await getDb()).insert(articles).values({ workspaceId, phrase, ...a, slug, url: page.url, sources: [page.url, ...m.pages.map((p) => p.url).filter((u) => u && u !== page.url)] }).returning();
+    const [row] = await (await getDb()).insert(articles).values({ workspaceId, phrase, ...a, slug, url: page.url, why: i.why ?? "", sources: [page.url, ...m.pages.map((p) => p.url).filter((u) => u && u !== page.url)] }).returning();
     return row;
   } catch (e) { await giveBack(); throw e; }
+}
+
+const A_WHILE = 90 * 86400_000;
+/** Bring the page that lost the most clicks up to date, if it wasn't in the last three months. A page that can't be read makes room for the next. */
+async function turnRefresh(workspaceId: string) {
+  const g = await googleOf(workspaceId);
+  if (!g.connected || g.expired || !g.site || !g.refresh.allowed) return null;
+  const { numbers } = await refreshGoogle(workspaceId).catch(() => g);
+  const bare = (u: string) => u.replace(/[#?].*$/, "").replace(/\/$/, "");
+  const done = new Set((await (await getDb()).select({ url: articles.url, sources: articles.sources }).from(articles).where(and(eq(articles.workspaceId, workspaceId), gte(articles.createdAt, new Date(Date.now() - A_WHILE))))).flatMap((a) => (a.url ? [a.url, ...a.sources.slice(0, 1)] : [])).map(bare));
+  for (const p of numbers?.search?.falling ?? []) {
+    if (done.has(bare(p.name))) continue;
+    try {
+      const a = await refreshArticle(workspaceId, { url: p.name, notes: "", why: `This page got ${p.clicks} clicks from Google in the last four weeks, down from ${p.before} in the four before. Here is a new version to read.` });
+      return { title: `A page is losing clicks, and a new version is ready: ${a.title}`, body: "It's in the Agents Feed. Your page only changes when you put it there." };
+    } catch (e) { if (!(e instanceof AppError) || e.code === "plan" || e.code === "unavailable") throw e; }
+  }
+  return null;
 }
 
 /** What an agent does on its own turn, and what to tell the person. Null when there is nothing worth reading. */
@@ -351,6 +373,7 @@ export async function turn(workspaceId: string, agent: AutoAgent): Promise<{ tit
     return { title: `AI visibility ${check.score} out of 100${by ? `, ${by > 0 ? "up" : "down"} ${Math.abs(by)}` : ""}`, body: `Named in ${check.named} of ${check.asked} answers.${check.fixes?.length ? " There are changes ready to paste." : ""}` };
   }
   if (agent === "aeo") return (await import("./aeo")).turnAeo(workspaceId);
+  if (agent === "refresh") return turnRefresh(workspaceId);
   if (agent === "code") return (await import("./code")).turnCode(workspaceId);
   if (agent === "reddit") {
     const { found, drafted } = await (await import("./reddit")).lookAndReply(workspaceId);

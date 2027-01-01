@@ -36,7 +36,7 @@ export function ContextPage({ workspace, brand, strategy, files, channels }: { w
           ))}</ul>
         </Part>
         <Part title="Competitors" count={rivals.length} help="Who buyers compare you with. The agents know the difference, and name nobody unless you ask.">
-          {rivals.length > 0 && <div className="pair roomy">{rivals.map((r) => <div key={r.name} className="rival"><b>{r.link ? <a href={r.link} target="_blank" rel="noreferrer">{r.name}<Icon name="external" size={14} /></a> : r.name}</b><p className="muted">{r.differs || r.about}</p></div>)}</div>}
+          {rivals.length > 0 && <div className="pair roomy">{rivals.map((r) => <div key={r.name} className="rival"><b>{r.link ? <a href={r.link} target="_blank" rel="noreferrer">{r.name}<Icon name="external" size={14} /></a> : r.name}</b><p className="muted">{r.differs || r.about}</p>{r.price && <p className="meta">{r.price}</p>}</div>)}</div>}
           <div><Link className="btn small" href={strategy ? "/strategy#competitors" : "/strategy"}><Icon name="plus" size={14} />Add competitor</Link></div>
         </Part>
         <Part title="Topics" count={topics.length} help="What you keep coming back to.">

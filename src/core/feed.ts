@@ -1,5 +1,5 @@
 // The Agents Feed: everything the agents made that waits for the person, in one place. Each thing stays where it was made; this only brings it together.
-import { and, asc, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, ne, or, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { AeoResult, GeoResult, SeoResult } from "@/db/schema";
 import { hasPlatform, platform } from "@/platforms";
@@ -48,7 +48,7 @@ async function posts(workspaceId: string): Promise<FeedItem[]> {
     const channels = mine.map((x) => ({ id: x.platform, name: platform(x.platform).name })), first = mine[0]?.content, late = r.status === "written" && +r.at < Date.now();
     return [{
       id: `post:${r.id}`, kind: "post", agent: channels[0]?.id ?? "", agentName: channels.length === 1 ? `${channels[0].name} agent` : channels.length ? `${channels.map((x) => x.name).join(", ").replace(/, ([^,]*)$/, " and $1")} agents` : "Channel agents", channels,
-      state: r.status === "written" ? "ready" : r.status, title: r.title, text: r.status === "failed" ? r.error : first ? clip(first.parts.length ? first.parts.join("\n\n") : first.text) : "", copy: "", where: late ? "Next free time" : "", link: "",
+      state: r.status === "written" ? "ready" : r.status, title: r.title, text: r.status === "failed" ? r.error : first ? clip(first.parts.length ? first.parts.join("\n\n") : first.text) : "", copy: "", where: late ? "Next free time" : "", link: r.link,
       href: r.postId ? `/compose/${r.postId}${mine[0] ? `?version=${mine[0].id}` : ""}` : "/week", made: r.createdAt, goes: late ? null : r.at, can: r.status === "writing" ? [] : r.status === "failed" ? ["skip"] : ["approve", "skip"],
     }];
   });
@@ -58,7 +58,7 @@ export async function feedOf(workspaceId: string): Promise<FeedItem[]> {
   const db = await getDb();
   const [made, articles, threads, pulls, seo, geo, aeo, marks] = await Promise.all([
     posts(workspaceId),
-    db.select({ id: a.id, title: a.title, description: a.description, body: a.body, at: a.createdAt }).from(a).where(and(eq(a.workspaceId, workspaceId), eq(a.url, ""), eq(a.pull, ""), sql`(${a.postId} IS NULL OR NOT EXISTS (SELECT 1 FROM versions x WHERE x.post_id = ${a.postId} AND x.status <> 'draft'))`)).orderBy(desc(a.createdAt)).limit(10),
+    db.select({ id: a.id, title: a.title, description: a.description, body: a.body, url: a.url, why: a.why, at: a.createdAt }).from(a).where(and(eq(a.workspaceId, workspaceId), or(eq(a.url, ""), ne(a.why, "")), eq(a.pull, ""), sql`(${a.postId} IS NULL OR NOT EXISTS (SELECT 1 FROM versions x WHERE x.post_id = ${a.postId} AND x.status <> 'draft'))`)).orderBy(desc(a.createdAt)).limit(10),
     db.select().from(t).where(and(eq(t.workspaceId, workspaceId), eq(t.status, "new"))).orderBy(desc(ne(t.reply, "")), desc(t.createdAt)).limit(EACH),
     db.select().from(f).where(and(eq(f.workspaceId, workspaceId), eq(f.status, "open"))).limit(1),
     last<SeoResult>(workspaceId, "seo"), last<GeoResult>(workspaceId, "geo"), last<AeoResult>(workspaceId, "aeo"),
@@ -75,7 +75,7 @@ export async function feedOf(workspaceId: string): Promise<FeedItem[]> {
   return [
     ...made,
     ...pulls.map((x): FeedItem => ({ ...base, kind: "pull", id: `pull:${x.id}`, agent: "code", agentName: "Coding agent", title: x.title, text: clip(x.changes.map((y) => `${y.path}: ${y.why}`).join("\n")), href: "/agents/code", made: x.createdAt, can: [] })),
-    ...articles.filter((x) => open(`article:${x.id}`)).slice(0, EACH).map((x): FeedItem => ({ ...base, kind: "article", id: `article:${x.id}`, agent: "writer", agentName: "Writer agent", title: x.title, text: clip(bare(x.body), 300), href: `/agents/writer/${x.id}`, made: x.at, can: ["done", "skip"] })),
+    ...articles.filter((x) => open(`article:${x.id}`)).slice(0, EACH).map((x): FeedItem => ({ ...base, kind: "article", id: `article:${x.id}`, agent: "writer", agentName: "Writer agent", title: x.title, text: x.why || clip(bare(x.body), 300), where: x.why ? page(x.url) : "", link: x.why ? x.url : "", href: `/agents/writer/${x.id}`, made: x.at, can: ["done", "skip"] })),
     ...threads.map((x): FeedItem => ({ ...base, kind: "thread", id: `thread:${x.id}`, agent: "reddit", agentName: "Reddit agent", title: x.title, text: x.reply ? clip(x.reply) : x.why, copy: x.reply, where: x.community, link: x.url, href: "/agents/reddit", made: x.createdAt, can: x.reply ? ["done", "skip"] : ["skip"] })),
     ...(seo?.result.issues ?? []).filter((x) => !busy.has(x.id) && open(`seo:${x.id}`, seo!.at)).sort((x, y) => Number(y.level === "fix") - Number(x.level === "fix")).slice(0, EACH).map((x) => {
       const mine = /title|description/.test(x.id) ? heads.filter((h) => x.pages.some((p) => p.url === h.url)) : [];

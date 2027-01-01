@@ -96,11 +96,17 @@ const thisWeek = (tz: string, now: Date) => monday(dayKey(now, tz));
 const rowsOfWeek = async (workspaceId: string, starts: string) => (await getDb()).select().from(wp).where(and(eq(wp.workspaceId, workspaceId), eq(wp.starts, starts))).orderBy(asc(wp.at), asc(wp.id));
 const findWeek = async (workspaceId: string, starts: string) => (await (await getDb()).select().from(w).where(and(eq(w.workspaceId, workspaceId), eq(w.starts, starts))))[0];
 
+/** A week that only holds a post about a release hasn't been planned. */
+const plannedWeek = async (workspaceId: string, starts: string) => {
+  const week = await findWeek(workspaceId, starts);
+  return week && (week.status !== "planned" || week.approvedAt || (await rowsOfWeek(workspaceId, starts)).some((i) => !i.link)) ? week : undefined;
+};
+
 /** The week someone means: the one asked for, else the one waiting for them, else the first with enough days left. */
 async function pickWeek(x: Setup, asked: string | undefined, now: Date): Promise<string> {
   if (asked) return monday(asked);
   const [a, b] = [thisWeek(x.workspace.timezone, now), addDays(thisWeek(x.workspace.timezone, now), 7)];
-  const [first, second] = [await findWeek(x.workspace.id, a), await findWeek(x.workspace.id, b)];
+  const [first, second] = [await plannedWeek(x.workspace.id, a), await plannedWeek(x.workspace.id, b)];
   if (first && !first.approvedAt) return a;
   if (second) return b;
   if (first) return a;
@@ -122,7 +128,7 @@ export async function showWeek(workspaceId: string, asked?: string, now = new Da
     return { id: i.id, at: versions.find((s) => s.status !== "draft")?.scheduledAt ?? i.at, topic: i.topic, title: i.title, status: i.status, error: i.error, notes: i.notes, postId: i.postId, versions };
   }).sort((a, b) => +a.at - +b.at);
   const drafts = posts.some((p) => p.versions.some((s) => s.status === "draft"));
-  const state: WeekState = !week || (week.status === "planned" && !posts.length) ? "none"
+  const state: WeekState = !week || (week.status === "planned" && !items.some((i) => !i.link)) ? "none"
     : week.status === "planning" || posts.some((p) => p.status === "writing") ? "writing"
     : drafts ? "ready" : week.approvedAt ? "approved" : posts.some((p) => p.versions.length) ? "approved" : "failed";
   const current = thisWeek(x.workspace.timezone, now);
@@ -142,12 +148,12 @@ export async function planWeek(workspaceId: string, asked?: string, now = new Da
   const starts = await pickWeek(x, asked, now);
   const current = thisWeek(x.workspace.timezone, now);
   if (![current, addDays(current, 7)].includes(starts)) throw new AppError("invalid", "Only this week and next week can be planned.");
-  if (!(await rowsOfWeek(workspaceId, starts)).length && !(await openTimes(x, starts, now)).length) throw new AppError("conflict", "That week has no free posting times left.");
+  if (!(await rowsOfWeek(workspaceId, starts)).some((i) => !i.link) && !(await openTimes(x, starts, now)).length) throw new AppError("conflict", "That week has no free posting times left.");
   await (await getDb()).transaction(async (t) => {
     const tx = t as unknown as DB;
     await tx.insert(w).values({ workspaceId, starts }).onConflictDoNothing();
     await tx.select().from(w).where(and(eq(w.workspaceId, workspaceId), eq(w.starts, starts))).for("update");
-    const items = await tx.select().from(wp).where(and(eq(wp.workspaceId, workspaceId), eq(wp.starts, starts)));
+    const items = await tx.select().from(wp).where(and(eq(wp.workspaceId, workspaceId), eq(wp.starts, starts), eq(wp.link, "")));
     if (!items.length) {
       await tx.update(w).set({ status: "planning", note: "", approvedAt: null, toldAt: null }).where(and(eq(w.workspaceId, workspaceId), eq(w.starts, starts)));
       return enqueue(workspaceId, "plan_week", { starts }, `week:${workspaceId}:${starts}`, tx);
@@ -236,6 +242,7 @@ export async function runWritePost(job: Job) {
       if (failed.length) throw new AppError("unavailable", failed.map((f) => f.reason).filter((r, n, all) => all.indexOf(r) === n).join(" "));
     }
     await db.update(wp).set({ status: "written", error: "" }).where(eq(wp.id, item.id));
+    if (item.link) await notify(workspaceId, { type: "release_post", title: `A post is ready: ${item.title}`, body: "It's in the Agents Feed. Nothing goes out until you approve." });
   }, (reason) => db.update(wp).set({ status: "failed", error: reason }).where(eq(wp.id, item.id)));
   await tellOnce(workspaceId, item.starts);
 }
@@ -351,6 +358,22 @@ export async function approveWeek(workspaceId: string, starts: string, now = new
   if (!scheduled.length) throw new AppError("invalid", failed.map((f) => f.reason).join(" "), failed);
   if (!only) await db.update(w).set({ approvedAt: week.approvedAt ?? new Date() }).where(and(eq(w.workspaceId, workspaceId), eq(w.starts, week.starts)));
   return { scheduled: scheduled.length, posts: new Set(scheduled.map((s) => s.postId)).size, moved, failed };
+}
+
+/** Write a post about a release. News shouldn't wait, so it takes the next posting time on a day when nothing is approved yet, beside a draft that is planned for that day. */
+export async function addRelease(workspaceId: string, i: { title: string; lines: string[]; link: string }, now = new Date()) {
+  const db = await getDb(), x = await setup(workspaceId), tz = x.workspace.timezone;
+  const busy = await busyDays(workspaceId, tz, now, new Date(+now + 60 * 24 * HOUR)), planned = await db.select({ at: wp.at }).from(wp).where(and(eq(wp.workspaceId, workspaceId), sql`${wp.at} >= ${now.toISOString()}::timestamptz`));
+  const free = nextFree(x, busy, now), at = planned.some((p) => +p.at === +free) ? new Date(+free + 4 * HOUR) : free, starts = monday(dayKey(at, tz));
+  await db.transaction(async (t) => {
+    const tx = t as unknown as DB;
+    await tx.insert(w).values({ workspaceId, starts, status: "planned", toldAt: now }).onConflictDoNothing();
+    await tx.select().from(w).where(and(eq(w.workspaceId, workspaceId), eq(w.starts, starts))).for("update");
+    if ((await tx.select({ id: wp.id }).from(wp).where(and(eq(wp.workspaceId, workspaceId), eq(wp.link, i.link)))).length) return; // written on an earlier try
+    const angle = "This just came out. Tell the people who use it what they can do now. Pick the one change that matters most to them, leave out the rest and anything internal, and don't list versions.";
+    const [item] = await tx.insert(wp).values({ workspaceId, starts, at, title: i.title, angle, lines: i.lines, link: i.link }).returning();
+    await enqueue(workspaceId, "write_post", { id: item.id }, `write:${item.id}`, tx);
+  });
 }
 
 /** How far ahead it writes, and how many posts may wait for an answer before it stops. It never writes for no one. */

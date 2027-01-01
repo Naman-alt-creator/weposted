@@ -37,13 +37,13 @@ export function SeoPage({ seo, google, back, timezone }: { seo: Seo; google: Goo
         <SeoParts on="site" />
         {changing && <form className="section narrow" onSubmit={(e) => { e.preventDefault(); check(link); }}>
           <div className="field"><label htmlFor="site">Your website</label><input id="site" inputMode="url" autoCapitalize="off" spellCheck={false} required maxLength={500} placeholder="yourcompany.com" value={link} onChange={(e) => setLink(e.target.value)} />
-            <span className="help">It reads up to 50 pages and lists what keeps people from finding them in search. It uses no AI drafts and changes nothing by itself.</span></div>
+            <span className="help">It reads up to {seo.pages} pages and lists what keeps people from finding them in search. It uses no AI drafts and changes nothing by itself.</span></div>
           <div className="actions">{c && <button type="button" className="btn" onClick={() => setChanging(false)}>Cancel</button>}<button className="btn primary" disabled={!!busy || !link.trim()}>{busy === "check" ? "Reading your site…" : "Check my site"}</button></div>
         </form>}
         <GoogleReturn result={back} google={google} />
         <SearchNumbers google={google} timezone={timezone} />
         {c && <Found check={c} quiet={google.numbers?.search?.quiet.length ?? 0} busy={busy} every={!changing && <EveryPick key={seo.every} agent="seo" every={seo.every} label="Checks your site" />} rewrite={() => run("rewrite", async () => { await api("POST", "/seo/rewrite"); router.refresh(); })} />}
-        {c && <Rivals rivals={seo.rivals} timezone={timezone} />}
+        {c && <Rivals key={seo.watches} rivals={seo.rivals} most={seo.watches} timezone={timezone} />}
       </div>
     </>
   );
@@ -87,9 +87,9 @@ export function Problem({ issue: i }: { issue: SeoIssue }) {
 }
 
 /** Other sites, and the pages they added since the check before. */
-function Rivals({ rivals, timezone }: { rivals: RivalRow[]; timezone: string }) {
+function Rivals({ rivals, most, timezone }: { rivals: RivalRow[]; /** How many the plan watches. */ most: number; timezone: string }) {
   const [editing, setEditing] = useState(false);
-  const [links, setLinks] = useState(() => [0, 1, 2].map((i) => rivals[i]?.link ?? ""));
+  const [links, setLinks] = useState(() => Array.from({ length: Math.min(most, Math.max(3, rivals.length)) }, (_, i) => rivals[i]?.link ?? ""));
   const { busy, run } = useAction();
   const router = useRouter();
   const save = () => run("rivals", async () => { await api("PUT", "/seo/rivals", { links: links.map((l) => l.trim()).filter(Boolean) }); setEditing(false); router.refresh(); });
@@ -97,9 +97,9 @@ function Rivals({ rivals, timezone }: { rivals: RivalRow[]; timezone: string }) 
     <section className="section">
       <div className="between"><div><h2>What competitors add</h2><p className="meta">Each check compares their list of pages with the last one.</p></div>{!editing && <button type="button" className="btn small" onClick={() => setEditing(true)}>{rivals.length ? "Change" : "Add competitors"}</button>}</div>
       {editing ? <form className="form" onSubmit={(e) => { e.preventDefault(); save(); }}>
-        <div className="field">{links.map((l, i) => <input key={i} aria-label={`Competitor ${i + 1}`} inputMode="url" autoCapitalize="off" spellCheck={false} maxLength={500} placeholder="theirsite.com" value={l} onChange={(e) => setLinks(links.map((x, n) => (n === i ? e.target.value : x)))} />)}</div>
+        <div className="field">{links.map((l, i) => <input key={i} aria-label={`Competitor ${i + 1}`} inputMode="url" autoCapitalize="off" spellCheck={false} maxLength={500} placeholder="theirsite.com" value={l} onChange={(e) => setLinks(links.map((x, n) => (n === i ? e.target.value : x)))} />)}{links.length < most && <div><button type="button" className="btn small" onClick={() => setLinks([...links, ""])}>Add another</button></div>}<span className="help">Up to {most}.</span></div>
         <div className="actions"><button className="btn primary" disabled={!!busy}>{busy ? "Reading their pages…" : "Save"}</button><button type="button" className="btn ghost" disabled={!!busy} onClick={() => setEditing(false)}>Cancel</button></div>
-      </form> : rivals.length > 0 && <div className="cards">{rivals.map((r) => (
+      </form> : rivals.length > 0 && <div className="cards">{rivals.slice(0, most).map((r) => (
         <article key={r.link} className="card"><div><h3>{short(r.link)}</h3><p className="meta">{r.problem ?? `${plural(r.pages, "page")}${r.checkedAt ? `, checked ${date(r.checkedAt, timezone)}` : ""}`}</p></div>
           {r.fresh.length > 0 ? <ul className="where">{r.fresh.slice(0, 6).map((f) => <li key={f.url}><a className="clip" href={f.url} target="_blank" rel="noreferrer nofollow" title={f.url}>{path(f.url)}</a><span className="meta">New on {date(f.seen, timezone)}</span></li>)}</ul> : !r.problem && <p className="muted">Nothing new yet.</p>}</article>))}</div>}
     </section>

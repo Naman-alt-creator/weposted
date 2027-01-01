@@ -9,12 +9,12 @@ import { ConfirmButton, CopyButton, useAction } from "./feedback";
 import { date, plural } from "./format";
 import { Head } from "./head";
 import { AgentTile, Icon } from "./icons";
-import type { Code, GithubResult } from "./types";
+import type { Code, GithubResult, Releases } from "./types";
 
 type Fix = Code["fixes"][number];
 const STATE: Record<Fix["status"], [string, string]> = { working: ["Working on it", ""], open: ["Waiting for you", " warn"], merged: ["Merged", " ok"], closed: ["Closed", ""], left: ["No longer followed", ""] };
 
-export function CodePage({ code: c, back, timezone }: { code: Code; back: GithubResult; timezone: string }) {
+export function CodePage({ code: c, releases, back, timezone }: { code: Code; releases: Releases; back: GithubResult; timezone: string }) {
   const { busy, run } = useAction();
   const router = useRouter();
   const [picked, setPicked] = useState(() => new Set(c.tasks.filter((t) => t.picked).slice(0, c.most).map((t) => t.id)));
@@ -50,6 +50,7 @@ export function CodePage({ code: c, back, timezone }: { code: Code; back: Github
           {c.byHand.length > 0 && <p className="meta">Not in the code, so for you or your host: {c.byHand.map((t, i) => (i ? t.toLowerCase() : t)).join("; ")}. <Link className="link" href="/agents/seo">See how</Link></p>}
         </section>
         {ready && c.assistant && <EveryPick key={c.every} agent="code" every={c.every} label="Opens a pull request when there is something new" />}
+        {c.connected && !c.expired && c.assistant && <Shipped key={`${releases.repo}${releases.on}`} releases={releases} timezone={timezone} />}
         {before.length > 0 && <section className="section"><h2>Earlier pull requests</h2><ul className="where pulls">{before.map((f) => <li key={f.id}><a href={f.url} target="_blank" rel="noreferrer">{f.title}</a><span className="meta">{STATE[f.status][0]}, {date(f.createdAt, timezone)}</span></li>)}</ul></section>}
       </div>
     </>
@@ -90,6 +91,25 @@ function Pick({ code: c }: { code: Code }) {
   const { busy, run } = useAction();
   const router = useRouter();
   return <div className="actions"><select aria-label="Repository" className="chip" disabled={!!busy} value={c.repo} onChange={(e) => { const repo = e.target.value; if (repo) run("choose", async () => { await api("PUT", "/code", { repo }); router.refresh(); }); }}>{!c.repo && <option value="">Pick one</option>}{c.repos.map((r) => <option key={r}>{r}</option>)}</select>{c.addRepo && <a className="link" href={c.addRepo}>Add another on GitHub</a>}</div>;
+}
+
+/** Releases that become posts. They may come from another repository than the website's. */
+function Shipped({ releases: r, timezone }: { releases: Releases; timezone: string }) {
+  const { busy, run } = useAction();
+  const router = useRouter();
+  const set = (body: { repo?: string; on?: boolean }) => run("releases", async () => { await api("PUT", "/releases", body); router.refresh(); });
+  return (
+    <section className="section">
+      <div><h2>Posts from your releases</h2><p className="muted">When you publish a release on GitHub, a post about it is waiting in the Agents Feed within about an hour. Each one uses an AI draft, and nothing goes out until you approve it.</p></div>
+      {!r.allowed ? <p className="meta">This comes with the Pro plan. <Link className="link" href="/settings/plan">See plans</Link></p> : <>
+        <div className="actions">
+          <select aria-label="Repository to watch for releases" className="chip" disabled={!!busy} value={r.repo} onChange={(e) => { if (e.target.value) set({ repo: e.target.value, on: true }); }}>{!r.repo && <option value="">Pick a repository</option>}{r.repos.map((x) => <option key={x}>{x}</option>)}</select>
+          {r.repo && <label className="check"><input type="checkbox" checked={r.on} disabled={!!busy} onChange={(e) => set({ on: e.target.checked })} /><span>Write a post for each release</span></label>}
+        </div>
+        {r.on && <p className="meta">{r.said || "No new release since you switched this on."}{r.checkedAt && ` Last looked ${date(r.checkedAt, timezone)}.`}</p>}
+      </>}
+    </section>
+  );
 }
 
 function Repo({ code: c }: { code: Code }) {

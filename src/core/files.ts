@@ -36,7 +36,7 @@ export async function contextFiles(workspaceId: string): Promise<ContextFile[]> 
   return [
     file("product-information", "Product information", "Who you are and what you do", open && !brand.about ? own : `${voice}#about`, [["", about], ["What kind of product it is", plan?.category], ["How it makes money", plan?.model], ["What it does", plan?.features], ["What it asks visitors to do", plan?.cta], ["Where the customers are", brand.market], ["Website", brand.website ?? undefined], ["Pages it was drafted from", strategy?.pages]], open && !brand.about && !!about),
     file("positioning", "Positioning", "What to be known for, and by whom", own, [["What to be known for", message], ["Who it's for", audience], ["Where they are", brand.market], ["Why someone picks you", plan?.position]], open && ((!!message && !brand.message) || (!!audience && !brand.audience))),
-    file("competitors", "Competitors", "Who buyers compare you with, and how you differ", own, (plan?.rivals ?? []).map((r): Section => [r.name, [r.about, r.differs && `**How you differ:** ${r.differs}`, r.link].filter(Boolean).join("\n\n")]), open),
+    file("competitors", "Competitors", "Who buyers compare you with, and how you differ", own, (plan?.rivals ?? []).map((r): Section => [r.name, [r.about, r.price && `**What it costs:** ${r.price}`, r.differs && `**How you differ:** ${r.differs}`, r.link].filter(Boolean).join("\n\n")]), open),
     file("marketing-strategy", "Marketing strategy", "Who to win, what to tell them and where to start", own, [
       ["Who to win first", plan?.customers?.map((c) => [`**${c.who.replace(/\.$/, "")}.**`, c.now, c.trigger && `What makes them look: ${c.trigger}`].filter(Boolean).join(" "))],
       ["What to tell them", plan?.messages && table(["Who", "What to say", "What backs it up"], plan.messages.map((m) => [m.who, m.say, m.proof]))],
@@ -44,6 +44,7 @@ export async function contextFiles(workspaceId: string): Promise<ContextFile[]> 
       ["Where to spend your time", plan?.channels && table(["Where", "Why", "Effort"], plan.channels.map((c) => [c.name, c.why, EFFORT[c.effort]]))],
       ["What you do already", brand.doesNow], ["What to do first", plan?.marketing],
       ["The first four weeks", plan?.month?.map((w, i) => [`### Week ${i + 1}: ${w.focus}`, bullets(w.steps)].filter(Boolean).join("\n\n")).join("\n\n")],
+      ["Read on other sites", plan?.sources?.map((x) => `[${x.title.replace(/[[\]]/g, "")}](${x.url})`)],
     ], open),
     file("content-strategy", "Content strategy", "Goals, topics, ideas and how often to post", plan ? own : `${voice}#goals`, [
       ["What posting is for", brand.goals],

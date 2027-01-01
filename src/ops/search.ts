@@ -53,7 +53,7 @@ export const searchOps = [
     run: (ctx) => seoOf(ctx.workspaceId),
   }),
   op({
-    name: "seo.check", summary: "Read up to 50 pages of the brand's website and list what keeps people from finding it in search, with the pages and how to fix each. Changes nothing on the site and uses no AI draft.", scope: "write", method: "POST", path: "/seo/check",
+    name: "seo.check", summary: "Read the brand's website, up to 50 pages or as many as the plan says, and list what keeps people from finding it in search, with the pages and how to fix each. Changes nothing on the site and uses no AI draft.", scope: "write", method: "POST", path: "/seo/check",
     input: z.object({ link: link.optional() }), run: (ctx, i) => runSeo(ctx.workspaceId, i.link),
   }),
   op({
@@ -65,7 +65,7 @@ export const searchOps = [
     run: (ctx) => rewriteSeo(ctx.workspaceId),
   }),
   op({
-    name: "seo.rivals", summary: `Set up to ${MAX_RIVALS} competitors' websites to watch. Each SEO check says which pages they added since the last one, from their sitemaps.`, scope: "write", method: "PUT", path: "/seo/rivals",
+    name: "seo.rivals", summary: `Set up to ${MAX_RIVALS} competitors' websites to watch, or as many as the plan says. Each SEO check says which pages they added since the last one, from their sitemaps.`, scope: "write", method: "PUT", path: "/seo/rivals",
     input: z.object({ links: z.array(z.string().trim().max(500)).max(MAX_RIVALS) }), run: (ctx, i) => setRivals(ctx.workspaceId, i.links),
   }),
   // ---------- Google Search Console and Analytics ----------
@@ -143,8 +143,8 @@ export const searchOps = [
   }),
   // ---------- Working by themselves ----------
   op({
-    name: "schedules.set", summary: `Set how often an agent works by itself. ${(Object.keys(CHOICES) as AutoAgent[]).map((x) => `${x}: ${CHOICES[x].join(", ")}`).join(". ")}. often is about three times a week, twice is twice a month. What it finds waits to be read, and counts toward the plan as if the person had asked.`, scope: "write", method: "PUT", path: "/schedules/{agent}",
-    input: z.object({ agent: z.enum(["seo", "aeo", "geo", "reddit", "writer", "code"]), every: z.enum(["day", "often", "week", "twice", "off"]) }),
+    name: "schedules.set", summary: `Set how often an agent works by itself. ${(Object.keys(CHOICES) as AutoAgent[]).map((x) => `${x}: ${CHOICES[x].join(", ")}`).join(". ")}. refresh is the Writer agent writing a new version of a page that loses clicks in Google search. often is about three times a week, twice is twice a month. What it finds waits to be read, and counts toward the plan as if the person had asked.`, scope: "write", method: "PUT", path: "/schedules/{agent}",
+    input: z.object({ agent: z.enum(["seo", "aeo", "geo", "reddit", "writer", "refresh", "code"]), every: z.enum(["day", "often", "week", "twice", "off"]) }),
     run: async (ctx, i) => { if (i.agent === "code" && i.every !== "off" && !ctx.scopes.includes("publish")) throw new AppError("forbidden", "This API key doesn't have the publish permission."); await setEvery(ctx.workspaceId, i.agent, i.every); return i; },
   }),
   // ---------- Writer agent ----------

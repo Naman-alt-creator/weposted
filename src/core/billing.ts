@@ -5,6 +5,7 @@ import { and, eq, inArray, lt } from "drizzle-orm";
 import { getDb, schema, type DB } from "@/db";
 import { AppError } from "./errors";
 import { baseUrl } from "./media";
+import { keyState } from "./own-key";
 import { billingOn, lockOwner, ownedBrands, PLANS, planById, planOf, usageOf, type Plan } from "./plans";
 
 const s = schema.subscriptions;
@@ -214,14 +215,14 @@ const limit = (n: number) => (n === Infinity ? null : n);
 /** What a plan includes. null means there is no limit. */
 export const publicPlan = (p: Plan) => ({
   id: p.id, name: p.name, price: p.price / 100, drafts: limit(p.drafts), tracked: p.tracked, questions: limit(p.extras.question), articles: limit(p.extras.article), replies: limit(p.extras.reply), pictures: limit(p.extras.picture), answers: limit(p.extras.answer), fixes: limit(p.extras.fix), paidPosts: limit(p.paidPosts), paidLinks: limit(p.paidLinks),
-  learning: p.learning,
+  learning: p.learning, pages: p.pages, rivals: p.rivals, releases: p.releases, refresh: p.refresh, ownKey: p.ownKey,
 });
 
 export async function showBilling(userId: string) {
   if (!billingOn()) return { on: false as const };
-  const [x, u] = [await mine(userId), await usageOf(userId)];
+  const [x, u, key] = [await mine(userId), await usageOf(userId), await keyState(userId)];
   return {
-    on: true as const, test: !live(), plan: u.access.plan ? publicPlan(u.access.plan) : null, plans: PLANS.map(publicPlan), used: u.used,
+    on: true as const, test: !live(), plan: u.access.plan ? publicPlan(u.access.plan) : null, plans: PLANS.map(publicPlan), used: u.used, key,
     month: { from: u.month.from, to: u.month.to },
     // `state` is what the page says; a customer has no use for Dodo's own words.
     subscription: x ? {

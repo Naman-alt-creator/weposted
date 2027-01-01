@@ -8,6 +8,7 @@ import { billingOn } from "@/core/plans";
 import { PLATFORMS } from "@/platforms";
 import { AgentTile, Glyph, Mark, ORGANIC } from "@/ui/icons";
 import { KeepIdea } from "@/ui/keep-idea";
+import { Forget } from "@/ui/remember";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false } };
 
@@ -24,7 +25,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
   const first = googleEnabled ? "" : " primary"; // Google's own button leads when there is one
   return (
     <div className="door welcome out">
-      <KeepIdea />
+      <KeepIdea /><Forget />
       <header><a href="/" className="brand"><Mark />WePosted</a></header>
       <main className="arrive">
         <div><h1>WePosted, that does social and organic marketing for you</h1><p>{billingOn() ? "Add your website and see your strategy and site check before you pay." : "Add your website and your agents start drafting."} Nothing goes out without your yes.</p></div>

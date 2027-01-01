@@ -54,7 +54,8 @@ async function upsertUser(email: string, name?: string | null, image?: string | 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers,
   trustHost: true,
-  session: { strategy: "jwt" },
+  // Counted from the last day someone opened the app: src/ui/remember.tsx renews it.
+  session: { strategy: "jwt", maxAge: 90 * 86400 },
   pages: { signIn: "/signin" },
   callbacks: {
     signIn: ({ user, account, profile }) => maySignIn(account?.provider, user.email, profile?.email_verified),

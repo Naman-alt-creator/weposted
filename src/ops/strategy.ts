@@ -9,12 +9,12 @@ import { op } from "./define";
 const s = schema.strategies;
 
 export const showStrategy = ({ source, link, pages, skipped, plan, approvedAt, createdAt, updatedAt }: typeof s.$inferSelect) => ({
-  source: source || link, link, pages, skipped, model: "", features: [], voice: [], marketing: [], rivals: [], category: "", cta: "", position: "", customers: [], messages: [], doubts: [], channels: [], month: [], ...plan, approvedAt, createdAt, updatedAt,
+  source: source || link, link, pages, skipped, model: "", features: [], voice: [], marketing: [], rivals: [], category: "", cta: "", position: "", customers: [], messages: [], doubts: [], channels: [], month: [], sources: [], ...plan, approvedAt, createdAt, updatedAt,
   ideas: plan.ideas.map((i) => ({ ...i, prompt: ideaPrompt(i) })),
 });
 
 const topic = z.object({ name: z.string().trim().min(1).max(60), why: z.string().max(400).default("") });
-const competitor = z.object({ name: z.string().trim().min(1).max(80), link: z.string().trim().max(500).default(""), about: z.string().max(400).default(""), differs: z.string().max(400).default("") });
+const competitor = z.object({ name: z.string().trim().min(1).max(80), link: z.string().trim().max(500).default(""), about: z.string().max(400).default(""), differs: z.string().max(400).default(""), price: z.string().max(200).optional().describe("What it costs, as its own pages say") });
 const said = (max: number) => z.string().trim().max(max).default("");
 const plans = {
   category: z.string().max(100).describe("What kind of product it is"), cta: z.string().max(100).describe("What their pages ask a visitor to do"), position: z.string().max(1000).describe("Who it is for, what it is and why this one"),
@@ -32,10 +32,10 @@ export const strategyOps = [
     async run(ctx) { const row = await findStrategy(ctx.workspaceId); return { strategy: row ? showStrategy(row) : null }; },
   }),
   op({
-    name: "strategy.create", summary: "Draft a content strategy from the person's own website. Reads up to 5 of its public pages. Takes one website address: not a social profile, a GitHub page or a page on another network. Replaces the current strategy, but changes no settings until strategy.approve.", scope: "write", method: "POST", path: "/strategy",
+    name: "strategy.create", summary: "Draft a content strategy from the person's own website. Reads up to 5 of its public pages, and pages elsewhere about its market where the server can search the web. Takes one website address: not a social profile, a GitHub page or a page on another network. Replaces the current strategy, but changes no settings until strategy.approve.", scope: "write", method: "POST", path: "/strategy",
     input: z.object({ link: z.string().trim().min(3).max(2000).describe("The address of their website, like yourcompany.com") }),
     async run(ctx, i) {
-      const { row } = await makeStrategy(ctx.workspaceId, i.link, await readSite(i.link));
+      const { row } = await makeStrategy(ctx.workspaceId, i.link, await readSite(i.link, ctx.workspaceId));
       return { strategy: showStrategy(row) };
     },
   }),

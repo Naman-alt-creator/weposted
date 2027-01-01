@@ -13,10 +13,10 @@ const HOUR = 3600_000;
 /** A little under the real time, so a run never slips to the next day. */
 const EVERY = { day: 23 * HOUR, often: 55 * HOUR, week: 166 * HOUR, twice: 374 * HOUR, off: Infinity }; // twice: twice a month, and never a third time in a long one
 export type Every = keyof typeof EVERY;
-export const CHOICES: Record<AutoAgent, Every[]> = { seo: ["day", "week", "off"], aeo: ["twice", "off"], geo: ["twice", "off"], reddit: ["often", "week", "off"], writer: ["day", "often", "week", "off"], code: ["day", "week", "off"] };
+export const CHOICES: Record<AutoAgent, Every[]> = { seo: ["day", "week", "off"], aeo: ["twice", "off"], geo: ["twice", "off"], reddit: ["often", "week", "off"], writer: ["day", "often", "week", "off"], refresh: ["week", "off"], code: ["day", "week", "off"] };
 /** How often each one works once it has been used by hand. The Writer waits to be asked, unless the site analysis started it. */
-const FIRST: Record<AutoAgent, Every> = { seo: "day", aeo: "twice", geo: "twice", reddit: "week", writer: "off", code: "day" };
-const NAMES: Record<AutoAgent, string> = { seo: "SEO agent", aeo: "SEO agent", geo: "GEO agent", reddit: "Reddit agent", writer: "Writer agent", code: "Coding agent" };
+const FIRST: Record<AutoAgent, Every> = { seo: "day", aeo: "twice", geo: "twice", reddit: "week", writer: "off", refresh: "week", code: "day" };
+const NAMES: Record<AutoAgent, string> = { seo: "SEO agent", aeo: "SEO agent", geo: "GEO agent", reddit: "Reddit agent", writer: "Writer agent", refresh: "Writer agent", code: "Coding agent" };
 
 const put = async (workspaceId: string, agent: AutoAgent, change: { every?: Every; last?: string }) => {
   const first = { every: FIRST[agent] };
@@ -29,6 +29,7 @@ export const ran = (workspaceId: string, agent: AutoAgent) => put(workspaceId, a
 export async function setEvery(workspaceId: string, agent: AutoAgent, every: Every) {
   if (!CHOICES[agent].includes(every)) throw new AppError("invalid", `The ${NAMES[agent]} can work: ${CHOICES[agent].join(", ")}.`);
   const { plan } = await accessOf(workspaceId);
+  if (agent === "refresh" && every !== "off" && plan && !plan.refresh) throw new AppError("plan", `${plan.name} doesn't update pages by itself.${up(plan)}`);
   const need = { day: 30, often: 13, week: 0, twice: 0, off: 0 }[every], has = agent === "reddit" ? plan?.extras.search : agent === "writer" ? plan?.extras.article : undefined;
   if (has !== undefined && has < need) throw new AppError("plan", `${plan!.name} includes ${has} ${agent === "writer" ? "articles" : "Reddit searches"} a month, enough for ${has >= 13 ? "three" : "one"} a week.${up(plan!)}`);
   await put(workspaceId, agent, { every });
@@ -39,8 +40,8 @@ export async function begin(workspaceId: string, agent: AutoAgent) {
   if (row?.auto[agent]) return;
   const { plan } = await accessOf(workspaceId), has = agent === "writer" ? plan?.extras.article : agent === "reddit" ? plan?.extras.search : undefined;
   const every = has === undefined ? FIRST[agent] : agent === "writer" && has >= 30 ? "day" : has >= 13 ? "often" : "week";
-  // The Coding agent starts as soon as it has a repository. The others are put to work by hand first.
-  await put(workspaceId, agent, { every, ...(agent === "code" ? {} : { last: new Date().toISOString() }) });
+  // The Coding agent starts as soon as it has a repository, and updating pages as soon as there are numbers. The others are put to work by hand first.
+  await put(workspaceId, agent, { every, ...(agent === "code" || agent === "refresh" ? {} : { last: new Date().toISOString() }) });
 }
 /** AI answers and the answers on their pages used to be checked every week. Someone who left it at that now gets twice a month. */
 export const everyOf = (auto: Auto, agent: AutoAgent): Every => { const every = auto[agent]?.every ?? "off"; return (agent === "geo" || agent === "aeo") && every !== "off" ? "twice" : every; };
@@ -51,8 +52,9 @@ export async function sweepAgents(now = Date.now()): Promise<number> {
   let started = 0;
   for (const { workspaceId, auto } of rows) {
     const due = (Object.keys(auto) as AutoAgent[]).filter((a) => everyOf(auto, a) !== "off" && now - +new Date(auto[a]!.last ?? 0) >= EVERY[everyOf(auto, a)] && (a === "seo" || aiMode() !== "demo"));
-    if (!due.length || !(await accessOf(workspaceId)).plan) continue;
-    for (const agent of due) { await enqueue(workspaceId, "agent_run", { agent }, `agent:${workspaceId}:${agent}`); started++; }
+    const { plan } = due.length ? await accessOf(workspaceId) : { plan: null };
+    if (!plan) continue;
+    for (const agent of due.filter((a) => a !== "refresh" || plan.refresh)) { await enqueue(workspaceId, "agent_run", { agent }, `agent:${workspaceId}:${agent}`); started++; }
   }
   return started;
 }

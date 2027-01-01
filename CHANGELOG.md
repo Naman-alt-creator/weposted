@@ -2,6 +2,19 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
+## 1 January 2027, second release
+
+**New**
+- Posts from your releases. When you publish a release on GitHub, a post about it is waiting in the Agents Feed. It starts by itself where GitHub is connected from now on. If you connected earlier, switch it on on the Coding agent's page
+- New versions of pages that lose clicks. With Search Console connected, the Writer agent takes on the page that lost the most, once a week at most. Switch it off on the SEO agent's page
+- SEO checks read up to 200 pages, and up to 10 competitors are watched
+- On a server that charges, people on Pro can use their own OpenAI key, without limits on AI work. OpenAI bills them
+- Wider first research with an optional `TAVILY_API_KEY`: what others say about the brand, what its buyers struggle with, how they choose, and what competitors' own pages say, with prices. It lists the pages it read. About $0.07 for each brand
+- You stay signed in for as long as you open the app at least once in 90 days. The website shows **Open WePosted** when you are
+
+**Changed**
+- On a server that charges, the additions above come with Pro. Starter keeps 50 pages and 3 competitors
+
 ## 1 January 2027
 
 **Changed**

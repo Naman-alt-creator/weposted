@@ -6,6 +6,7 @@ import { claimJob, enqueue, finishJob, heartbeat, type Job } from "@/core/jobs";
 import { runAgent, sweepAgents } from "@/core/auto";
 import { runLearn, sweepEdits } from "@/core/learn";
 import { runPublish } from "@/core/publish";
+import { runReleases, sweepReleases } from "@/core/releases";
 import { releaseDue } from "@/core/schedule";
 import { announceChanges } from "@/core/site";
 import { tellSummaries } from "@/core/summary";
@@ -23,6 +24,7 @@ const HANDLERS: Record<Job["type"], (job: Job) => Promise<unknown>> = {
   agent_run: runAgent,
   write_ahead: runWriteAhead,
   site_step: runSiteStep,
+  releases: runReleases,
 };
 
 export async function runNext(): Promise<boolean> {
@@ -48,6 +50,7 @@ export async function hourly() {
   await sweepEdits();
   await sweepAhead();
   await sweepAgents();
+  await sweepReleases();
   await tellSummaries();
   await announceChanges();
 }

@@ -9,6 +9,7 @@ import { PLATFORMS } from "@/platforms";
 import { load, viewer } from "@/server/page";
 import { Chat } from "@/ui/chat";
 import { Sidebar } from "@/ui/nav";
+import { Remember } from "@/ui/remember";
 import type { AgentRow, Brand, BrandRow, Counts, Notice, Workspace } from "@/ui/types";
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -23,6 +24,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
   return (
     <>
       <div className={`app${approvalLinksOn() ? "" : " solo"}`} data-brand={workspace.id}>
+        <Remember />
         <a className="skip" href="#page-content">Skip to content</a>
         <Sidebar brands={brands} workspace={workspace.name} website={brand.website} timezone={workspace.timezone} user={user.name ?? user.email} plan={billingOn() ? access.plan?.name ?? "No plan" : user.name ? user.email : ""} counts={counts} unread={unread} notices={notifications} agents={agents} always={PLATFORMS.filter((p) => p.threads).map(({ id, name }) => ({ id, name }))}
           more={isFounder(user.email) ? <a className="opt" href="/blog-editor">Write the blog</a> : null} // drawn here, so nobody else is sent even its name

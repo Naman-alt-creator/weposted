@@ -19,6 +19,8 @@ Google counts `analytics.readonly` as sensitive. Until it has [verified your app
 
 Open the SEO agent and press **Connect Search Console**. For visits, open Analytics and press **Connect Analytics**. WePosted picks the site and property whose address matches the brand's website, and asks when none does. It reads the last 28 days with every SEO check, or when you press **Refresh**.
 
+With Search Console connected, the SEO agent also lists pages that lost at least 30% of their clicks since the 28 days before, if they had ten or more. Once a week the Writer agent writes a new version of the one that lost most and puts it in the Agents Feed. Switch it off on the SEO agent's page. On a server that charges, this comes with Pro.
+
 ## Speed tests
 
 The site audit in Analytics can also have Google open a home page on a phone and on a computer, and show how fast each was. It needs a key of its own, and nobody has to connect anything:

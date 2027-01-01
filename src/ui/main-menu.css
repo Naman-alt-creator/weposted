@@ -40,3 +40,5 @@
 }
 @media (max-width: 560px) { .mm-items[data-cols] { grid-template-columns: minmax(0, 1fr); } [data-split="product"] .mm-items[data-cols="3"], .mm-two > .mm-text { grid-template-columns: repeat(2, minmax(0, 1fr)); } [data-split="product"] .mm-items[data-cols="3"] { grid-template-rows: repeat(11, auto); } }
 @media (prefers-reduced-motion: reduce) { .mm-panel, .mm-arrow, .mm > ul > li > button > svg { transition: none; } }
+/* The buttons beside the menu, for people who are signed in and for everyone else. */
+html:not([data-in]) [data-when=in], html[data-in] [data-when=out] { display: none; }

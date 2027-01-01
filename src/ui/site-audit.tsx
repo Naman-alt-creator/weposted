@@ -25,7 +25,7 @@ export function SiteAudit({ seo, geo, timezone }: { seo: Seo; geo: Geo; timezone
   const speed = () => run("speed", async () => { await api("POST", "/seo/speed", {}); router.refresh(); });
   if (!c) return (
     <form className="section narrow" onSubmit={(e) => { e.preventDefault(); check(); }}>
-      <div><h2>Check your website</h2><p className="muted">You get a score, and what to fix first. It reads up to 50 pages, changes nothing and uses no AI drafts.</p></div>
+      <div><h2>Check your website</h2><p className="muted">You get a score, and what to fix first. It reads up to {seo.pages} pages, changes nothing and uses no AI drafts.</p></div>
       <div className="field"><label htmlFor="site">Your website</label><input id="site" inputMode="url" autoCapitalize="off" spellCheck={false} required maxLength={500} placeholder="yourcompany.com" value={link} onChange={(e) => setLink(e.target.value)} /></div>
       <div className="actions"><button className="btn primary" disabled={!!busy || !link.trim()}>{busy ? "Reading your site…" : "Check my site"}</button></div>
     </form>

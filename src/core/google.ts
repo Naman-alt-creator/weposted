@@ -7,10 +7,12 @@ import type { GoogleNumbers, GoogleRow } from "@/db/schema";
 import { googleOAuth } from "@/platforms/google";
 import { call } from "@/platforms/http";
 import type { OAuthApp, Tokens } from "@/platforms/types";
+import { begin, everyOf } from "./auto";
 import { decrypt, encrypt, token } from "./crypto";
 import { AppError, PlatformError } from "./errors";
 import { hostOf } from "./links";
 import { baseUrl } from "./media";
+import { accessOf } from "./plans";
 import { setupOf } from "./search-setup";
 
 const { googleLinks: links, oauthStates: states } = schema;
@@ -36,8 +38,10 @@ const rowOf = async (workspaceId: string): Promise<Link | undefined> => (await (
 const save = async (workspaceId: string, set: Partial<typeof links.$inferInsert>) => { await (await getDb()).update(links).set({ ...set, updatedAt: new Date() }).where(eq(links.workspaceId, workspaceId)); };
 
 export async function googleOf(workspaceId: string) {
-  const r = await rowOf(workspaceId);
+  const [r, { plan }, { auto }] = await Promise.all([rowOf(workspaceId), accessOf(workspaceId), setupOf(workspaceId)]);
   return {
+    /** New versions of pages that lose clicks, without being asked. */
+    refresh: { allowed: Boolean(plan?.refresh), every: everyOf(auto, "refresh") },
     available: Boolean(googleApp()), connected: Boolean(r), expired: r?.status === "expired",
     sites: r?.sites ?? [], properties: r?.properties ?? [], site: r?.site ?? "", property: r?.property ?? "", numbers: r?.numbers ?? null, checkedAt: r?.checkedAt ?? null,
   };
@@ -158,6 +162,7 @@ export async function refreshGoogle(workspaceId: string) {
     problems: [...said(search, "Search Console"), ...said(visits, "Analytics")],
   };
   await save(workspaceId, { numbers, checkedAt: new Date() });
+  if (r.site) await begin(workspaceId, "refresh");
   return googleOf(workspaceId);
 }
 
@@ -171,15 +176,19 @@ async function searchNumbers(key: string, site: string, brand: string): Promise<
   const from = iso(DAYS + 2), to = iso(3);
   const ask = async (dimensions: string[], rowLimit: number, startDate = from, endDate = to) =>
     (await call<{ rows?: Found[] }>(`${CONSOLE}/${encodeURIComponent(site)}/searchAnalytics/query`, { platform, token: key, json: { startDate, endDate, dimensions, rowLimit } })).data.rows ?? [];
-  const [[now], [old], queries, pages, pairs] = await Promise.all([ask([], 1), ask([], 1, iso(2 * DAYS + 2), iso(DAYS + 3)), ask(["query"], 10), ask(["page"], 250), ask(["query", "page"], 1000)]);
+  const [[now], [old], queries, pages, pairs, had] = await Promise.all([ask([], 1), ask([], 1, iso(2 * DAYS + 2), iso(DAYS + 3)), ask(["query"], 10), ask(["page"], 1000), ask(["query", "page"], 1000), ask(["page"], 1000, iso(2 * DAYS + 2), iso(DAYS + 3))]);
   const row = (r: Found): GoogleRow => ({ name: r.keys?.[0] ?? "", clicks: r.clicks, impressions: r.impressions, ctr: round(r.ctr * 100), position: round(r.position) });
   const seen = new Set<string>(), own = flat(brand);
   // Searches where the site shows up just below the first few results: a better page there pays off soonest. Their own name isn't one of them.
   const near = pairs.filter((r) => r.position > 4 && r.position <= 20 && r.impressions >= 10 && !(own.length > 2 && flat(r.keys![0]).includes(own)))
     .sort((a, b) => b.impressions - a.impressions).filter((r) => !seen.has(r.keys![0]) && seen.add(r.keys![0])).slice(0, 6).map((r) => ({ ...row(r), page: r.keys![1] }));
   const quiet = pages.filter((r) => r.position <= 10 && r.impressions >= 100 && r.ctr < 0.01).sort((a, b) => b.impressions - a.impressions).slice(0, 4).map(row);
+  // Pages that lost three clicks in ten or more. Small numbers jump around by themselves, and a front page isn't an article.
+  const has = new Map(pages.map((r) => [r.keys![0], r]));
+  const falling = had.filter((r) => r.clicks >= 10 && !/^https?:\/\/[^/]+\/?$/.test(r.keys![0])).map((r) => ({ ...row(has.get(r.keys![0]) ?? { keys: r.keys, clicks: 0, impressions: 0, ctr: 0, position: r.position }), before: r.clicks }))
+    .filter((r) => r.clicks <= r.before * 0.7).sort((a, b) => (b.before - b.clicks) - (a.before - a.clicks)).slice(0, 4);
   const total = (r?: Found) => ({ clicks: r?.clicks ?? 0, impressions: r?.impressions ?? 0 });
-  return { from, to, ...total(now), ctr: round((now?.ctr ?? 0) * 100), position: now ? round(now.position) : null, before: old ? total(old) : null, queries: queries.map(row), pages: pages.slice(0, 10).map(row), near, quiet };
+  return { from, to, ...total(now), ctr: round((now?.ctr ?? 0) * 100), position: now ? round(now.position) : null, before: old ? total(old) : null, queries: queries.map(row), pages: pages.slice(0, 10).map(row), near, quiet, falling };
 }
 
 /** The searches Google shows one page for, most seen first. Empty without Search Console, or when it doesn't answer: writing goes on without them. */

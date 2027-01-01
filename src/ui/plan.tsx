@@ -63,6 +63,7 @@ export function PlanPage({ billing, paid, support }: { billing: On; paid?: strin
           </div>
         </section>
       )}
+      {(b.key.allowed || b.key.saved) && <OwnKey b={b} update={update} />}
       {b.plan && !live && <p className="note"><b>No limits on this account</b>Whoever runs this server set it up that way.</p>}
       <section className="section" style={{ gap: 16 }}>
         <h2>{live ? "Change plan" : "Choose a plan"}</h2>
@@ -90,14 +91,37 @@ export function PlanPage({ billing, paid, support }: { billing: On; paid?: strin
   );
 }
 
+/** Their own OpenAI key. OpenAI bills them, so the plan's limits on AI work don't apply. */
+function OwnKey({ b, update }: { b: On; update: (next: Billing) => void }) {
+  const [key, setKey] = useState(""), [adding, setAdding] = useState(false);
+  const { busy, run } = useAction();
+  const toast = useToast();
+  const { allowed, saved, hint, problem, inUse } = b.key;
+  const save = (given?: string) => run("key", async () => { update(await api<Billing>("PUT", "/billing/key", given ? { key: given } : {})); setKey(""); setAdding(false); toast("Your key works. There are no limits on AI work now."); });
+  return (
+    <section className="section">
+      <div><h2>Your own OpenAI key</h2><p className="muted">{!allowed ? "Saved, and used again when you're on Pro." : inUse ? `In use, ending in ${hint}. There are no limits on drafts, articles, replies, pictures, checks or site fixes, and OpenAI bills you for them.` : problem ? `${problem} Until it works again, you have the amounts in your plan.` : "Add one and the limits on drafts, articles, replies, pictures, checks and site fixes go away. OpenAI then bills you for what you use. The limit on X posts stays."}</p></div>
+      {adding ? <form className="form narrow" onSubmit={(e) => { e.preventDefault(); save(key); }}>
+        <div className="field"><label htmlFor="own-key">OpenAI key</label><input id="own-key" type="password" required minLength={20} maxLength={500} autoComplete="off" spellCheck={false} placeholder="sk-" value={key} onChange={(e) => setKey(e.target.value)} />
+          <span className="help"><a className="link" href="https://platform.openai.com/api-keys" target="_blank" rel="noreferrer">Make one at OpenAI</a>. We try it with a very short question, which costs you less than a cent, and store it encrypted.</span></div>
+        <div className="actions"><button className="btn small primary" disabled={!!busy || !key.trim()}>{busy ? "Trying it…" : "Save key"}</button><button type="button" className="btn small ghost" disabled={!!busy} onClick={() => setAdding(false)}>Cancel</button></div>
+      </form> : <div className="actions">
+        {allowed && problem && <button type="button" className="btn small" disabled={!!busy} onClick={() => save()}>{busy ? "Trying it…" : "Try it again"}</button>}
+        {allowed && <button type="button" className="btn small" disabled={!!busy} onClick={() => setAdding(true)}>{saved ? "Replace key" : "Add your key"}</button>}
+        {saved && <ConfirmButton className="btn small ghost" title="Delete your OpenAI key?" body="WePosted goes back to the amounts in your plan. The key itself stays valid at OpenAI until you delete it there." confirm="Delete key" action={async () => update(await api<Billing>("DELETE", "/billing/key"))}>Delete key</ConfirmButton>}
+      </div>}
+    </section>
+  );
+}
+
 function Usage({ b, plan }: { b: On; plan: PaidPlan }) {
   const rows: [string, number, number | null][] = [["AI drafts", b.used.drafts, plan.drafts], ["AI pictures", b.used.pictures, plan.pictures], ["Articles", b.used.articles, plan.articles], ["Reddit replies", b.used.replies, plan.replies], ["Questions asked by the GEO agent", b.used.questions, plan.questions], ["Checks of what your pages answer", b.used.answers, plan.answers], ["Pull requests with site fixes", b.used.fixes, plan.fixes], ["X posts", b.used.paidPosts, plan.paidPosts], ...(plan.paidLinks === 0 ? [] : [["X posts with a link", b.used.paidLinks, plan.paidLinks] as [string, number, number | null]])];
   return (
     <div className="section">
       <dl className="usage">{rows.map(([label, used, max]) => (
-        <div key={label}><dt>{label}</dt><dd className="num">{max === null ? `${used}, no limit` : `${used} of ${max}`}</dd>{max !== null && <span className="bar" aria-hidden><span style={{ width: `${Math.min(100, (used / Math.max(max, 1)) * 100)}%` }} /></span>}</div>
+        <div key={label}><dt>{label}</dt><dd className="num">{max === null ? "No limit" : `${used} of ${max}`}</dd>{max !== null && <span className="bar" aria-hidden><span style={{ width: `${Math.min(100, (used / Math.max(max, 1)) * 100)}%` }} /></span>}</div>
       ))}</dl>
-      <p className="meta">Drafts, pictures, articles, replies, questions, checks, pull requests and X posts start again on {day(b.month.to)}. One draft is one post with its versions for up to {plural(10, "channel")}, and rewriting it is free.</p>
+      <p className="meta">{plan.drafts === null ? "X posts" : "Drafts, pictures, articles, replies, questions, checks, pull requests and X posts"} start again on {day(b.month.to)}. One draft is one post with its versions for up to {plural(8, "channel")}, and rewriting it is free.</p>
     </div>
   );
 }

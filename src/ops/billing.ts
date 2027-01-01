@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { changePlan, checkout, portal, publicPlan, refresh, setCancel, showBilling } from "@/core/billing";
+import { deleteKey, saveKey } from "@/core/own-key";
 import { PLANS } from "@/core/plans";
 import { op } from "./define";
 
@@ -33,6 +34,14 @@ export const billingOps = [
   op({
     name: "billing.portal", summary: "Open the page with invoices and payment details.", scope: "account", method: "POST", path: "/billing/portal", withoutWorkspace: true,
     input: z.object({}), run: (ctx) => portal(ctx.userId),
+  }),
+  op({
+    name: "billing.key", summary: "Use your own OpenAI key, or try the saved one again when `key` is left out. While it works, your plan has no limits on AI work and OpenAI bills you. It is tried with one short question first.", scope: "account", method: "PUT", path: "/billing/key", withoutWorkspace: true,
+    input: z.object({ key: z.string().trim().min(20).max(500).optional() }), run: async (ctx, i) => { await saveKey(ctx.userId, i.key); return showBilling(ctx.userId); },
+  }),
+  op({
+    name: "billing.key_delete", summary: "Delete your OpenAI key. WePosted goes back to the amounts in your plan.", scope: "account", method: "DELETE", path: "/billing/key", destructive: true, withoutWorkspace: true,
+    input: z.object({}), run: async (ctx) => { await deleteKey(ctx.userId); return showBilling(ctx.userId); },
   }),
   op({
     name: "billing.refresh", summary: "Check the latest payment again, for example right after paying.", scope: "account", method: "POST", path: "/billing/refresh", withoutWorkspace: true,

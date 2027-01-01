@@ -6,7 +6,7 @@ import { useAction } from "./feedback";
 import type { Every } from "./types";
 
 const SAY: Record<Every, string> = { day: "Every day", often: "Three times a week", week: "Every week", twice: "Twice a month", off: "Only when I ask" };
-const HAS: Record<AutoAgent, Every[]> = { seo: ["day", "week", "off"], aeo: ["twice", "off"], geo: ["twice", "off"], reddit: ["often", "week", "off"], writer: ["day", "often", "week", "off"], code: ["day", "week", "off"] };
+const HAS: Record<AutoAgent, Every[]> = { seo: ["day", "week", "off"], aeo: ["twice", "off"], geo: ["twice", "off"], reddit: ["often", "week", "off"], writer: ["day", "often", "week", "off"], refresh: ["week", "off"], code: ["day", "week", "off"] };
 
 /** How often an agent works without being asked. */
 export function EveryPick({ agent, every, label }: { agent: AutoAgent; every: Every; label: string }) {

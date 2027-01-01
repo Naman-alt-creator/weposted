@@ -16,6 +16,7 @@ import type { weekSummary } from "@/core/summary";
 import type { ContextFile as ContextFileOf } from "@/core/files";
 import type { approveWeek, showWeek } from "@/core/week";
 import type { aeoOf } from "@/core/aeo";
+import type { releasesOf } from "@/core/releases";
 import type { codeOf } from "@/core/code";
 import type { googleOf } from "@/core/google";
 import type { geoOf } from "@/core/search";
@@ -78,10 +79,11 @@ type Count = { fix: number; improve: number };
 type Every = "day" | "often" | "week" | "twice" | "off";
 export type SeoCheck = SeoResult & Count & { /** Out of 100. */ score: number; /** Pages without a problem. */ clean: number; areas: ReturnType<typeof areasOf>; checkedAt: string; before: (Count & { score: number; checkedAt: string }) | null };
 export type RivalRow = { link: string; pages: number; fresh: { url: string; seen: string }[]; checkedAt: string | null; problem?: string };
-export type Seo = { link: string; every: Every; canTestSpeed: boolean; /** The score at each check of this site, oldest first. */ scores: { score: number; at: string }[]; rivals: RivalRow[]; check: SeoCheck | null };
+export type Seo = { link: string; every: Every; canTestSpeed: boolean; /** How many pages a check reads, and how many competitors it watches. */ pages: number; watches: number; /** The score at each check of this site, oldest first. */ scores: { score: number; at: string }[]; rivals: RivalRow[]; check: SeoCheck | null };
 export type Google = Out<typeof googleOf>;
 export type Aeo = Out<typeof aeoOf>;
 export type Code = Out<typeof codeOf>;
+export type Releases = Out<typeof releasesOf>;
 /** What the address says after coming back from GitHub. */
 export type GithubResult = { github?: string; message?: string };
 /** What the address says after coming back from Google. */

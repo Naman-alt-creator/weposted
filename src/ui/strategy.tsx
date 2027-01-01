@@ -115,6 +115,7 @@ function Plan({ strategy }: { strategy: Strategy }) {
               <div className="between top"><input aria-label={`Competitor ${n + 1}`} maxLength={80} placeholder="Name" value={r.name} onChange={(e) => put({ name: e.target.value })} /><button type="button" className="btn ghost icon" aria-label={`Remove competitor ${n + 1}`} onClick={() => set({ rivals: v.rivals.filter((_, i) => i !== n) })}><Icon name="close" size={16} /></button></div>
               <input aria-label={`Website of competitor ${n + 1}`} inputMode="url" maxLength={500} placeholder="theirwebsite.com" value={r.link} onChange={(e) => put({ link: e.target.value })} />
               <textarea aria-label={`What competitor ${n + 1} does`} rows={2} maxLength={400} placeholder="What they do" value={r.about} onChange={(e) => put({ about: e.target.value })} />
+              <input aria-label={`What competitor ${n + 1} costs`} maxLength={200} placeholder="What it costs" value={r.price ?? ""} onChange={(e) => put({ price: e.target.value })} />
               <textarea aria-label={`How you differ from competitor ${n + 1}`} rows={2} maxLength={400} placeholder="How you differ" value={r.differs} onChange={(e) => put({ differs: e.target.value })} />
             </div>); })}</div> : <p className="muted">None yet. WePosted looks for them when it analyses your website.</p>}
         </section>

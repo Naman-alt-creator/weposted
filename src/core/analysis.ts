@@ -17,6 +17,7 @@ import { accessOf } from "./plans";
 import { lookAndReply } from "./reddit";
 import { keep, newArticle, rewriteSeo, runGeo, runSeo, setRivals, setupOf, suggestQuestions, suggestTopics } from "./search";
 import { readSite } from "./source";
+import { MAX_PAGES } from "./seo";
 import { addToPlan, applyStrategy, findStrategy, makeStrategy } from "./strategy";
 import { getBrand } from "./versions";
 import { writeAhead } from "./week";
@@ -109,10 +110,10 @@ const UNNAMED = /^(my brand|.{1,60}'s brand)$/i;
 
 const WORK: Record<StepId, Work> = {
   async plan(workspaceId, say, link) {
-    const found = await readSite(link);
+    const found = await readSite(link, workspaceId);
     await say(`Read ${many(found.pages.length, "page")}: ${found.pages.map((p) => path(p.url)).join("  ")}`);
     await say("Working out what you do, who it's for and how you sound");
-    const { row, name } = await makeStrategy(workspaceId, link, found);
+    const { row, name } = await makeStrategy(workspaceId, link, found, say);
     await applyStrategy(workspaceId);
     if (name) {
       const w = schema.workspaces, db = await getDb();
@@ -124,7 +125,7 @@ const WORK: Record<StepId, Work> = {
     return `${many(row.plan.topics.length, "topic")} and ${many(row.plan.ideas.length, "post idea")} to start from`;
   },
   async seo(workspaceId, say, link) {
-    await say("Checking titles, links, speed, sitemap and robots.txt on up to 50 pages");
+    await say(`Checking titles, links, speed, sitemap and robots.txt on up to ${(await accessOf(workspaceId)).plan?.pages ?? MAX_PAGES} pages`);
     const { check } = await runSeo(workspaceId, link);
     return `${many(check!.pages.length, "page")} checked. Score ${check!.score} out of 100, ${check!.fix} to fix and ${check!.improve} to improve`;
   },
