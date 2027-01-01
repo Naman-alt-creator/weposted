@@ -24,7 +24,7 @@ export const PAGES = {
   "/blog": { name: "Blog", title: "Blog: social and organic marketing | WePosted", description: "How to choose what to post, write it for each channel and get found without ads, by the people who make WePosted.", changed: "2026-12-30" },
   "/terms": { name: "Terms", title: "Terms of service | WePosted", description: "The terms for the WePosted we host: your account, your posts, payments and what isn't allowed. On your own server, only the AGPL-3.0 licence applies.", changed: "2026-12-31" },
   "/privacy": { name: "Privacy", title: "Privacy | WePosted", description: "What the WePosted we host keeps about you, who else handles it, how long we keep it and how to have it deleted.", changed: "2027-01-01" },
-  "/refunds": { name: "Refunds", title: "Refunds and cancelling | WePosted", description: "Get a full refund within 7 days of your first WePosted payment. After that you can cancel any time and keep your plan until the paid month ends.", changed: "2026-12-25" },
+  "/refunds": { name: "Refunds", title: "Refunds and cancelling | WePosted", description: "Get a full refund within 7 days of your first WePosted payment. After that you can cancel any time and keep your plan until the paid month ends.", changed: "2027-01-01" },
 } as const satisfies Record<string, { name: string; title: string; description: string; changed: string }>;
 export type Path = keyof typeof PAGES | `/compare/${string}` | `/mcp/${string}` | `/agent/${string}`;
 /** The pages above, one for each comparison in src/core/rivals.ts one for each AI agent in src/core/ai-agents.ts and one for each of our own in src/core/our-agents.ts. */
