@@ -6,35 +6,35 @@ import type { VersionContent } from "@/db/schema";
 import { formatOf, hasPlatform, platform } from "@/platforms";
 import { AppError } from "./errors";
 
-/** What the agents do that costs money each time, and pictures. `answer` is one AEO check, `fix` one pull request. */
-export type Extra = "question" | "article" | "reply" | "search" | "picture" | "answer" | "fix";
+/** What the agents do that costs money each time, and pictures. `answer` is one look at which questions the pages answer, `fix` one pull request, `rules` reading what a Reddit community allows, which is done once for each community. */
+export type Extra = "question" | "article" | "reply" | "rules" | "search" | "picture" | "answer" | "fix";
 /** What each may cost on the light model at most, in cents, with the web searches it makes. Kept aside like the drafts, so what a plan promises always fits in its AI money. */
-export const EXTRA_CENTS: Record<Extra, number> = { question: 1.75, article: 1, reply: 2.6, search: 1.5, picture: 1.5, answer: 0.5, fix: 1.3 };
+export const EXTRA_CENTS: Record<Extra, number> = { question: 1.45, article: 1, reply: 1.5, rules: 1.15, search: 1.5, picture: 1.5, answer: 0.5, fix: 1.3 };
 export const EXTRAS = Object.keys(EXTRA_CENTS) as Extra[];
 
 /** Prices and costs are in US cents. `costs` is the most each part may cost us in a month; tests/billing.test.ts checks the margin. */
 export type Plan = {
   id: string; name: string; price: number;
   drafts: number;
-  /** Counted apart from drafts, so articles and replies never use them up. `question` is one question asked once: `tracked` of them, each week. */
+  /** Counted apart from drafts, so articles and replies never use them up. `question` is one question asked once: `tracked` of them, twice a month. */
   tracked: number; extras: Record<Extra, number>;
   /** Posts on networks that charge per post (X), sent through this server's own app. Those with a link cost far more, so they have a limit of their own. */
   paidPosts: number; paidLinks: number;
-  learning: boolean; approvals: boolean;
+  learning: boolean;
   costs: { ai: number; hosting: number };
 };
 
 /** The only place where prices and amounts are written down. The price list, the comparisons and every message read them from here. */
 export const PLANS: Plan[] = [
-  { id: "starter", name: "Starter", price: 5900, drafts: 30, tracked: 3, extras: { question: 15, article: 5, reply: 3, search: 5, picture: 5, answer: 5, fix: 2 }, paidPosts: 15, paidLinks: 0, learning: false, approvals: false, costs: { ai: 110, hosting: 50 } },
-  { id: "pro", name: "Pro", price: 14900, drafts: 90, tracked: 10, extras: { question: 50, article: 20, reply: 12, search: 13, picture: 20, answer: 10, fix: 7 }, paidPosts: 45, paidLinks: 0, learning: true, approvals: true, costs: { ai: 360, hosting: 100 } },
+  { id: "starter", name: "Starter", price: 10900, drafts: 60, tracked: 20, extras: { question: 40, article: 10, reply: 20, rules: 4, search: 5, picture: 10, answer: 2, fix: 6 }, paidPosts: 60, paidLinks: 0, learning: false, costs: { ai: 221, hosting: 50 } },
+  { id: "pro", name: "Pro", price: 19900, drafts: 90, tracked: 30, extras: { question: 60, article: 30, reply: 60, rules: 15, search: 13, picture: 30, answer: 8, fix: 30 }, paidPosts: 90, paidLinks: 0, learning: true, costs: { ai: 471, hosting: 100 } },
 ];
-const NO_LIMITS: Plan = { id: "none", name: "No limits", price: 0, drafts: Infinity, tracked: 25, extras: { question: Infinity, article: Infinity, reply: Infinity, search: Infinity, picture: Infinity, answer: Infinity, fix: Infinity }, paidPosts: Infinity, paidLinks: Infinity, learning: true, approvals: true, costs: { ai: Infinity, hosting: 0 } };
+const NO_LIMITS: Plan = { id: "none", name: "No limits", price: 0, drafts: Infinity, tracked: 30, extras: { question: Infinity, article: Infinity, reply: Infinity, rules: Infinity, search: Infinity, picture: Infinity, answer: Infinity, fix: Infinity }, paidPosts: Infinity, paidLinks: Infinity, learning: true, costs: { ai: Infinity, hosting: 0 } };
 
 /** One draft covers a post and its versions for this many channels. More channels count as another draft. */
-export const CHANNELS_PER_DRAFT = 10;
+export const CHANNELS_PER_DRAFT = 8;
 /** What a draft with its versions costs on the light model at most, in cents. Kept aside, so extra help never uses up the money for drafts. */
-export const LIGHT_DRAFT = 1.5;
+export const LIGHT_DRAFT = 1.25;
 /** The same for someone with this many channels: the post itself, then a version and its check for each. */
 export const lightDraft = (channels: number) => Math.min(LIGHT_DRAFT, 0.2 + 0.13 * Math.max(1, channels));
 /** What someone without a plan may use of the AI, once: enough to see a strategy made from their own link. */
@@ -123,8 +123,14 @@ export async function assertRoomForAccount(workspaceId: string, platformId: stri
   if (here.length && !here.some((x) => x.externalId === externalId)) throw new AppError("conflict", `WePosted uses one account on each channel, and ${here[0].handle} is already connected on ${platform(platformId).name}. To use another one, disconnect it first in Channels.`);
 }
 
+/**
+ * Links where someone else reads and approves a post. Resting since 31 December 2026: WePosted is for one person, who approves everything themselves.
+ * WEPOSTED_APPROVAL_LINKS=true brings back the operations, the menu entries and the settings page. Links made earlier work only then.
+ */
+export const approvalLinksOn = () => process.env.WEPOSTED_APPROVAL_LINKS === "true";
 export async function assertApprovals(workspaceId: string) {
-  if (!(await planFor(workspaceId)).plan.approvals) throw refuse("Approval links are part of the Pro plan. You can move to it in Settings under Plan.");
+  if (!approvalLinksOn()) throw new AppError("not_found", "Approval links are switched off.");
+  await planFor(workspaceId);
 }
 
 /** A brand is run by the one person who owns it. */
@@ -136,7 +142,7 @@ const total = async (db: DB, userId: string, kind: (typeof u.$inferSelect)["kind
   (await db.select({ n: sql<number>`coalesce(sum(${u.amount}), 0)::int` }).from(u).where(and(eq(u.userId, userId), eq(u.kind, kind), gte(u.createdAt, m.from), lt(u.createdAt, m.to))))[0].n;
 
 const KEEP = async () => {};
-const SAY: Record<Extra, string> = { question: "question", article: "article", reply: "Reddit reply", search: "Reddit search", picture: "picture", answer: "AEO check", fix: "pull request" };
+const SAY: Record<Extra, string> = { question: "question", article: "article", reply: "Reddit reply", rules: "community's rules", search: "Reddit search", picture: "picture", answer: "answer check", fix: "pull request" };
 const many = (n: number, x: Extra) => `${n} ${x === "reply" ? (n === 1 ? "Reddit reply" : "Reddit replies") : x === "search" ? (n === 1 ? "Reddit search" : "Reddit searches") : count(n, SAY[x]).slice(String(n).length + 1)}`;
 /** Count something from a plan's own amount of it. Returns how to give it back when nothing came of it. */
 export async function takeExtra(workspaceId: string, kind: Extra, amount = 1): Promise<() => Promise<unknown>> {

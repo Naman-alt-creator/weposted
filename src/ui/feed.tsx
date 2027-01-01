@@ -11,7 +11,7 @@ import type { FeedRow, WeekApproval } from "./types";
 
 const KINDS = [["post", "Posts"], ["article", "Articles"], ["thread", "Replies"], ["fix", "Site fixes"], ["pull", "Pull requests"]] as const;
 const OPEN: Record<FeedRow["kind"], string> = { post: "Edit", article: "Read and edit", thread: "Edit", fix: "See all", pull: "See the changes" };
-const OURS = ["seo", "aeo", "geo", "writer", "code"] as const;
+const OURS = ["seo", "geo", "writer", "code"] as const;
 const isOurs = (id: string): id is (typeof OURS)[number] => (OURS as readonly string[]).includes(id);
 
 export function Feed({ items, timezone, running, children }: { items: FeedRow[]; timezone: string; /** The first drafts are still on their way. */ running: boolean; /** Shown when there is nothing to read. */ children: React.ReactNode }) {

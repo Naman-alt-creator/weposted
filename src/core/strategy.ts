@@ -21,17 +21,15 @@ export async function makeStrategy(workspaceId: string, source: string, found: A
   return { row, name };
 }
 
-/** Put a strategy to use: its description, audience and tone go in the brand voice, its topics in the content pillars, and every agent reads the rest. */
+/** Put a strategy to use: its description, audience and tone go in the brand voice, and every agent reads the rest. */
 export async function applyStrategy(workspaceId: string): Promise<StrategyRow> {
   return (await getDb()).transaction(async (tx) => {
     const [row] = await tx.select().from(s).where(eq(s.workspaceId, workspaceId)).for("update");
     if (!row) throw missingStrategy();
-    const { about, audience, tone, topics } = row.plan;
+    const { about, audience, tone } = row.plan;
     // An empty field means the pages didn't say, so it must not erase what the person wrote.
     const voice = Object.fromEntries(Object.entries({ about, audience, tone }).filter(([, x]) => x.trim()));
     await tx.update(b).set({ ...voice, ...(row.link ? { website: row.link } : {}), updatedAt: new Date() }).where(eq(b.workspaceId, workspaceId));
-    const [{ pillars }] = await tx.select().from(w).where(eq(w.id, workspaceId)).for("update");
-    await tx.update(w).set({ pillars: [...new Set([...topics.map((t) => t.name), ...pillars])].slice(0, 20) }).where(eq(w.id, workspaceId));
     const [saved] = await tx.update(s).set({ approvedAt: new Date() }).where(eq(s.workspaceId, workspaceId)).returning();
     return saved;
   });

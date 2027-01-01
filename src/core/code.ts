@@ -1,4 +1,4 @@
-// The Coding agent. It turns what the site audit and the AEO agent found into one pull request on GitHub. Nothing changes on the site until the person merges it.
+// The Coding agent. It turns what the SEO and GEO agents found into one pull request on GitHub. Nothing changes on the site until the person merges it.
 import { and, desc, eq, inArray, lt } from "drizzle-orm";
 import { aiMode, aiName } from "@/ai/ask";
 import { pickFiles, writeFixes, type CodeFile, type Proposal, type Task } from "@/ai/code";
@@ -21,7 +21,7 @@ const BY_HAND = new Set(["slow", "https", "empty"]);
 /** Fine to do, but someone has to want it: a page may be hidden on purpose, and nobody promises to read an llms.txt. */
 const ASK_FIRST = new Set(["noindex", "llms"]);
 const answerId = (question: string) => `answer-${question.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 60)}`;
-export type OpenTask = Task & { from: "SEO agent" | "AEO agent" | "GEO agent"; picked: boolean };
+export type OpenTask = Task & { from: "SEO agent" | "GEO agent"; picked: boolean };
 
 async function tasksOf(workspaceId: string): Promise<{ tasks: OpenTask[]; byHand: string[]; checkedAt: Date | null; site: string }> {
   const [[seo], [aeo], geo, merged] = await Promise.all([history<SeoResult>(workspaceId, "seo"), history<AeoResult>(workspaceId, "aeo"), geoOf(workspaceId), (await getDb()).select({ tasks: f.tasks, at: f.decidedAt }).from(f).where(and(eq(f.workspaceId, workspaceId), eq(f.status, "merged"))).orderBy(desc(f.createdAt)).limit(10)]);
@@ -31,14 +31,14 @@ async function tasksOf(workspaceId: string): Promise<{ tasks: OpenTask[]; byHand
   const site = seo?.result.link ?? geo.link;
   const list: Omit<OpenTask, "picked">[] = [
     ...issues.filter((i) => !BY_HAND.has(i.id)).map((i) => ({ id: i.id, from: "SEO agent" as const, title: i.title, why: i.why, how: i.how, pages: i.pages, use: /title|description/.test(i.id) && heads ? heads : i.id === "structured" ? undefined : i.code })),
-    ...(aeo?.result.answers ?? []).filter((a) => a.fit !== "direct" && a.answer && a.page && !a.notes.length).map((a) => ({ id: answerId(a.question), from: "AEO agent" as const, title: `Answer “${a.question}” on the page`, why: "Search engines and assistants quote a page that gives the answer in a few plain sentences.", how: "Put this heading and answer where they fit best on the page, in the page's own components and styles.", use: `${a.heading}\n${a.answer}`, pages: [{ url: a.page, found: a.fit === "buried" ? "Hard to find" : "Not answered" }] })),
+    ...(aeo?.result.answers ?? []).filter((a) => a.fit !== "direct" && a.answer && a.page && !a.notes.length).map((a) => ({ id: answerId(a.question), from: "SEO agent" as const, title: `Answer “${a.question}” on the page`, why: "Search engines and assistants quote a page that gives the answer in a few plain sentences.", how: "Put this heading and answer where they fit best on the page, in the page's own components and styles.", use: `${a.heading}\n${a.answer}`, pages: [{ url: a.page, found: a.fit === "buried" ? "Hard to find" : "Not answered" }] })),
     ...geo.fixes.today.filter((x) => !x.page.endsWith("/robots.txt")).map((x) => ({ id: `geo-${x.id}`, from: "GEO agent" as const, title: x.title, why: x.why, how: `Put this text on the page, ${x.place ? `${x.place[0].toLowerCase()}${x.place.slice(1)}, ` : ""}in the page's own components and styles.`, use: x.text, pages: [{ url: x.page, found: x.place || "Not said plainly" }] })),
     ...(shut.length ? [{ id: "readers", from: "GEO agent" as const, title: "Let AI assistants read your site", why: `Your robots.txt keeps out ${shut.map((r) => r.name).join(", ")}.`, how: "Allow these crawlers in robots.txt, and leave the other rules as they are.", use: shut.map((r) => `User-agent: ${r.id}\nAllow: /`).join("\n\n"), pages: [{ url: new URL("/robots.txt", site).toString(), found: "Blocked" }] }] : []),
     ...(seo ? [{ id: "llms", from: "GEO agent" as const, title: "Add an llms.txt", why: "A list of your pages for AI assistants. Some read it, and none promise to.", how: `Add a file that the site serves at /llms.txt, next to its other public files. Its whole content is exactly ${LLMS}. Skip this if the site already has one.`, pages: [{ url: new URL("/llms.txt", site).toString(), found: "From your own page titles" }] }] : []),
   ];
   // What was merged after the last check is probably right already. The next check says so.
-  const since = { "SEO agent": seo?.createdAt, "AEO agent": aeo?.createdAt, "GEO agent": geo.check?.checkedAt };
-  const done = (t: (typeof list)[number]) => merged.some((m) => m.at && m.tasks.some((x) => x.id === t.id) && (t.id === "llms" || +m.at > +(since[t.from] ?? 0)));
+  const since = (t: (typeof list)[number]) => (t.id.startsWith("answer-") ? aeo?.createdAt : t.from === "SEO agent" ? seo?.createdAt : geo.check?.checkedAt);
+  const done = (t: (typeof list)[number]) => merged.some((m) => m.at && m.tasks.some((x) => x.id === t.id) && (t.id === "llms" || +m.at > +(since(t) ?? 0)));
   return { tasks: list.filter((t) => !done(t)).map((t) => ({ ...t, picked: !ASK_FIRST.has(t.id) })), byHand: issues.filter((i) => BY_HAND.has(i.id)).map((i) => i.title), checkedAt: seo?.createdAt ?? null, site };
 }
 const LLMS = "{{llms.txt}}";

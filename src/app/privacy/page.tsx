@@ -15,7 +15,6 @@ export default function Page() {
         <li><b>From Google Search Console and Analytics, if you connect them:</b> totals for your website from the last 28 days, such as clicks, searches, visits and where they came from. Nothing about single visitors. The keys are stored encrypted.</li>
         <li><b>From GitHub, if you connect it:</b> the names of the repositories you allow, a key to the one you pick, stored encrypted, and the lines the Coding agent changed. We don&apos;t keep a copy of your code.</li>
         <li><b>For paid plans:</b> which plan you have and when it renews. Your card number goes to Dodo Payments, and we never see it.</li>
-        <li><b>From people you send an approval link:</b> the name they type and what they answer.</li>
       </ul></section>
       <section><h2>What we do with it</h2><p>We use it to write and publish your posts and to show you how they did. We don&apos;t sell it, show ads or use your posts to train AI.</p></section>
       <section><h2>Who else handles it</h2><ul>

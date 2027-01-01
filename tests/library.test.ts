@@ -1,9 +1,10 @@
-// Templates, posting sets, first comments, queue lists, media details and the analytics overview.
+// First comments, lists of what goes out, media details and the analytics overview.
 import { beforeAll, describe, expect, it } from "vitest";
 import sharp from "sharp";
 import { voice } from "@/ai/writer";
 import { getDb, schema } from "@/db";
 import { getBrand } from "@/core/versions";
+import { PLATFORMS } from "@/platforms";
 import { asKey, ok, person, png, upload, type Client } from "./helpers";
 
 let ana: Awaited<ReturnType<typeof person>>;
@@ -14,27 +15,6 @@ beforeAll(async () => {
   ben = await person("lib-ben");
   web = ana.web;
   for (const platform of ["linkedin", "x"]) ok(await web("POST", "/accounts/sandbox", { platform }));
-});
-
-describe("templates and posting sets", () => {
-  it("starts a draft from a template and counts its use", async () => {
-    const t = ok(await web("POST", "/templates", { name: "Ship log", body: "This week we shipped:", pillar: "Product" }));
-    const post = ok(await web("POST", `/templates/${t.id}/use`, {}));
-    expect(post).toMatchObject({ body: "This week we shipped:", pillar: "Product", versions: [] });
-    expect(ok(await web("GET", "/templates"))[0]).toMatchObject({ used: 1 });
-    expect(ok(await web("GET", "/templates?pillar=Other"))).toEqual([]);
-    for (const [m, p, b] of [["PATCH", "", { name: "x" }], ["POST", "/use", {}], ["DELETE", "", undefined]] as const) expect((await ben.web(m, `/templates/${t.id}${p}`, b)).status).toBe(404);
-    expect(ok(await web("PATCH", `/templates/${t.id}`, { name: "Log" })).body).toBe("This week we shipped:");
-    ok(await web("DELETE", `/templates/${t.id}`));
-    expect(ok(await web("GET", "/templates"))).toEqual([]);
-  });
-  it("checks a posting set's platforms and time", async () => {
-    const good = { name: "Launch", platforms: ["linkedin", "x", "x"], timing: { mode: "at", time: "10:30" } };
-    expect(ok(await web("POST", "/sets", good)).platforms).toEqual(["linkedin", "x"]);
-    expect((await web("POST", "/sets", { ...good, platforms: ["myspace"] })).status).toBe(400);
-    expect((await web("POST", "/sets", { ...good, timing: { mode: "at", time: "25:00" } })).status).toBe(400);
-    expect(ok(await ben.web("GET", "/sets"))).toEqual([]);
-  });
 });
 
 describe("first comments", () => {
@@ -65,8 +45,6 @@ describe("brand voice", () => {
     expect(text).toContain("Tone: candid");
     expect(text).toContain("ship");
     expect((await web("PATCH", "/brand", { channelRules: { myspace: "x" } })).status).toBe(400);
-    ok(await web("PATCH", "/workspace", { pillars: ["Product"], signatures: [{ name: "Me", text: "Ana" }] }));
-    expect(ok(await web("GET", "/workspace"))).toMatchObject({ pillars: ["Product"], signatures: [{ name: "Me", text: "Ana" }] });
     expect((await web("POST", "/ai/edit", { action: "tone", text: "Hi" })).status).toBe(400);
   });
 });
@@ -82,8 +60,8 @@ describe("media", () => {
     expect(d.usedIn).toMatchObject([{ id: post.id }]);
     const fit = Object.fromEntries(d.fits.map((f: any) => [f.platform, f]));
     expect(fit.linkedin.fits).toBe(true);
-    expect(fit.instagram).toMatchObject({ fits: false });
-    expect(fit.instagram.reason).toMatch(/wide|PNG/);
+    expect(fit.instagram).toBeUndefined(); // it rests
+    expect(d.fits.map((f: any) => f.platform)).toEqual(PLATFORMS.map((p) => p.id));
     const cut = ok(await web("POST", `/media/${wide.id}/crop`, { x: 0.5, y: 0, width: 0.1, height: 1 }));
     expect(cut).toMatchObject({ width: 210, height: 300, folder: "Team", name: "wide board 210x300.png" });
     expect((await ben.web("GET", `/media/${wide.id}/details`)).status).toBe(404);

@@ -43,9 +43,9 @@ export default function Page() {
       </Part>
       <Part id="search" title="Getting found without ads" items={[
         ["An SEO agent for your site", <>It reads up to 50 of your pages every day and puts the two most important fixes first, many with a line to paste. It also shows the pages competitors add. <a className={s.u} href="/agent/seo">More about the SEO agent</a></>],
-        ["An AEO agent for questions", <>It checks whether your own pages answer what people ask, quotes the sentence it found, and writes the short answers that are missing. <a className={s.u} href="/agent/aeo">More about the AEO agent</a></>],
-        ["A GEO agent for AI answers", <>GEO is about being named when someone asks an AI. Every week it asks what your buyers would ask, scores how often you’re named, and writes two changes a day for your pages. <a className={s.u} href="/agent/geo">More about the GEO agent</a></>],
-        ["A Writer agent for articles", <>It writes articles that each answer one search, up to three times a week by itself, with links to your pages and a picture. It points out claims your pages don’t back up. <a className={s.u} href="/agent/writer">More about the Writer agent</a></>],
+        ["Answers on your own pages", "The SEO agent also checks whether your pages answer what people ask, quotes the sentence it found, and writes the short answers that are missing."],
+        ["A GEO agent for AI answers", <>GEO is about being named when someone asks an AI. Twice a month it asks what your buyers would ask, scores how often you’re named, and writes two changes a day for your pages. <a className={s.u} href="/agent/geo">More about the GEO agent</a></>],
+        ["A Writer agent for articles", <>It writes articles that each answer one search, up to once a day by itself, with links to your pages and a picture. It points out claims your pages don’t back up. <a className={s.u} href="/agent/writer">More about the Writer agent</a></>],
         ["A Coding agent for the fixes", <>If your site’s code is on GitHub, it fixes what the others found and opens one pull request. Nothing changes until you merge it. <a className={s.u} href="/agent/code">More about the Coding agent</a></>],
         ["An article becomes posts", "One button starts a post about it, and each channel’s agent writes its own version, for you to approve."],
         ["A Reddit agent that finds threads", <>It finds people asking for what you do and drafts an honest reply. You post it from your own account. <a className={s.u} href="/agent/reddit">More about the Reddit agent</a></>],
@@ -55,11 +55,10 @@ export default function Page() {
       </Part>
       <Part id="approving" title="You have the last word" items={[
         ["Every post waits for a yes", "Nothing goes out until a person approves it. You can approve one post or a whole week."],
-        ["Someone else can check a post first", "On Pro, send a link. They need no account, and see each post as it will look and approve it or ask for changes. If the text changes later, their approval no longer counts."],
         ["One brand, one account on each channel", "WePosted works for one person and one brand. Each channel has one account and one agent, so it always writes in the same voice."],
       ]} />
       <Part id="publishing" title="After you approve a post" items={[
-        ["Set a time, use the queue, or post now", "One calendar shows everything. Until its time comes, any version can be edited, moved or taken off."],
+        ["Set a time, take the next free one, or post now", "One calendar shows everything. Until its time comes, any version can be edited, moved or taken off."],
         ["Each version goes out on its own", "If X is down, LinkedIn still goes out on time."],
         ["Three more tries, never two posts", "A short outage gets up to three more tries. When a platform doesn’t confirm a post, WePosted stops and asks you to look, so nothing goes out twice."],
         ["Two channels need your hand", <>Reddit approves apps one by one, and Product Hunt lets no app post. WePosted writes the post and you paste it. <a className={s.u} href="/platforms">See every channel</a>.</>],

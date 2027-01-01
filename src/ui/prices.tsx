@@ -7,7 +7,7 @@ import { PLATFORMS } from "@/platforms";
 import { Icon, type IconName } from "./icons";
 import s from "./site.module.css";
 
-const WHOM: Record<string, string> = { starter: "For a few good posts a week", pro: "For posting most days, with several articles a week" };
+const WHOM: Record<string, string> = { starter: "For a post or two a day, and two articles a week", pro: "For articles and Reddit replies most days too" };
 const icon = (id: string, size: number) => { const p = PLATFORMS.find((x) => x.id === id)!; return <img key={id} src={`/platforms/${id}.svg`} width={size} height={size} loading="lazy" alt={p.name} title={p.name} />; };
 
 const Point = ({ name, ink, children }: { name: IconName; ink: string; children: ReactNode }) => <li><span data-ink={ink} style={{ display: "contents" }}><Icon name={name} size={20} /></span><span>{children}</span></li>;
@@ -25,16 +25,15 @@ const Gets = ({ p }: { p: Plan }) => (
     <Point name="image" ink="green">{p.extras.picture} AI pictures a month</Point>
     <Point name="pen" ink="pink">{p.extras.article} articles a month for your site</Point>
     <li><img src="/platforms/reddit.svg" width={20} height={20} alt="" /><span>{p.extras.reply} Reddit replies a month, drafted for you to post</span></li>
-    <Point name="radar" ink="violet">{p.tracked} questions tracked in AI answers every week</Point>
+    <Point name="radar" ink="violet">{p.tracked} questions tracked in AI answers, asked twice a month</Point>
     <Point name="globe" ink="green">SEO checks every day, up to 50 pages</Point>
-    <Point name="answer" ink="orange">{p.extras.answer} AEO checks a month, to see what your pages answer</Point>
-    <Point name="code" ink="blue">{p.extras.fix} pull requests a month that fix your site</Point>
+    <Point name="answer" ink="green">{p.extras.answer} checks a month of which questions your pages answer</Point>
+    <Point name="code" ink="blue">{p.extras.fix} pull requests a month, with up to 5 site fixes in each</Point>
     <X>{p.paidPosts} X posts a month{p.paidLinks ? `, ${p.paidLinks} with a link` : ", without links"}</X>
     <Point name="calendar" ink="blue">No limit on posts anywhere else</Point>
     <Point name="shield" ink="green">Nothing goes out without your yes</Point>
     <Point name="chart" ink="pink">Post results, website visits and search numbers</Point>
     {p.learning && <Point name="pen" ink="violet">Learns from your edits</Point>}
-    {p.approvals && <Point name="link" ink="green">Approval links, so someone else can check a post</Point>}
     <Point name="plug" ink="blue">Works inside {AGENTS.length} AI agents, over MCP</Point>
   </ul>
 );

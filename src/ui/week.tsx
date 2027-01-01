@@ -48,7 +48,7 @@ export function WeekPage({ week }: { week: Week }) {
         {state === "writing" && <p className="note" role="status"><b>{posts.length ? `Writing your week: ${posts.filter((p) => p.status === "written").length} of ${posts.length} done` : "Choosing what to write about"}</b>This takes a few minutes. You can leave this page. You&apos;ll find a notification here when it&apos;s ready.</p>}
         {state !== "writing" && failed.length > 0 && <div className="banner failed"><div><b>{plural(failed.length, "post")} couldn&apos;t be finished</b><br /><span className="muted">{failed[0].error}</span></div><button type="button" className="btn small" disabled={!!busy} onClick={() => plan("retry")}>{busy === "retry" ? "Starting…" : "Try again"}</button></div>}
         {posts.length > 0 && week.note && <p className="note">{week.note}</p>}
-        {state === "approved" && <p className="note"><b>This week is approved</b><span>Everything goes out at the times below. Change or stop a post in the <Link className="link" href="/queue">queue</Link>.</span></p>}
+        {state === "approved" && <p className="note"><b>This week is approved</b><span>Everything goes out at the times below. Change or stop a post in the <Link className="link" href="/calendar?view=list">calendar</Link>.</span></p>}
         {posts.length > 0 && <div className="section" style={{ gap: 16 }}>{posts.map((p) => <Item key={p.id} post={p} timezone={timezone} />)}</div>}
         {open.length > 1 && approve && <div className="between"><p className="meta">Times are in {timezone.replaceAll("_", " ")}. Nothing goes out until you approve.</p>{approve}</div>}
         {!week.needs && <AutoPlan on={week.autoPlan} />}
@@ -133,7 +133,7 @@ function Approve({ week, open, onClose, onDone }: { week: Week; open: Planned[];
   return <Confirm title={`Approve ${plural(open.length, "post")}?`} confirm="Approve" onClose={onClose}
     body={<div className="section">
       <ul className="rows">{open.map((p) => <li key={p.id} className="row"><span className="grow clip">{p.title}</span><span className="meta">{when(p.at, week.timezone)}</span></li>)}</ul>
-      <p>They go out on {and([...new Set(drafts.filter((v) => v.ready).map((v) => v.platformName))])} at these times. You can still change or stop each one in the queue.</p>
+      <p>They go out on {and([...new Set(drafts.filter((v) => v.ready).map((v) => v.platformName))])} at these times. You can still change or stop each one in the calendar.</p>
       {blocked.length > 0 && <p className="err">{plural(blocked.length, "version")} for {and([...new Set(blocked.map((v) => v.platformName))])} can&apos;t go out yet and will stay here for you to fix.</p>}
       {checks > 0 && <p className="warn">{plural(checks, "note")} to check {checks === 1 ? "is" : "are"} still open in this week.</p>}
     </div>}

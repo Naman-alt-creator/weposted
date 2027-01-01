@@ -69,25 +69,23 @@ That's the app, the worker that publishes, and a Postgres database. Every featur
 | **Smart crossposting** | One original becomes a native version per platform, with its own format, length, hook and call to action. Numbers, links, mentions or claims that aren't in your original are flagged |
 | **An agent per channel** | The LinkedIn agent, the X agent and so on. Each knows its platform's formats, limits and what the platform itself says about its feed, with a link to where it says so. It follows the rules you give it and writes every version for its channel |
 | **Reddit agent** | Finds threads where you could help with web search, reads the community's rules, and drafts a reply that says who you are. You post it from your own account |
-| **SEO agent** | Reads up to 50 pages of your website every day, puts the two most important fixes first with lines to paste, and writes titles and descriptions if you ask. Keeps your score over time, and shows the pages up to three competitors add. [Connect Google Search Console and Analytics](docs/GOOGLE.md) to see your clicks, positions and visits |
-| **AEO agent** | Checks whether your own pages answer up to 10 questions people ask. An answer counts only if its words are on the page, and it quotes them. Writes the missing ones from facts on your site, and says what only you can add |
-| **GEO agent** | Asks an AI with live web search up to 25 questions your buyers might ask, every week, without saying who wants to know. Scores how often you are named, for each AI that has a key, and shows who was named instead, how it described you and which pages it read. Writes two changes a day for your pages, ready to paste. Makes an llms.txt. Checks which AI crawlers your robots.txt lets in |
+| **SEO agent** | Reads up to 50 pages of your website every day, puts the two most important fixes first with lines to paste, and writes titles and descriptions if you ask. Keeps your score over time, and shows the pages up to three competitors add. Also checks whether your pages answer up to 10 questions people ask, quotes the answers it finds, writes the missing ones from facts on your site, and says what only you can add. [Connect Google Search Console and Analytics](docs/GOOGLE.md) to see your clicks, positions and visits |
+| **GEO agent** | Asks an AI with live web search up to 30 questions your buyers might ask, twice a month, without saying who wants to know. Scores how often you are named, for each AI that has a key, and shows who was named instead, how it described you and which pages it read. Writes two changes a day for your pages, ready to paste. Makes an llms.txt. Checks which AI crawlers your robots.txt lets in |
 | **Writer agent** | Writes articles for your site, each for one search, from your own pages and notes, with links to your other pages and a picture. When you ask, or by itself up to once a day. Claims that aren't on your pages are flagged. Updates old pages, rewrites one part, and publishes after you've read it: to WordPress, Webflow, Wix, HubSpot, Ghost, Dev.to or Hashnode, now or at a set time, or as a pull request on GitHub, and your channels' agents can write posts about it |
 | **Coding agent** | Reads your website's code on GitHub, fixes up to five things the agents above found, and opens one pull request with a reason for every change. It never merges, and it leaves settings, secrets, workflows and tests alone. [How to set it up](docs/CODING_AGENT.md), or copy the same fixes for your own coding tool |
 | **Chat** | It sits beside every page. Ask about your plan or results, type @ to talk with one agent, or add your notes as a text file. It suggests drafts and rules. You decide which to keep, and nothing goes out from the chat |
 | **AI writing** | Generate, rewrite, improve, shorten, expand, hooks, captions, hashtags, in your brand voice |
 | **Ideas from your work** | Paste release notes, or link a changelog or public GitHub repository, and get up to 5 post ideas. Each shows the lines it came from; ideas whose lines aren't in the source are dropped |
 | **Strategy from your website** | Reads up to 5 public pages of your own website while you answer a few questions. You get who to win first, what to tell them, what makes them hesitate, where to spend your time, the first four weeks, topics and post ideas. The agents use it at once, and you can change every line |
-| **A planned week** | Picks ideas from the approved strategy, writes each one for every connected channel and gives it a time from your queue. You read the week and approve it in one go. After that it writes the next week each Friday, until you switch it off or leave a week unapproved |
+| **A planned week** | Picks ideas from the approved strategy, writes each one for every connected channel and gives it one of your weekly posting times. You read the week and approve it in one go. After that it writes the next week each Friday, until you switch it off or leave a week unapproved |
 | **Learns from your edits** | Once you've changed and approved three posts, it looks for what your changes have in common and follows that from then on. A preference needs at least two edits behind it. You can reword or remove any of them |
 | **Learns from results** | Compares each post with your own average on that channel. With enough measured posts it leans toward the topics and times that did better. Until then it says there isn't enough to go on |
 | **Weekly summary** | On Monday: what went out, its numbers next to the week before, the post with the most engagement and what didn't go out. In the app, not by email |
 | **One brand, one account on each channel** | Each person has one brand, and each channel has one account and one agent, so it always writes in the same voice |
-| **Approval links** | Send someone a link. They read each post as it will look, and approve it or ask for changes, without an account. If the text changes, the approval no longer counts |
-| **Timing** | A set time, a weekly queue, or now. One calendar for everything |
+| **Timing** | A set time, the next of your weekly posting times, or now. One calendar for everything, by week, month or as a list |
 | **Reliable publishing** | Interrupted posts continue where they stopped. If WePosted can't tell whether a post went out, it asks you instead of posting twice |
 | **Analytics** | Views, likes, comments, shares, followers, platform comparison, top posts, and best times once you have at least 20 measured posts |
-| **App** | What needs you today, a window for writing posts, calendar, queue, analytics and an agent for each channel, on desktop and mobile |
+| **App** | What needs you today, a window for writing posts, calendar, analytics and an agent for each channel, on desktop and mobile |
 | **Access** | REST API, MCP server and CLI, all built from one list of operations |
 
 ## Channels
@@ -98,16 +96,15 @@ That's the app, the worker that publishes, and a Postgres database. Every featur
 | X | Posts, threads, images, GIFs, video | Yes. X charges for posting and reading |
 | Bluesky, Mastodon | Posts, threads, images, video. Tested only against pretend servers so far | Likes, comments, shares |
 | Dev.to | Articles, with your API key. Tested only against pretend servers so far | Views, likes, comments |
-| Instagram, Facebook Pages | Yes, once the network has approved your app. Tested only against pretend servers so far | Whatever the network shares |
+| Facebook Pages | Yes, once Facebook has approved your app. Tested only against pretend servers so far | Whatever the network shares |
 | Reddit, Product Hunt | WePosted writes it, you paste it | No |
 
-Articles can go to WordPress, Webflow, Wix, HubSpot, Ghost, Dev.to, Hashnode or a GitHub repository. LinkedIn, X, Instagram and Facebook need an app of your own with that network. The others need nothing set up on the server. [Channels](docs/CHANNELS.md) says what each one asks for and what it has been tried with.
+Articles can go to WordPress, Webflow, Wix, HubSpot, Ghost, Dev.to, Hashnode or a GitHub repository. LinkedIn, X and Facebook need an app of your own with that network. The others need nothing set up on the server. [Channels](docs/CHANNELS.md) says what each one asks for and what it has been tried with.
 
 To connect one, create a developer app with that network, add the redirect address `{WEPOSTED_URL}/api/connect/{platform}/callback`, and put its ID and secret in `.env`. Good to know first:
 
 - **LinkedIn** apps need "Share on LinkedIn" and "Sign In with LinkedIn using OpenID Connect". Most apps get 60 days of access, so people reconnect every two months.
 - **X** charges for each use. Check its current prices.
-- **Instagram** needs a professional account, a public https address for your pictures, and Meta's review before other people can connect.
 
 **Not built yet:** email notifications, a comment inbox, video making, and file storage other than disk and Vercel Blob.
 

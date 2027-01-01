@@ -43,7 +43,7 @@ import { youtube } from "./youtube";
 import type { OAuthApp, Platform } from "./types";
 
 /** The channels WePosted offers, the most valuable first. This order is used wherever channels are listed. */
-export const PLATFORMS: Platform[] = [linkedin, x, instagram, facebook, reddit, bluesky, mastodon, devto, producthunt];
+export const PLATFORMS: Platform[] = [linkedin, x, facebook, reddit, bluesky, mastodon, devto, producthunt];
 
 /** Blogs of your own. They are offered beside the channels, and not counted as channels. */
 export const BLOGS: Platform[] = [wordpress, webflow, wix, hubspot, ghost, hashnode];
@@ -52,7 +52,7 @@ export const TAKE_ARTICLES: Platform[] = [...BLOGS, ...PLATFORMS.filter((p) => p
 
 /** Finished and still tested, but not offered, so the work goes into the ones above. An account connected earlier keeps working. To offer one again, move it up to PLATFORMS. */
 const RESTING: Platform[] = [
-  tiktok, youtube, threads, googlebusiness, pinterest,
+  instagram, tiktok, youtube, threads, googlebusiness, pinterest,
   telegram, discord, substack, medium, github,
   linkedinpages, tumblr, farcaster, nostr, vk, mewe, dribbble, beehiiv, listmonk,
   skool, whop, twitch, kick, lemmy, slack, webhook,

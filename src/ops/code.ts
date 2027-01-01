@@ -8,9 +8,9 @@ const link = z.string().trim().max(500).describe("The home page of the person's 
 const ids = z.array(z.string().max(100)).min(1).max(30).optional();
 
 export const codeOps = [
-  // ---------- AEO agent ----------
+  // ---------- SEO agent: answers on the pages ----------
   op({
-    name: "aeo.get", summary: "Get the AEO agent's last check: which of people's questions the brand's own pages answer directly, which answers are hard to find or missing, and a short answer to paste for each. Null until aeo.check has run.", scope: "read", method: "GET", path: "/aeo", input: z.object({}),
+    name: "aeo.get", summary: "Get the SEO agent's last answer check: which of people's questions the brand's own pages answer directly, which answers are hard to find or missing, and a short answer to paste for each. Null until aeo.check has run.", scope: "read", method: "GET", path: "/aeo", input: z.object({}),
     run: (ctx) => aeoOf(ctx.workspaceId),
   }),
   op({
@@ -18,7 +18,7 @@ export const codeOps = [
     input: z.object({ link: link.optional() }), run: (ctx, i) => suggestAsks(ctx.workspaceId, i.link),
   }),
   op({
-    name: "aeo.check", summary: "Read the brand's own pages and see whether they answer each question in a few plain sentences. Writes the answers that are missing, only from facts on the pages, and says what only the person can add. Changes nothing on the site. Counts toward the plan's AEO checks. Takes up to a minute.", scope: "write", method: "POST", path: "/aeo/check",
+    name: "aeo.check", summary: "Read the brand's own pages and see whether they answer each question in a few plain sentences. Writes the answers that are missing, only from facts on the pages, and says what only the person can add. Changes nothing on the site. Counts toward the plan's answer checks. Takes up to a minute.", scope: "write", method: "POST", path: "/aeo/check",
     input: z.object({ link: link.optional(), questions: z.array(z.string().trim().max(200)).max(MAX_ASKS).optional().describe("Uses the saved ones when left out") }), run: (ctx, i) => runAeo(ctx.workspaceId, i),
   }),
   // ---------- Coding agent ----------

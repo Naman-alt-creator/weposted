@@ -94,7 +94,7 @@ export const AGENTS: Agent[] = [
     about: "Ask Meta’s Muse to build a connector to WePosted, and give it a key that can write drafts but not publish.",
     intro: "Muse builds its own connector when you ask it to. A key is the smoothest way in, and you choose what that key may do.",
     steps: [{ do: "In WePosted, open Settings, then Developer, and create a key. Leave Publish unticked." }, { do: "Ask Muse to create a custom connector to this MCP server.", code: url }, { do: "Paste the key only into the secure box Muse opens for it, never into the chat." }, { do: "Ask Muse to save the connector as a skill, so it’s there next time." }],
-    ask: "Draft an Instagram caption and a Threads post about our new feature in WePosted.",
+    ask: "Draft a Facebook post and an X thread about our new feature in WePosted.",
     know: [["Muse asks before it acts", "It checks with you before each call to a connector. You can change that in its settings."], ["Meta hasn’t reviewed this one", "Meta explains custom connectors but doesn’t check them. Ours is open source, so anyone can."]],
     from: [["Crosswalk’s guide to Muse connectors", "https://crosswalk.to/agents/muse/custom-connector"]] },
 

@@ -9,8 +9,8 @@ import { openChrome, sleep } from "./chrome.mjs";
 const ROOT = new URL("../../", import.meta.url), at = (p) => new URL(p, ROOT);
 const icon = readFileSync(at("src/app/icon.svg"));
 
-// The headline in a light weight, and a chip for each agent: six for channels, five for the website, each with its small coloured icon.
-const AGENTS = [["LinkedIn", "platforms/linkedin"], ["X", "platforms/x"], ["Instagram", "platforms/instagram"], ["Facebook", "platforms/facebook"], ["Reddit", "platforms/reddit"], ["Bluesky", "platforms/bluesky"], ["Mastodon", "platforms/mastodon"], ["Dev.to", "platforms/devto"], ["Product Hunt", "platforms/producthunt"], ["SEO", "agents/seo"], ["AEO", "agents/aeo"], ["GEO", "agents/geo"], ["Writer", "agents/writer"], ["Coding", "agents/code"]];
+// The headline in a light weight, and a chip for each agent: eight for channels, four for the website, each with its small coloured icon.
+const AGENTS = [["LinkedIn", "platforms/linkedin"], ["X", "platforms/x"], ["Facebook", "platforms/facebook"], ["Reddit", "platforms/reddit"], ["Bluesky", "platforms/bluesky"], ["Mastodon", "platforms/mastodon"], ["Dev.to", "platforms/devto"], ["Product Hunt", "platforms/producthunt"], ["SEO", "agents/seo"], ["GEO", "agents/geo"], ["Writer", "agents/writer"], ["Coding", "agents/code"]];
 // Nearly black tiles would disappear here, so they are lifted to charcoal, as in the app.
 const icon64 = (id) => `data:image/svg+xml;base64,${Buffer.from(readFileSync(at(`public/${id}.svg`), "utf8").replace(/(<rect[^>]*fill=")#(?:000|000000|161616|0A0A0A)"/, `$1#3E3C39"`)).toString("base64")}`;
 

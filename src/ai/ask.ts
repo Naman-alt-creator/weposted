@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { AppError } from "@/core/errors";
-import { aiModel } from "@/core/plans";
+import { aiModel, billingOn } from "@/core/plans";
 import { claude } from "./claude";
 import { openai } from "./openai";
 import { perplexity } from "./perplexity";
@@ -92,13 +92,13 @@ const ASKERS: Record<ServiceId | "perplexity", Asker> = { openai: { ...openai, a
 export type AskerId = keyof typeof ASKERS;
 /**
  * The assistants the GEO agent asks: the one that writes, and Perplexity when it has a key. WEPOSTED_GEO_ASK names others, such as "openai, claude, perplexity".
- * A plan's money covers these two. On a server that charges, a third needs a higher EXTRA_CENTS.question in src/core/plans.ts.
+ * A plan's money covers one, so a server that charges asks only the one that writes. To ask more there, raise EXTRA_CENTS.question in src/core/plans.ts first.
  */
 export function askers(): { id: AskerId; name: string }[] {
   const mode = aiMode();
   if (mode === "demo") return [];
   const named = (process.env.WEPOSTED_GEO_ASK ?? "").toLowerCase().split(/[\s,;]+/).filter((x): x is AskerId => x in ASKERS);
-  const ids = [...new Set<AskerId>(named.length ? named : [mode, "perplexity"])].filter((id) => id === mode || ASKERS[id].hasKey());
+  const ids = [...new Set<AskerId>(billingOn() ? [mode] : named.length ? named : [mode, "perplexity"])].filter((id) => id === mode || ASKERS[id].hasKey());
   return (ids.length ? ids : [mode]).map((id) => ({ id, name: ASKERS[id].name }));
 }
 

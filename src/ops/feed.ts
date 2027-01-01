@@ -17,7 +17,7 @@ export const feedOps = [
     run: async (ctx) => ({ analysis: await analysisOf(ctx.workspaceId) }),
   }),
   op({
-    name: "feed.list", summary: "The Agents Feed: every draft and fix the agents made that waits for the person. Posts, articles, Reddit replies, SEO, GEO and AEO fixes to paste, and the open pull request. can says what may be done with each.", scope: "read", method: "GET", path: "/feed", input: z.object({}),
+    name: "feed.list", summary: "The Agents Feed: every draft and fix the agents made that waits for the person. Posts, articles, Reddit replies, SEO and GEO fixes to paste, and the open pull request. can says what may be done with each.", scope: "read", method: "GET", path: "/feed", input: z.object({}),
     run: async (ctx) => ({ items: await feedOf(ctx.workspaceId) }),
   }),
   op({

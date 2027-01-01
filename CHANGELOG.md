@@ -2,6 +2,26 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
+## 1 January 2027
+
+**Changed**
+- New prices and amounts for the version we host. Starter is $109 a month, with 60 drafts, 60 X posts, 10 articles, 20 Reddit replies, 20 tracked questions, 10 pictures and 6 pull requests. Pro is $199, with 90 drafts, 90 X posts, 30 articles, 60 Reddit replies, 30 tracked questions, 30 pictures and 30 pull requests
+- The GEO agent can track up to 30 questions, up from 25
+- The Queue is now a list in the Calendar. The old address leads there
+- The AEO agent is part of the SEO agent, on its own tab. The API keeps its names
+- When an agent has used the month's amount, it says so once
+- The GEO agent asks twice a month instead of every week, and so does the check of what your pages answer. Agents set to every week change by themselves
+- The Reddit agent reads a community's rules once and remembers them for three months
+- On a server that charges, the GEO agent asks only the AI that writes. On your own server nothing changes
+- One draft covers up to 8 channels on a server that charges
+
+**Resting**
+- Instagram. An account you connected keeps working. To offer it again, move it from `RESTING` to `PLATFORMS` in `src/platforms/index.ts`
+- Approval links. `WEPOSTED_APPROVAL_LINKS=true` switches them back on, with their API operations. Without it, links you sent stop opening
+
+**Removed**
+- Templates, posting sets, content pillars and signatures, with their API operations. Nothing is deleted from your database, and an account download still includes them
+
 ## 31 December 2026, third update
 
 **New**

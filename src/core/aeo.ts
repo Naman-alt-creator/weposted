@@ -1,4 +1,4 @@
-// The AEO agent. AEO is answer engine optimisation: a page is quoted as the answer when it gives one. This looks at the brand's own pages; the GEO agent asks an AI from outside.
+// The SEO agent's answer check, called aeo in the code. AEO is answer engine optimisation: a page is quoted as the answer when it gives one. This looks at the brand's own pages; the GEO agent asks an AI from outside.
 import { findAnswers, peopleAsk } from "@/ai/aeo";
 import { aiMode, aiName } from "@/ai/ask";
 import { eachLimited } from "@/ai/writer";

@@ -10,6 +10,7 @@ import { contentOps } from "./content";
 import { fileOps } from "./files";
 import { lessonOps } from "./lessons";
 import { libraryOps } from "./library";
+import { approvalLinksOn } from "@/core/plans";
 import type { Caller, Context, Operation } from "./define";
 import { searchOps } from "./search";
 import { strategyOps } from "./strategy";
@@ -18,7 +19,7 @@ import { feedOps } from "./feed";
 import { weekOps } from "./week";
 import { workspaceOps } from "./workspace";
 
-export const OPERATIONS: Operation[] = [...workspaceOps, ...feedOps, ...strategyOps, ...fileOps, ...weekOps, ...lessonOps, ...agentOps, ...searchOps, ...codeOps, ...chatOps, ...accountOps, ...contentOps, ...libraryOps, ...teamOps, ...billingOps];
+export const OPERATIONS: Operation[] = [...workspaceOps, ...feedOps, ...strategyOps, ...fileOps, ...weekOps, ...lessonOps, ...agentOps, ...searchOps, ...codeOps, ...chatOps, ...accountOps, ...contentOps, ...libraryOps, ...teamOps, ...billingOps].filter((o) => approvalLinksOn() || !o.name.startsWith("approvals."));
 export type { Caller, Operation } from "./define";
 
 export const inputSchema = (o: Operation) => {

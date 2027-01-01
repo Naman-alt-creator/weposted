@@ -275,7 +275,7 @@ async function itemToChange(workspaceId: string, id: string) {
   const [item] = await db.select().from(wp).where(and(eq(wp.id, id), eq(wp.workspaceId, workspaceId)));
   if (!item) throw new AppError("not_found", "That post isn't in a planned week.");
   const out = item.postId ? await db.select({ id: v.id }).from(v).where(and(eq(v.postId, item.postId), ne(v.status, "draft"))).limit(1) : [];
-  if (out.length) throw new AppError("conflict", "This post is already approved. Change it in the queue.");
+  if (out.length) throw new AppError("conflict", "This post is already approved. Change it in the calendar.");
   return item;
 }
 

@@ -10,7 +10,7 @@ export default async function WorkspacePage() {
     <>
       <h2 className="big">Brand and times</h2>
       <WorkspaceForm workspace={workspace} />
-      <section className="section"><div><h2>Queue times</h2><p className="muted">When you add a post to the queue, it takes the next free time for its channel.</p></div><QueueForm slots={queue.slots} platforms={platforms.map(({ id, name, connected }) => ({ id, name, connected }))} /></section>
+      <section className="section"><div><h2>Posting times</h2><p className="muted">A post you approve without picking a time takes the next free one for its channel.</p></div><QueueForm slots={queue.slots} platforms={platforms.map(({ id, name, connected }) => ({ id, name, connected }))} /></section>
       <DeleteBrand name={workspace.name} />
     </>
   );

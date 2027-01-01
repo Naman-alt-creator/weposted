@@ -12,7 +12,7 @@ export function GET() {
 
 > WePosted does social and organic marketing for you. It drafts a strategy from your website, writes posts for every channel and articles for your site, and helps people find you in Google and in AI answers. You approve what goes out. It is open source.
 
-Each social channel has its own agent. Five more help people find your own website: SEO, AEO, GEO, Writer and Coding. It runs no ads. It is made for solo founders and small teams with a website, who know they should post and keep putting it off. It also suits a young SaaS company before its first marketing hire, and consultants who want to be on LinkedIn and X without giving it their week. It works for one person and one brand, with one account on each channel, so it isn't made for agencies.
+Each social channel has its own agent. Four more help people find your own website: SEO, GEO, Writer and Coding. It runs no ads. It is made for solo founders and small teams with a website, who know they should post and keep putting it off. It also suits a young SaaS company before its first marketing hire, and consultants who want to be on LinkedIn and X without giving it their week. It works for one person and one brand, with one account on each channel, so it isn't made for agencies.
 
 ## How it works
 
@@ -24,10 +24,9 @@ Each social channel has its own agent. Five more help people find your own websi
 ## Search and Reddit agents
 
 - Reddit agent: finds threads where you could help, reads the community's rules, and drafts a reply that says who you are. You post it yourself.
-- SEO agent: reads up to 50 pages of your website every day, puts the two most important fixes first, and shows the pages competitors add.
-- AEO agent: checks whether the site's own pages answer what people ask, quotes the sentence it found, and writes the short answers that are missing, only from facts on the site.
-- GEO agent: every week it asks an AI with live web search the questions your buyers might ask, scores how often you are named, and shows who was named instead, how it described you and which pages it read. It writes two changes a day for your own pages, ready to paste, only from facts on them. It also checks which AI crawlers your robots.txt lets in.
-- Writer agent: writes articles for your site, each for one search, from your own pages and notes, with links to your other pages and a picture. It can do so by itself once or three times a week, or every day on your own server, and brings old pages up to date. You publish them: now or at a set time to a connected blog, as a pull request if your articles are Markdown files on GitHub, or by hand. Your channels' agents can write posts about it.
+- SEO agent: reads up to 50 pages of your website every day, puts the two most important fixes first, and shows the pages competitors add. It also checks whether the site's own pages answer what people ask, quotes the sentence it found, and writes the short answers that are missing, only from facts on the site.
+- GEO agent: twice a month it asks an AI with live web search the questions your buyers might ask, scores how often you are named, and shows who was named instead, how it described you and which pages it read. It writes two changes a day for your own pages, ready to paste, only from facts on them. It also checks which AI crawlers your robots.txt lets in.
+- Writer agent: writes articles for your site, each for one search, from your own pages and notes, with links to your other pages and a picture. It can do so by itself once a week, or every day on Pro and on your own server, and brings old pages up to date. You publish them: now or at a set time to a connected blog, as a pull request if your articles are Markdown files on GitHub, or by hand. Your channels' agents can write posts about it.
 - Coding agent: reads the website's code on GitHub, fixes up to five things the other agents found, and opens one pull request. It never merges; the site changes when the person does. Without GitHub, the same fixes can be copied for another coding tool.
 - It can make a picture for a post or an article: an illustration, a photo or simple shapes, without words, logos or real people. It makes no video.
 - Google Search Console and Google Analytics can be connected, read only. They show the brand's own clicks, average positions and visits, and tell the Writer agent which searches the site nearly ranks for.

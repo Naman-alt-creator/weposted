@@ -1,13 +1,15 @@
 // One brand for each person, one account on each channel, and approval links.
 import { eq } from "drizzle-orm";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as answer } from "@/app/api/approve/[token]/route";
 import { saveAccount } from "@/core/accounts";
-import { readForClient } from "@/core/team";
+import { listLinks, readForClient } from "@/core/team";
 import { getDb, schema } from "@/db";
 import { handleApi } from "@/server/api";
 import { asKey, ok, person, upload, png } from "./helpers";
 
+// They rest, and this switch brings them back.
+vi.hoisted(() => { process.env.WEPOSTED_APPROVAL_LINKS = "true"; });
 afterEach(() => { delete process.env.DODO_PAYMENTS_API_KEY; });
 const tokenOf = (url: string) => url.split("/").at(-1)!;
 const subscribe = async (userId: string, plan: string) => {
@@ -114,9 +116,18 @@ describe("approval links", () => {
     ok(await a.web("DELETE", `/approvals/${link.id}`));
     expect(await readForClient(token)).toBeNull();
   });
-  it("is part of Pro on the hosted version", async () => {
+  it("stop opening when they are switched off", async () => {
     const a = await person("Mia");
-    await subscribe(a.userId, "starter");
-    expect(await a.web("POST", "/approvals", { name: "May", postIds: ["x"] })).toMatchObject({ status: 402 });
+    ok(await a.web("POST", "/accounts/sandbox", { platform: "linkedin" }));
+    const post = ok(await a.web("POST", "/posts", { body: "We shipped the new editor today." }));
+    ok(await a.web("POST", `/posts/${post.id}/adapt`, { platforms: ["linkedin"] }));
+    const token = tokenOf(ok(await a.web("POST", "/approvals", { name: "May", postIds: [post.id] })).url);
+    expect(await readForClient(token)).toBeTruthy();
+    process.env.WEPOSTED_APPROVAL_LINKS = "";
+    try {
+      expect(await readForClient(token)).toBeNull();
+      expect(await a.web("POST", "/approvals", { name: "May", postIds: [post.id] })).toMatchObject({ status: 404 });
+    } finally { process.env.WEPOSTED_APPROVAL_LINKS = "true"; }
+    expect(await listLinks(a.workspaceId)).toHaveLength(1); // nothing was lost
   });
 });

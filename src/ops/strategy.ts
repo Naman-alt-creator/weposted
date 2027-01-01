@@ -54,7 +54,7 @@ export const strategyOps = [
     }),
   }),
   op({
-    name: "strategy.approve", summary: "Approve the content strategy. Puts its description, audience and tone in the brand voice and adds its topics to the content pillars. New drafts also follow its message. Publishes nothing. Next, use week.plan.", scope: "write", method: "POST", path: "/strategy/approve", input: z.object({}),
+    name: "strategy.approve", summary: "Approve the content strategy. Puts its description, audience and tone in the brand voice. New drafts also follow its message. Publishes nothing. Next, use week.plan.", scope: "write", method: "POST", path: "/strategy/approve", input: z.object({}),
     run: async (ctx) => ({ strategy: showStrategy(await applyStrategy(ctx.workspaceId)) }),
   }),
 ];

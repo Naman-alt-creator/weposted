@@ -32,8 +32,8 @@ const SCENES: { ask: string; did: string; cards: Card[]; say: string }[] = [
   { ask: "Is everything in the LinkedIn one true?", did: "Compared it with what you wrote", cards: [
     { on: "linkedin", name: "LinkedIn", text: "“The only open source tool of its kind”", foot: "This isn’t in your original", warn: true }],
     say: "One line claims something you didn’t say. Take it out, or tell me what backs it up." },
-  { ask: "Make it fit Instagram and Facebook too.", did: "Wrote two versions inside their limits", cards: [
-    { on: "instagram", name: "Instagram", text: "We made WePosted open source. You write a post once, and it drafts a version for each place you post.", foot: "Needs a picture before it can go out" },
+  { ask: "Make it fit Bluesky and Facebook too.", did: "Wrote two versions inside their limits", cards: [
+    { on: "bluesky", name: "Bluesky", text: "We made WePosted open source. You write a post once, and it drafts a version for each place you post.", foot: "101 of 300 characters" },
     { on: "facebook", name: "Facebook", text: "WePosted is open source now, and you can run it on your own server.", foot: "Short enough to read without “See more”" }],
     say: "Both are saved with the same post, so you approve them together." },
   { ask: "What’s still waiting for me?", did: "Looked at your drafts", cards: [

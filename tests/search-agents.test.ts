@@ -372,6 +372,22 @@ describe("the Reddit agent", () => {
     expect((await me.web("POST", "/reddit/threads", { url: "https://example.com/r/x/comments/1" })).status).toBe(400);
     expect(ok(await me.web("POST", "/reddit/threads", { url: "reddit.com/r/Bakery/comments/abc123/x" })).id).toBe(id);
   });
+  it("reads what a community allows once, and remembers it for the next thread there", async () => {
+    const me = await person("reddit-again");
+    web = () => ({ text: "Rule 2: no self promotion without saying so." });
+    json = (b) => (b.model === "gpt-6-luna" ? { claims: [] } : { reply: "Hi", rules: ["Say when it is your own product."] });
+    const write = async (url: string) => {
+      const t = ok(await me.web("POST", "/reddit/threads", { url, title: "Payroll?" })), from = asked.length;
+      const { rules } = ok(await me.web("POST", `/reddit/threads/${t.id}/reply`, {}));
+      return { rules, searches: asked.slice(from).find((q) => q.max_tool_calls).max_tool_calls, told: JSON.stringify(asked.slice(from)) };
+    };
+    expect(await write(T)).toMatchObject({ rules: ["Say when it is your own product."], searches: 2 });
+    const next = await write(T.replace("abc123", "abc124"));
+    expect(next).toMatchObject({ rules: ["Say when it is your own product."], searches: 1 });
+    expect(next.told).toContain("What r/Bakery says about promotion: Say when it is your own product.");
+    expect(next.told).not.toContain("/about/rules");
+    expect((await write("https://www.reddit.com/r/Cafes/comments/abc125/")).searches).toBe(2);
+  });
   it("writes no rules it couldn't read", async () => {
     const me = await person("reddit-closed");
     const t = ok(await me.web("POST", "/reddit/threads", { url: T, title: "Payroll?" }));

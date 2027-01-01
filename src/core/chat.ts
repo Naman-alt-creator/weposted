@@ -77,7 +77,6 @@ async function known(workspaceId: string, agent: string | null) {
   return [
     `Brand: ${workspace.name}. Now: ${at(new Date())} (${tz}).`,
     plan ? `Strategy (${strategy.approvedAt ? "approved" : "not approved yet"}): for ${plan.audience || "an audience not described yet"}. Wants to be known for: ${plan.message}. ${plan.perWeek} posts a week.\n${list("Topics", plan.topics.map((t) => `${t.name}: ${t.why}`), "none")}\n${list("Ideas not written yet", plan.ideas.filter((i) => !i.postId).slice(0, 8).map((i) => i.title), "none")}` : "Strategy: none yet.",
-    workspace.pillars.length ? `Content pillars: ${workspace.pillars.join(", ")}.` : "",
     list("Waiting for the person", waiting.map((t) => `${t.title}. ${t.detail}`), "nothing"),
     list("In the Agents Feed on the Home page, waiting for a yes", feed.map((x) => `${x.agentName}: ${line(x.title)}${x.state === "writing" ? " (being written)" : ""}`), "nothing"),
     list("Coming up", next.filter((x) => hasPlatform(x.platform)).map((x) => `${at(x.scheduledAt!)}, ${platform(x.platform).name}: ${first(x)}`), "nothing"),

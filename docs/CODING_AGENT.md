@@ -1,6 +1,6 @@
 # The Coding agent
 
-It reads the code of a brand's own website on GitHub, fixes up to five things the SEO, AEO and GEO agents found, and opens one pull request. It never merges: the website changes when a person merges the pull request.
+It reads the code of a brand's own website on GitHub, fixes up to five things the SEO and GEO agents found, and opens one pull request. It never merges: the website changes when a person merges the pull request.
 
 ## Connect a repository
 

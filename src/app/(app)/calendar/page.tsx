@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import { load } from "@/server/page";
 import { Calendar, type View } from "@/ui/calendar";
 import { addDays, addMonths, dayKey, isDay, monday } from "@/ui/format";
+import { CalendarList } from "./list";
 import type { Platforms, Version, Workspace } from "@/ui/types";
 
 export const metadata: Metadata = { title: "Calendar" };
 
-export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ view?: string; date?: string; platform?: string }> }) {
-  const [q, { timezone }, { platforms }] = await Promise.all([searchParams, load<Workspace>("workspace.get"), load<Platforms>("platforms.list")]);
+export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ view?: string; date?: string; platform?: string; list?: string }> }) {
+  const q = await searchParams;
+  if (q.view === "list") return <CalendarList q={q} />;
+  const [{ timezone }, { platforms }] = await Promise.all([load<Workspace>("workspace.get"), load<Platforms>("platforms.list")]);
   const view: View = q.view === "month" ? "month" : "week";
   const today = dayKey(new Date().toISOString(), timezone);
   const date = isDay(q.date) ? q.date : today;

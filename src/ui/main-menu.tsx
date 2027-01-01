@@ -23,7 +23,6 @@ const DOES: Item[] = [
   { href: "/features#publishing", name: "Publishing", text: "At the times you agreed to", tile: <Ink name="calendar" ink="blue" /> },
   { href: "/features#results", name: "Results", text: "Next to your own average", tile: <Ink name="chart" ink="pink" /> },
   { href: "/agent/seo", name: "SEO agent", text: "What to fix on your site first", tile: <Pic src="/agents/seo.svg" /> },
-  { href: "/agent/aeo", name: "AEO agent", text: "Whether your pages answer people", tile: <Pic src="/agents/aeo.svg" /> },
   { href: "/agent/geo", name: "GEO agent", text: "Whether AI names you", tile: <Pic src="/agents/geo.svg" /> },
   { href: "/agent/writer", name: "Writer agent", text: "Articles people search for", tile: <Pic src="/agents/writer.svg" /> },
   { href: "/agent/code", name: "Coding agent", text: "Site fixes as a pull request", tile: <Pic src="/agents/code.svg" /> },

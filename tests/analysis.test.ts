@@ -85,7 +85,7 @@ describe("the website analysis", () => {
     expect(asked.some((a) => /Say payday, not payroll run/.test(JSON.stringify(a)))).toBe(true);
 
     const items = ok(await web("GET", "/feed")).items;
-    expect(new Set(items.map((x: any) => x.agent))).toEqual(new Set([...items.filter((x: any) => x.kind === "post").map((x: any) => x.agent), "writer", "seo", "aeo"]));
+    expect(new Set(items.map((x: any) => x.agent))).toEqual(new Set([...items.filter((x: any) => x.kind === "post").map((x: any) => x.agent), "writer", "seo"]));
     expect(items.filter((x: any) => x.kind === "post").length).toBeGreaterThan(0);
     expect(items.find((x: any) => x.kind === "fix" && /title/i.test(x.title)).copy).toContain("<title>Payroll for small bakeries | Loafly</title>");
     expect(ok(await web("GET", "/counts"))).toMatchObject({ scheduled: 0, published: 0, feed: items.length });

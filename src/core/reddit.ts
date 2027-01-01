@@ -1,5 +1,5 @@
 // The Reddit agent finds threads and drafts answers. The person posts them from their own account.
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { aiMode, aiName } from "@/ai/ask";
 import { findThreads, searchWords, threadOf, writeReply } from "@/ai/reddit";
 import { getDb, schema } from "@/db";
@@ -71,16 +71,26 @@ export async function addThread(workspaceId: string, url: string, title: string)
   return show(row);
 }
 
+const REMEMBER = 90 * 86400_000;
+/** What an earlier reply found out about a community. Rules change, so not from longer than three months ago. */
+async function rulesOf(workspaceId: string, community: string): Promise<string[]> {
+  const [known] = await (await getDb()).select({ rules: t.rules }).from(t).where(and(eq(t.workspaceId, workspaceId), eq(t.community, community), gte(t.createdAt, new Date(Date.now() - REMEMBER)), sql`jsonb_array_length(${t.rules}) > 0`)).orderBy(desc(t.createdAt)).limit(1);
+  return known?.rules ?? [];
+}
+
 export async function draftReply(workspaceId: string, id: string, pasted?: string) {
   if (aiMode() === "demo") throw new AppError("unavailable", "Writing isn't switched on yet. It needs an AI key on the server.");
   const row = await one(workspaceId, id);
   const { brand, name } = await setupOf(workspaceId);
   const giveBack = await takeExtra(workspaceId, "reply");
+  const known = row.rules.length ? row.rules : await rulesOf(workspaceId, row.community);
+  // Reading a new community's rules is a search of its own. When the month has none left, the reply says to look at them first.
+  const skip = known.length ? null : await takeExtra(workspaceId, "rules").catch((e) => { if (e instanceof AppError) return null; throw e; });
   try {
-    const r = await writeReply(brand, { name, url: row.url, community: row.community, title: row.title, asks: row.asks, pasted });
+    const r = await writeReply(brand, { name, url: row.url, community: row.community, title: row.title, asks: row.asks, pasted, known, look: Boolean(skip) });
     const [saved] = await (await getDb()).update(t).set(r).where(eq(t.id, row.id)).returning();
     return show(saved);
-  } catch (e) { await giveBack(); throw e; }
+  } catch (e) { await Promise.all([giveBack(), skip?.()]); throw e; }
 }
 
 export async function changeThread(workspaceId: string, id: string, change: { status?: "new" | "replied" | "hidden"; reply?: string }) {

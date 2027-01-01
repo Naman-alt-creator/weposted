@@ -214,7 +214,7 @@ const limit = (n: number) => (n === Infinity ? null : n);
 /** What a plan includes. null means there is no limit. */
 export const publicPlan = (p: Plan) => ({
   id: p.id, name: p.name, price: p.price / 100, drafts: limit(p.drafts), tracked: p.tracked, questions: limit(p.extras.question), articles: limit(p.extras.article), replies: limit(p.extras.reply), pictures: limit(p.extras.picture), answers: limit(p.extras.answer), fixes: limit(p.extras.fix), paidPosts: limit(p.paidPosts), paidLinks: limit(p.paidLinks),
-  learning: p.learning, approvals: p.approvals,
+  learning: p.learning,
 });
 
 export async function showBilling(userId: string) {

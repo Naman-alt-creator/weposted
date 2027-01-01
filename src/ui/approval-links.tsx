@@ -9,12 +9,12 @@ import type { ApprovalLink, Version } from "./types";
 
 const progress = (l: ApprovalLink) => (l.approved === l.versions && l.versions ? "All approved" : [`${l.approved} of ${l.versions} approved`, ...(l.changes ? [`${plural(l.changes, "change")} asked for`] : [])].join(", "));
 
-export function ApprovalLinks({ links, included, timezone }: { links: ApprovalLink[]; included: boolean; timezone: string }) {
+export function ApprovalLinks({ links, timezone }: { links: ApprovalLink[]; timezone: string }) {
   const router = useRouter();
   return (
     <section className="section" style={{ gap: 16 }}>
       <p className="muted">Want someone else to read a post first? They open the link, see it as it will look, and approve it or ask for changes. They need no account. You still decide what goes out.</p>
-      {!included ? <p className="note"><b>Approval links are part of Pro</b><span>See <Link className="link" href="/settings/plan">your plan</Link> to move up.</span></p> : links.length ? (
+      {links.length ? (
         <ul className="rows">{links.map((l) => (
           <li className="row" key={l.id}>
             <span className="grow"><span style={{ fontWeight: 500 }}>{l.name}</span><br /><span className="muted">{progress(l)}. Works until {date(l.expiresAt, timezone)}.</span></span>

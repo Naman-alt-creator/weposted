@@ -18,6 +18,9 @@ const short = (url: string) => url.replace(/^https?:\/\/(www\.)?/i, "").replace(
 const path = (url: string) => { try { return new URL(url).pathname; } catch { return url; } };
 const HEADS = ["title", "description", "same-title", "same-description", "long-title"];
 
+/** The SEO agent looks at a site twice: for what is broken, and for what it leaves unanswered. */
+export const SeoParts = ({ on }: { on: "site" | "answers" }) => <nav className="tabs" aria-label="What it checks"><Link href="/agents/seo" aria-current={on === "site" ? "page" : undefined}>Your site</Link><Link href="/agents/seo?part=answers" aria-current={on === "answers" ? "page" : undefined}>Answers on your pages</Link></nav>;
+
 export function SeoPage({ seo, google, back, timezone }: { seo: Seo; google: Google; back: GoogleResult; timezone: string }) {
   const [link, setLink] = useState(seo.link);
   const [changing, setChanging] = useState(!seo.check);
@@ -31,6 +34,7 @@ export function SeoPage({ seo, google, back, timezone }: { seo: Seo; google: Goo
         {c && !changing && <><button type="button" className="btn ghost" disabled={!!busy} onClick={() => setChanging(true)}>Change site</button><button type="button" className="btn primary" disabled={!!busy} onClick={() => check(c.link)}>{busy === "check" ? "Reading your site…" : "Check again"}</button></>}
       </Head>
       <div className="page mid">
+        <SeoParts on="site" />
         {changing && <form className="section narrow" onSubmit={(e) => { e.preventDefault(); check(link); }}>
           <div className="field"><label htmlFor="site">Your website</label><input id="site" inputMode="url" autoCapitalize="off" spellCheck={false} required maxLength={500} placeholder="yourcompany.com" value={link} onChange={(e) => setLink(e.target.value)} />
             <span className="help">It reads up to 50 pages and lists what keeps people from finding them in search. It uses no AI drafts and changes nothing by itself.</span></div>

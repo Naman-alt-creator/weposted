@@ -37,7 +37,7 @@ export function CodePage({ code: c, back, timezone }: { code: Code; back: Github
         {ready ? <Repo code={c} /> : <Connect code={c} again={back.github === "picked"} />}
         {now && <Pull fix={now} timezone={timezone}>{now.status === "merged" && <button type="button" className="btn" disabled={!!busy} onClick={check}>{busy === "check" ? "Reading your site…" : "Check the site again"}</button>}</Pull>}
         <section className="section">
-          <div className="between"><div><h2>What it can fix</h2><p className="meta">{c.checkedAt ? `Found by your other agents. Your site was last read ${date(c.checkedAt, timezone)}.` : "It works from what the SEO, AEO and GEO agents find on your site."}</p></div>
+          <div className="between"><div><h2>What it can fix</h2><p className="meta">{c.checkedAt ? `Found by your other agents. Your site was last read ${date(c.checkedAt, timezone)}.` : "It works from what the SEO and GEO agents find on your site."}</p></div>
             {c.tasks.length > 0 && <Brief ids={chosen.map((t) => t.id)} />}</div>
           {!c.checkedAt && !c.tasks.length ? <div className="empty"><b>Your site hasn&apos;t been read yet</b><p>The check takes about a minute, changes nothing and uses no AI drafts.</p>{c.site ? <button type="button" className="btn primary" disabled={!!busy} onClick={check}>{busy === "check" ? "Reading your site…" : "Check my site"}</button> : <Link className="btn primary" href="/agents/seo">Add your website</Link>}</div>
             : !c.tasks.length ? <p className="muted">{open ? "Everything it can fix is in the pull request above." : "Nothing left that a change in your code would fix."}</p>

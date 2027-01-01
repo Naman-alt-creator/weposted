@@ -1,4 +1,4 @@
-// The AEO agent and the Coding agent: what they read, what they propose, and what they refuse to touch.
+// The answer checks of the SEO agent and the Coding agent: what they read, what they propose, and what they refuse to touch.
 import { generateKeyPairSync, createVerify } from "node:crypto";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -127,7 +127,7 @@ describe("an article as a file in their repository", () => {
   });
 });
 
-describe("the AEO agent", () => {
+describe("the answers on their pages", () => {
   it("opens the pages most likely to answer, and always the home page", () => {
     const p = (url: string, title = "") => ({ url: `https://a.test${url}`, title, description: "" });
     expect(likely([p("/"), p("/blog/x"), p("/pricing", "What it costs"), p("/team")], ["what does it cost", "pricing for bakeries"], 2)).toEqual(["https://a.test/", "https://a.test/pricing"]);
@@ -144,7 +144,7 @@ describe("the AEO agent", () => {
     ] });
     const { check, every } = ok(await me.web("POST", "/aeo/check", { questions: ["How much does Acme cost?", "Is it quick?", "How long is setup?", "Who runs it?", "Who runs it?"] }));
     expect(check).toMatchObject({ direct: 1, asked: 4 });
-    expect(every).toBe("week");
+    expect(every).toBe("twice");
     expect(check.answers.map((a: any) => a.fit)).toEqual(["direct", "missing", "buried", "missing"]); // number 2 quoted words nobody wrote
     expect(check.answers[1]).toMatchObject({ quote: "", notes: [{ code: "new_number" }] });
     expect(check.answers[2].page).toBe(`${site}/about`); // where the words really are
@@ -156,7 +156,7 @@ describe("the AEO agent", () => {
     json = () => ({ answers: [{ number: 1, fit: "missing", page: `${site}/about`, quote: "", heading: "How long does setup take?", answer: "Setting up Acme takes an afternoon.", need: "" }, { number: 2, fit: "missing", page: `${site}/about`, quote: "", heading: "x", answer: "It takes 99 days.", need: "" }] });
     ok(await me.web("POST", "/aeo/check", { questions: ["How long is setup?", "Is it slow?"] }));
     const { tasks } = ok(await me.web("GET", "/code"));
-    expect(tasks.filter((t: any) => t.from === "AEO agent").map((t: any) => t.id)).toEqual(["answer-how-long-is-setup"]);
+    expect(tasks.filter((t: any) => t.id.startsWith("answer-")).map((t: any) => t.id)).toEqual(["answer-how-long-is-setup"]);
   });
   it("speaks up on its own turn only when something changed", async () => {
     const me = await person("aeo-turn");

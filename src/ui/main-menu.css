@@ -19,7 +19,7 @@
 .mm-items a:not(:has(small)) { align-items: center; } .mm-items [aria-current] { background: var(--bg-card); }
 .mm-tile { flex: none; display: grid; place-items: center; width: 24px; min-height: 24px; } .mm-panel img { display: block; border-radius: 23%; }
 .mm-ink { display: grid; } .mm-ink[data-ink="plain"] { color: var(--text-secondary); }
-.mm-ink[data-ink="green"] { color: var(--agent-seo); } .mm-ink[data-ink="orange"] { color: var(--agent-aeo); } .mm-ink[data-ink="violet"] { color: var(--agent-geo); } .mm-ink[data-ink="pink"] { color: var(--agent-writer); } .mm-ink[data-ink="blue"] { color: var(--agent-code); }
+.mm-ink[data-ink="green"] { color: var(--agent-seo); } .mm-ink[data-ink="orange"] { color: var(--agent-orange); } .mm-ink[data-ink="violet"] { color: var(--agent-geo); } .mm-ink[data-ink="pink"] { color: var(--agent-writer); } .mm-ink[data-ink="blue"] { color: var(--agent-code); }
 .mm-bar { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--bg-sidebar); transition: background-color 150ms ease; } .mm-bar > .mm-arrow { margin-left: auto; } .mm-mid { justify-content: center; } .mm-mid > .mm-arrow { margin-left: 0; }
 .mm-arrow { flex: none; color: var(--text-secondary); transition: transform 200ms cubic-bezier(.23, 1, .32, 1); }
 .mm-row { margin-left: auto; display: flex; gap: 5px; } .mm-row + .mm-arrow { margin-left: 4px !important; }

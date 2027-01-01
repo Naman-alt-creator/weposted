@@ -40,7 +40,7 @@ export function OurAgentPage({ a }: { a: OurAgent }) {
         <p className={s.fine}>Every plan has all the agents. <a className={s.u} href="/pricing">Compare the plans</a>.</p></section>
       <section className={s.part} id="questions"><h2 className={s.h2}>Questions</h2><Faq list={a.asks} /></section>
       <section className={s.part} id="more" data-plain><h2 className={s.sub}>Other agents</h2>
-        <ul className={s.rivals}>{OUR_AGENTS.filter((x) => x !== a).map((x) => <li key={x.id}><a href={ourPath(x)}><Tile a={x} size={40} /><span><b>{x.name}</b><small>{x.line}</small></span></a></li>)}<li><a href="/platforms"><img src="/platforms/instagram.svg" width={40} height={40} alt="" /><span><b>All {PLATFORMS.length} channels</b><small>Each has its own agent</small></span></a></li></ul></section>
+        <ul className={s.rivals}>{OUR_AGENTS.filter((x) => x !== a).map((x) => <li key={x.id}><a href={ourPath(x)}><Tile a={x} size={40} /><span><b>{x.name}</b><small>{x.line}</small></span></a></li>)}<li><a href="/platforms"><img src="/platforms/bluesky.svg" width={40} height={40} alt="" /><span><b>All {PLATFORMS.length} channels</b><small>Each has its own agent</small></span></a></li></ul></section>
     </Site>
   );
 }

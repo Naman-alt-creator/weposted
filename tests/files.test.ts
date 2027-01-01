@@ -15,7 +15,7 @@ beforeAll(async () => {
 });
 afterAll(() => server.close());
 
-const NAMES = ["product-information.md", "positioning.md", "competitors.md", "marketing-strategy.md", "content-strategy.md", "brand-voice.md", "content-pillars.md", "channel-rules.md", "learned-from-edits.md", "signatures.md"];
+const NAMES = ["product-information.md", "positioning.md", "competitors.md", "marketing-strategy.md", "content-strategy.md", "brand-voice.md", "channel-rules.md", "learned-from-edits.md"];
 
 describe("context files", async () => {
   const { web, workspaceId } = await person("files@example.com");
@@ -26,8 +26,8 @@ describe("context files", async () => {
     const files = await list();
     expect(files.map((f) => f.name)).toEqual(NAMES);
     expect(files.every((f) => f.empty && !f.waiting && !("markdown" in f))).toBe(true);
-    expect((await read("signatures.md")).markdown).toBe("# Signatures\n");
     expect((await web("GET", "/files/secrets.md")).status).toBe(404);
+    expect((await web("GET", "/files/signatures.md")).status).toBe(404);
   });
 
   it("shows a strategy before it is approved, marked as waiting, and stops marking it after", async () => {
@@ -39,17 +39,14 @@ describe("context files", async () => {
     ok(await web("POST", "/strategy/approve"));
     expect((await list()).filter((f) => f.waiting)).toEqual([]);
     expect((await read("positioning.md")).markdown).toContain("## What to be known for\n\nPayroll built for bakeries");
-    expect((await read("content-pillars.md")).markdown).toBe("# Content pillars\n\n- Payday\n");
   });
 
   it("says what the agents are told, including instructions for every channel", async () => {
     ok(await web("PATCH", "/brand", { tone: "Dry and direct", instructions: "Never mention prices", bannedWords: ["leverage"], samples: ["First line\n\nLast line"], channelRules: { x: "No hashtags" } }));
-    ok(await web("PATCH", "/workspace", { signatures: [{ name: "Personal", text: "Ana, baker" }] }));
     const [sound, rules] = [(await read("BRAND-VOICE.md")).markdown, (await read("channel-rules")).markdown];
     expect(sound).toContain("## How you sound\n\nDry and direct"); expect(sound).toContain("## Never say\n\nleverage"); expect(sound).toContain("> First line\n> \n> Last line");
     expect(rules).toBe("# Channel rules\n\n## Every channel\n\nNever mention prices\n\n## X\n\nNo hashtags\n");
     expect(voice(await getBrand(workspaceId))).toContain("Never mention prices");
-    expect((await read("signatures.md")).markdown).toBe("# Signatures\n\n## Personal\n\nAna, baker\n");
     expect((await web("PATCH", "/brand", { instructions: "x".repeat(2001) })).status).toBe(400);
   });
 

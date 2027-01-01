@@ -23,9 +23,8 @@ function file(name: string, title: string, about: string, edit: string, sections
 
 export async function contextFiles(workspaceId: string): Promise<ContextFile[]> {
   const db = await getDb();
-  const [brand, [workspace], [strategy]] = await Promise.all([
+  const [brand, [strategy]] = await Promise.all([
     getBrand(workspaceId),
-    db.select().from(schema.workspaces).where(eq(schema.workspaces.id, workspaceId)),
     db.select().from(schema.strategies).where(eq(schema.strategies.workspaceId, workspaceId)),
   ]);
   const plan = strategy?.plan, open = Boolean(plan && !strategy.approvedAt);
@@ -57,10 +56,8 @@ export async function contextFiles(workspaceId: string): Promise<ContextFile[]> 
       ["How you sound", tone], ["Rules it follows", plan?.voice], ["Tone", brand.tones.join(", ")], ["Words to use", brand.useWords.join(", ")], ["Never say", brand.bannedWords.join(", ")],
       ["What to ask readers to do", brand.callToAction], ["Posts that sound like you", brand.samples.map(quote).join("\n\n")],
     ], open && !brand.tone && !!tone),
-    file("content-pillars", "Content pillars", "The topics you keep coming back to", "/settings/pillars", [["", workspace.pillars]]),
     file("channel-rules", "Channel rules", "What each agent must follow", rules.length === 1 && !brand.instructions ? `/agents/${rules[0][0]}` : "/context#instructions", [["Every channel", brand.instructions], ...rules.map(([id, r]): Section => [platform(id).name, r])]),
     file("learned-from-edits", "Learned from your edits", "What your changes to drafts have in common", `${voice}#learned`, [["", brand.lessons]]),
-    file("signatures", "Signatures", "Closing lines you can add to a post", "/settings/signatures", workspace.signatures.map((s): Section => [s.name, s.text])),
   ];
 }
 

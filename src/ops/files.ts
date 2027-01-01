@@ -4,7 +4,7 @@ import { op } from "./define";
 
 export const fileOps = [
   op({
-    name: "files.list", summary: "List the brand's context files: product information, positioning, competitors, marketing strategy, content strategy, brand voice, content pillars, channel rules, what was learned from edits and signatures.", scope: "read", method: "GET", path: "/files", input: z.object({}),
+    name: "files.list", summary: "List the brand's context files: product information, positioning, competitors, marketing strategy, content strategy, brand voice, channel rules and what was learned from edits.", scope: "read", method: "GET", path: "/files", input: z.object({}),
     run: async (ctx) => ({ files: (await contextFiles(ctx.workspaceId)).map(({ markdown: _, ...f }) => f) }),
   }),
   op({

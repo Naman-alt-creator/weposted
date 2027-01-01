@@ -450,7 +450,7 @@ export const usage = pgTable("usage", {
   id: id(),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }), // the brand's owner
   workspaceId: text("workspace_id").references(() => workspaces.id, { onDelete: "set null" }),
-  kind: text("kind").$type<"draft" | "paid_post" | "paid_link" | "question" | "article" | "reply" | "search" | "picture" | "answer" | "fix">().notNull(),
+  kind: text("kind").$type<"draft" | "paid_post" | "paid_link" | "question" | "article" | "reply" | "search" | "picture" | "answer" | "fix" | "rules">().notNull(),
   ref: text("ref"), // the post or version it was for, counted once
   amount: integer("amount").notNull().default(1),
   createdAt: created(),
@@ -527,7 +527,7 @@ export const blogPosts = pgTable("blog_posts", {
 export type SeoIssue = { id: string; level: "fix" | "improve"; title: string; why: string; how: string; /** Ready to paste. */ code?: string; pages: { url: string; found: string }[] };
 /** How often an agent works by itself. A missing one is off. `last` is when it last ran, by itself or not. */
 export type AutoAgent = "seo" | "aeo" | "geo" | "reddit" | "writer" | "code";
-export type Auto = Partial<Record<AutoAgent, { every: "day" | "often" | "week" | "off"; last?: string }>>;
+export type Auto = Partial<Record<AutoAgent, { every: "day" | "often" | "week" | "twice" | "off"; last?: string }>>;
 /** Another site, the pages it had, and the ones that were new since. */
 export type Rival = { link: string; known: string[]; fresh: { url: string; seen: string }[]; checkedAt: string | null; problem?: string };
 /** One Lighthouse test. Times in milliseconds: until the main content shows, until anything shows, and how long the page couldn't be used. */
@@ -555,7 +555,7 @@ export const searchSetups = pgTable("search_setups", {
   auto: jsonb("auto").$type<Auto>().notNull().default({}),
   rivals: jsonb("rivals").$type<Rival[]>().notNull().default([]),
   words: jsonb("words").$type<string[]>().notNull().default([]), // what the Reddit agent looks for
-  asks: jsonb("asks").$type<string[]>().notNull().default([]), // what the AEO agent checks their pages for
+  asks: jsonb("asks").$type<string[]>().notNull().default([]), // what the SEO agent checks their pages for
   updatedAt: updated(),
 });
 

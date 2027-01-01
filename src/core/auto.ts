@@ -1,5 +1,5 @@
 // The agents that look after search and Reddit work by themselves, as often as the person wants. What they find waits to be read: nothing is posted or changed.
-import { eq, sql } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { aiMode } from "@/ai/ask";
 import { getDb, schema } from "@/db";
 import type { Auto, AutoAgent } from "@/db/schema";
@@ -11,12 +11,12 @@ import { accessOf, up } from "./plans";
 const s = schema.searchSetups;
 const HOUR = 3600_000;
 /** A little under the real time, so a run never slips to the next day. */
-const EVERY = { day: 23 * HOUR, often: 55 * HOUR, week: 166 * HOUR, off: Infinity };
+const EVERY = { day: 23 * HOUR, often: 55 * HOUR, week: 166 * HOUR, twice: 374 * HOUR, off: Infinity }; // twice: twice a month, and never a third time in a long one
 export type Every = keyof typeof EVERY;
-export const CHOICES: Record<AutoAgent, Every[]> = { seo: ["day", "week", "off"], aeo: ["week", "off"], geo: ["week", "off"], reddit: ["often", "week", "off"], writer: ["day", "often", "week", "off"], code: ["day", "week", "off"] };
+export const CHOICES: Record<AutoAgent, Every[]> = { seo: ["day", "week", "off"], aeo: ["twice", "off"], geo: ["twice", "off"], reddit: ["often", "week", "off"], writer: ["day", "often", "week", "off"], code: ["day", "week", "off"] };
 /** How often each one works once it has been used by hand. The Writer waits to be asked, unless the site analysis started it. */
-const FIRST: Record<AutoAgent, Every> = { seo: "day", aeo: "week", geo: "week", reddit: "week", writer: "off", code: "day" };
-const NAMES: Record<AutoAgent, string> = { seo: "SEO agent", aeo: "AEO agent", geo: "GEO agent", reddit: "Reddit agent", writer: "Writer agent", code: "Coding agent" };
+const FIRST: Record<AutoAgent, Every> = { seo: "day", aeo: "twice", geo: "twice", reddit: "week", writer: "off", code: "day" };
+const NAMES: Record<AutoAgent, string> = { seo: "SEO agent", aeo: "SEO agent", geo: "GEO agent", reddit: "Reddit agent", writer: "Writer agent", code: "Coding agent" };
 
 const put = async (workspaceId: string, agent: AutoAgent, change: { every?: Every; last?: string }) => {
   const first = { every: FIRST[agent] };
@@ -29,7 +29,7 @@ export const ran = (workspaceId: string, agent: AutoAgent) => put(workspaceId, a
 export async function setEvery(workspaceId: string, agent: AutoAgent, every: Every) {
   if (!CHOICES[agent].includes(every)) throw new AppError("invalid", `The ${NAMES[agent]} can work: ${CHOICES[agent].join(", ")}.`);
   const { plan } = await accessOf(workspaceId);
-  const need = { day: 30, often: 13, week: 0, off: 0 }[every], has = agent === "reddit" ? plan?.extras.search : agent === "writer" ? plan?.extras.article : undefined;
+  const need = { day: 30, often: 13, week: 0, twice: 0, off: 0 }[every], has = agent === "reddit" ? plan?.extras.search : agent === "writer" ? plan?.extras.article : undefined;
   if (has !== undefined && has < need) throw new AppError("plan", `${plan!.name} includes ${has} ${agent === "writer" ? "articles" : "Reddit searches"} a month, enough for ${has >= 13 ? "three" : "one"} a week.${up(plan!)}`);
   await put(workspaceId, agent, { every });
 }
@@ -42,18 +42,26 @@ export async function begin(workspaceId: string, agent: AutoAgent) {
   // The Coding agent starts as soon as it has a repository. The others are put to work by hand first.
   await put(workspaceId, agent, { every, ...(agent === "code" ? {} : { last: new Date().toISOString() }) });
 }
-export const everyOf = (auto: Auto, agent: AutoAgent): Every => auto[agent]?.every ?? "off";
+/** AI answers and the answers on their pages used to be checked every week. Someone who left it at that now gets twice a month. */
+export const everyOf = (auto: Auto, agent: AutoAgent): Every => { const every = auto[agent]?.every ?? "off"; return (agent === "geo" || agent === "aeo") && every !== "off" ? "twice" : every; };
 
 /** Start every agent whose turn it is. */
 export async function sweepAgents(now = Date.now()): Promise<number> {
   const rows = await (await getDb()).select({ workspaceId: s.workspaceId, auto: s.auto }).from(s).where(sql`${s.auto} <> '{}'::jsonb`);
   let started = 0;
   for (const { workspaceId, auto } of rows) {
-    const due = (Object.keys(auto) as AutoAgent[]).filter((a) => auto[a]!.every !== "off" && now - +new Date(auto[a]!.last ?? 0) >= EVERY[auto[a]!.every] && (a === "seo" || aiMode() !== "demo"));
+    const due = (Object.keys(auto) as AutoAgent[]).filter((a) => everyOf(auto, a) !== "off" && now - +new Date(auto[a]!.last ?? 0) >= EVERY[everyOf(auto, a)] && (a === "seo" || aiMode() !== "demo"));
     if (!due.length || !(await accessOf(workspaceId)).plan) continue;
     for (const agent of due) { await enqueue(workspaceId, "agent_run", { agent }, `agent:${workspaceId}:${agent}`); started++; }
   }
   return started;
+}
+
+/** The month's amount is used up, which isn't a failure. Said once a month, not on every turn that is left. */
+async function usedUp(workspaceId: string, agent: AutoAgent, body: string) {
+  const n = schema.notifications, title = `The ${NAMES[agent]} has done what your plan includes this month`;
+  const [said] = await (await getDb()).select({ id: n.id }).from(n).where(and(eq(n.workspaceId, workspaceId), eq(n.type, `agent:${agent}`), eq(n.title, title), gte(n.createdAt, new Date(Date.now() - 27 * 24 * HOUR)))).limit(1);
+  if (!said) await notify(workspaceId, { type: `agent:${agent}`, title, body });
 }
 
 /** One agent's turn. It says something only when there is something to read. */
@@ -68,6 +76,7 @@ export async function runAgent(job: Job) {
     const found = await (await import("./search")).turn(workspaceId, agent);
     if (found) await tell(found.title, found.body);
   } catch (e) {
+    if (e instanceof AppError && e.code === "plan") return usedUp(workspaceId, agent, e.message);
     if (!(e instanceof AppError)) console.error("[agent]", agent, e);
     await tell(`The ${NAMES[agent]} couldn't finish`, e instanceof AppError ? e.message : "Something went wrong. It tries again next time.");
   }

@@ -4,18 +4,19 @@ WePosted can sell two monthly plans through [Dodo Payments](https://dodopayments
 
 | | Starter | Pro |
 |---|---|---|
-| Price a month | $59 | $149 |
-| AI drafts | 30 | 90 |
-| AI pictures | 5 | 20 |
-| Articles | 5 | 20 |
-| Questions tracked in AI answers, every week | 3 | 10 |
-| X posts through your app | 15, without links | 45, without links |
+| Price a month | $109 | $199 |
+| AI drafts | 60 | 90 |
+| AI pictures | 10 | 30 |
+| Articles | 10 | 30 |
+| Reddit replies | 20 | 60 |
+| Questions tracked in AI answers, asked twice a month | 20 | 30 |
+| Pull requests with site fixes, up to 5 in each | 6 | 30 |
+| X posts through your app | 60, without links | 90, without links |
 | Learns from edits | No | Yes |
-| Approval links | No | Yes |
 
 Both plans are for one person and one brand, with one account on each channel. Your own server has the same rule, and no monthly amounts.
 
-One draft is a post with its versions for up to 10 channels. Rewriting it is free. Every picture made counts, also when someone asks for a change to one. Chat replies aren't drafts, but they count toward the month's AI budget. The numbers live in `src/core/plans.ts`; the price list and the comparisons read them from there.
+One draft is a post with its versions for up to 8 channels. Rewriting it is free. Every picture made counts, also when someone asks for a change to one. The first reply in a Reddit community also reads its rules, which are then remembered for three months. Pro reads up to 15 new communities a month, Starter 4. On a server that charges, the GEO agent asks one AI, the one that writes. Chat replies aren't drafts, but they count toward the month's AI budget. The numbers live in `src/core/plans.ts`; the price list and the comparisons read them from there.
 
 ## Set it up
 

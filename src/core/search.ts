@@ -27,7 +27,7 @@ const { searchChecks: checks, articles } = schema;
 export { keep, setupOf };
 /** Older checks are dropped: the last ones are enough to see which way things go. */
 const KEEP = 12;
-export const MAX_QUESTIONS = 25, MAX_RIVALS = 3;
+export const MAX_QUESTIONS = 30, MAX_RIVALS = 3;
 /** How many questions this brand's plan asks each week. */
 export const trackedBy = async (workspaceId: string) => (await accessOf(workspaceId)).plan?.tracked ?? 5;
 

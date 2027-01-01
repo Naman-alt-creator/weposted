@@ -4,18 +4,17 @@ import { api } from "../api";
 import { Dialog, useAction, useToast } from "../feedback";
 import { addDays, clock, dayKey, plural, STATUS, when } from "../format";
 import { Glyph } from "../icons";
-import type { PostingSet, Version } from "../types";
+import type { Version } from "../types";
 
-type Timing = PostingSet["timing"];
 type Mode = "queue" | "at" | "now";
 
 /** Pick which versions go out, and when. Nothing leaves WePosted without passing through here. */
-export function Publish({ versions, timezone, on, timing, before, onDone, onClose }: { versions: Version[]; timezone: string; on?: string; timing?: Timing; before: () => Promise<void>; onDone: (all: boolean) => Promise<void>; onClose: () => void }) {
+export function Publish({ versions, timezone, on, before, onDone, onClose }: { versions: Version[]; timezone: string; on?: string; before: () => Promise<void>; onDone: (all: boolean) => Promise<void>; onClose: () => void }) {
   const open = versions.filter((v) => v.status === "draft" || v.status === "scheduled");
   // Drafts start ticked. Versions that already have a time only change when they are ticked on purpose.
   const [picks, setPicks] = useState<Record<string, boolean>>({});
   const picked = (v: Version) => v.ready && (picks[v.id] ?? v.status === "draft");
-  const [mode, setMode] = useState<Mode>(on ? "at" : timing?.mode ?? "queue");
+  const [mode, setMode] = useState<Mode>(on ? "at" : "queue");
   const [at, setAt] = useState("");
   const [sure, setSure] = useState(false);
   const { busy, run } = useAction();
@@ -23,12 +22,8 @@ export function Publish({ versions, timezone, on, timing, before, onDone, onClos
   useEffect(() => {
     const now = new Date().toISOString();
     const tomorrow = addDays(dayKey(now, timezone), 1);
-    if (timing?.mode !== "at") { setAt(on ? `${on}T09:00` : `${tomorrow}T${clock(now, timezone).slice(0, 2)}:00`); return; }
-    // The set's time on the day asked for, or the next time it comes around.
-    let day = on ?? (clock(now, timezone) < timing.time ? dayKey(now, timezone) : tomorrow);
-    if (!on && timing.weekday != null) while (new Date(`${day}T00:00Z`).getUTCDay() !== timing.weekday) day = addDays(day, 1);
-    setAt(`${day}T${timing.time}`);
-  }, [timezone, on, timing]);
+    setAt(on ? `${on}T09:00` : `${tomorrow}T${clock(now, timezone).slice(0, 2)}:00`);
+  }, [timezone, on]);
   if (!open.length) return null;
   const chosen = open.filter(picked);
   const go = () => run("go", async () => {
@@ -55,10 +50,10 @@ export function Publish({ versions, timezone, on, timing, before, onDone, onClos
       {sure ? <p className="muted">People can see them straight away. To take one down later, delete it on the platform.</p> : (
         <>
           <div className="actions">
-            <div className="seg" role="group" aria-label="When">{([["queue", "Next queue time"], ["at", "Pick a time"], ["now", "Now"]] as const).map(([id, text]) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}>{text}</button>)}</div>
+            <div className="seg" role="group" aria-label="When">{([["queue", "Next free time"], ["at", "Pick a time"], ["now", "Now"]] as const).map(([id, text]) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}>{text}</button>)}</div>
           </div>
           {mode === "at" && <input type="datetime-local" aria-label={`Date and time in ${timezone}`} value={at} onChange={(e) => setAt(e.target.value)} />}
-          <p className="muted">{mode === "queue" ? "Each version takes the next free time in your weekly queue for its channel." : mode === "at" ? `Times are in ${timezone.replaceAll("_", " ")}.` : "You'll be asked once more before anything goes live."}</p>
+          <p className="muted">{mode === "queue" ? "Each version takes the next of your weekly posting times that is free for its channel." : mode === "at" ? `Times are in ${timezone.replaceAll("_", " ")}.` : "You'll be asked once more before anything goes live."}</p>
         </>
       )}
       <div className="foot">

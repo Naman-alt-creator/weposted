@@ -22,7 +22,7 @@ const id = z.string();
 const mediaIds = z.array(z.string()).max(20);
 const title = z.string().max(300);
 const body = z.string().max(100_000);
-const pillar = z.string().trim().max(60).describe("One of the workspace's content pillars");
+const pillar = z.string().trim().max(60).describe("The strategy topic this post belongs to, so results can be compared by topic");
 const firstComment = z.string().max(2000).describe("Posted as a reply right after the post, on platforms where platforms.list says firstComment is true");
 const v = schema.versions;
 

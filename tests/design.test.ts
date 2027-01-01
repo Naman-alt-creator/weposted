@@ -56,7 +56,7 @@ describe("the landing page tells the truth", () => {
   it("names an agent for each channel at the top, links to it, and counts the channels right", () => {
     const top = landing.match(/<div class="all" id="channels">[\s\S]*?<\/a><\/p><\/div>/)![0];
     const pills = [...top.matchAll(/<li><a href="([^"]+)">([\s\S]*?)<\/a><\/li>/g)].map(([, to, inside]) => ({ to, icon: inside.match(/platforms\/(\w+)\.svg/)?.[1], name: inside.replace(/<[^>]+>/g, "").trim() }));
-    expect(pills).toHaveLength(PLATFORMS.length + 5);
+    expect(pills).toHaveLength(PLATFORMS.length + OUR_AGENTS.filter((a) => !PLATFORMS.some((p) => p.id === a.id)).length);
     for (const p of pills) {
       expect(p.name).toMatch(/ agent$/);
       const own = OUR_AGENTS.find((a) => ourPath(a) === p.to);
@@ -153,7 +153,7 @@ describe("the dark theme", () => {
   it("keeps placeholders, notices and field edges easy to see", () => {
     const of = (name: string): string => { const v = css.match(new RegExp(`--${name}: (?:#(\\w{6})|var\\(--([a-z-]+)\\))`))!; return v[1] ?? of(v[2]); };
     const under = ["bg-sunken", "bg-base", "bg-sidebar", "bg-surface", "bg-hover", "bg-card"];
-    for (const text of ["text-tertiary", "info", "state-draft", "state-review", "state-scheduled", "state-live", "state-failed", "agent-seo", "agent-aeo", "agent-geo", "agent-writer", "agent-code"]) for (const b of under) expect(contrast(of(text), of(b)), `${text} on ${b}`).toBeGreaterThanOrEqual(4.5);
+    for (const text of ["text-tertiary", "info", "state-draft", "state-review", "state-scheduled", "state-live", "state-failed", "agent-seo", "agent-orange", "agent-geo", "agent-writer", "agent-code"]) for (const b of under) expect(contrast(of(text), of(b)), `${text} on ${b}`).toBeGreaterThanOrEqual(4.5);
     for (const line of ["border-control", "chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "chart-6"]) for (const b of ["bg-base", "bg-surface"]) expect(contrast(of(line), of(b)), `${line} on ${b}`).toBeGreaterThanOrEqual(3);
     // The landing page has its own copy, so every name it shares with the app has the same colour.
     for (const [, name, hex] of style.match(/:root\s*\{([^}]*)\}/)![1].matchAll(/--([a-z0-9-]+):#(\w{6})\b/g)) expect(of(name), name).toBe(hex);

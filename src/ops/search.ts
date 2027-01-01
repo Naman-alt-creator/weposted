@@ -143,8 +143,8 @@ export const searchOps = [
   }),
   // ---------- Working by themselves ----------
   op({
-    name: "schedules.set", summary: `Set how often an agent works by itself. ${(Object.keys(CHOICES) as AutoAgent[]).map((x) => `${x}: ${CHOICES[x].join(", ")}`).join(". ")}. often is about three times a week. What it finds waits to be read, and counts toward the plan as if the person had asked.`, scope: "write", method: "PUT", path: "/schedules/{agent}",
-    input: z.object({ agent: z.enum(["seo", "aeo", "geo", "reddit", "writer", "code"]), every: z.enum(["day", "often", "week", "off"]) }),
+    name: "schedules.set", summary: `Set how often an agent works by itself. ${(Object.keys(CHOICES) as AutoAgent[]).map((x) => `${x}: ${CHOICES[x].join(", ")}`).join(". ")}. often is about three times a week, twice is twice a month. What it finds waits to be read, and counts toward the plan as if the person had asked.`, scope: "write", method: "PUT", path: "/schedules/{agent}",
+    input: z.object({ agent: z.enum(["seo", "aeo", "geo", "reddit", "writer", "code"]), every: z.enum(["day", "often", "week", "twice", "off"]) }),
     run: async (ctx, i) => { if (i.agent === "code" && i.every !== "off" && !ctx.scopes.includes("publish")) throw new AppError("forbidden", "This API key doesn't have the publish permission."); await setEvery(ctx.workspaceId, i.agent, i.every); return i; },
   }),
   // ---------- Writer agent ----------

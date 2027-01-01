@@ -21,7 +21,7 @@ const Part = ({ title, count, help, id, children }: { title: string; count?: num
 export function ContextPage({ workspace, brand, strategy, files, channels }: { workspace: Workspace; brand: Brand; strategy: Strategy | null; files: FileRow[]; channels: number }) {
   const about = brand.about || strategy?.about;
   const site = brand.website?.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/+$/, "");
-  const rivals = strategy?.rivals ?? [];
+  const rivals = strategy?.rivals ?? [], topics = strategy?.topics ?? [];
   return (
     <>
       <Head title="Context" meta="What every agent reads before it writes"><Link className="btn" href="/strategy">{strategy ? "Edit strategy" : "Make a strategy"}</Link></Head>
@@ -39,8 +39,8 @@ export function ContextPage({ workspace, brand, strategy, files, channels }: { w
           {rivals.length > 0 && <div className="pair roomy">{rivals.map((r) => <div key={r.name} className="rival"><b>{r.link ? <a href={r.link} target="_blank" rel="noreferrer">{r.name}<Icon name="external" size={14} /></a> : r.name}</b><p className="muted">{r.differs || r.about}</p></div>)}</div>}
           <div><Link className="btn small" href={strategy ? "/strategy#competitors" : "/strategy"}><Icon name="plus" size={14} />Add competitor</Link></div>
         </Part>
-        <Part title="Topics" count={workspace.pillars.length} help="What you keep coming back to.">
-          <div className="chips">{workspace.pillars.map((p) => <Link key={p} className="chip" href="/settings/pillars">{p}</Link>)}<Link className="chip add" href="/settings/pillars"><Icon name="plus" size={14} />Add topic</Link></div>
+        <Part title="Topics" count={topics.length} help="What you keep coming back to.">
+          <div className="chips">{topics.map((t) => <Link key={t.name} className="chip" href="/strategy#topics">{t.name}</Link>)}<Link className="chip add" href={strategy ? "/strategy#topics" : "/strategy"}><Icon name="plus" size={14} />Add topic</Link></div>
         </Part>
         <Instructions initial={brand.instructions} />
       </div>

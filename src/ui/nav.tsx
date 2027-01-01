@@ -12,8 +12,8 @@ import type { AgentRow, BrandRow, Counts, Notice } from "./types";
 
 type Props = { brands: BrandRow[]; workspace: string; website: string | null; timezone: string; user: string; plan: string; counts: Counts; agents: AgentRow[]; /** Agents that work without a connected account. */ always: { id: string; name: string }[]; unread: number; notices: Notice[]; more?: React.ReactNode; signOut: () => Promise<void> };
 /** Where one of the files is edited still counts as being in Context. */
-const EDITS: Record<string, string> = { "/strategy": "/context", "/settings/brand-voice": "/context", "/settings/pillars": "/context", "/settings/signatures": "/context" };
-const LIBRARY = [["/drafts", "Drafts"], ["/media", "Media"], ["/templates", "Templates"]] as const;
+const EDITS: Record<string, string> = { "/strategy": "/context", "/settings/brand-voice": "/context" };
+const LIBRARY = [["/drafts", "Drafts"], ["/media", "Media"]] as const;
 
 export function Sidebar({ brands, workspace, website, timezone, user, plan, counts, agents, always, unread, notices, more, signOut }: Props) {
   const at = usePathname(), path = EDITS[at] ?? at;
@@ -35,7 +35,7 @@ export function Sidebar({ brands, workspace, website, timezone, user, plan, coun
         <div className="rest">
           <nav aria-label="Main">
             {item("/home", "Home", "home", counts.feed)}{item("/analytics", "Analytics", "chart")}{item("/context", "Context", "folder")}
-            {item("/week", "This week", "week")}{item("/calendar", "Calendar", "calendar")}{item("/queue", "Queue", "clock", counts.scheduled)}
+            {item("/week", "This week", "week")}{item("/calendar", "Calendar", "calendar", counts.scheduled)}
             <details open={LIBRARY.some(([href]) => here(href))}><summary className="item"><Icon name="library" size={16} /><span className="grow">Library</span><Icon name="down" size={14} /></summary>
               <div className="sub">{LIBRARY.map(([href, name]) => <Link key={href} className="item" href={href} aria-current={here(href)}><span className="grow">{name}</span>{href === "/drafts" && counts.drafts ? <span className="meta num">{counts.drafts}</span> : null}</Link>)}</div></details>
           </nav>

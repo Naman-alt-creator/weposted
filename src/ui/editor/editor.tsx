@@ -11,7 +11,7 @@ import { Menu } from "../menu";
 import { PostMenu } from "../post-menu";
 import { arrows } from "../tabs";
 import { useBeforeClose, useWindow, WindowHead } from "../window";
-import type { Account, Media, PlatformInfo, Post, PostingSet, Version, Workspace } from "../types";
+import type { Account, Media, PlatformInfo, Post, Version, Workspace } from "../types";
 import { Assist } from "./assist";
 import { SAVE_TEXT, useAutosave } from "./autosave";
 import { MediaPicker } from "./media";
@@ -20,23 +20,20 @@ import { Publish } from "./publish";
 import { VersionPane } from "./version-pane";
 
 type Adapted = { versions: Version[]; skipped: { platform: string; reason: string }[]; failed: { platform: string; reason: string }[] };
-type Saved = { title: string; body: string; mediaIds: string[]; pillar: string; firstComment: string };
-const withSignature = (body: string, text: string) => `${body.trimEnd()}${body.trim() ? "\n\n" : ""}${text}`;
+type Saved = { title: string; body: string; mediaIds: string[]; firstComment: string };
 
-export function Editor({ post, accounts, platforms, workspace, tones, open, on, set, media = [] }: { post: Post | null; accounts: Account[]; platforms: PlatformInfo[]; workspace: Workspace; tones: string[]; open?: string; on?: string; set?: PostingSet; media?: Media[] }) {
+export function Editor({ post, accounts, platforms, workspace, tones, open, on, media = [] }: { post: Post | null; accounts: Account[]; platforms: PlatformInfo[]; workspace: Workspace; tones: string[]; open?: string; on?: string; media?: Media[] }) {
   const [title, setTitle] = useState(post?.title ?? "");
   const [body, setBody] = useState(post?.body ?? "");
   const [files, setFiles] = useState(post?.media ?? media);
-  const [pillar, setPillar] = useState(post?.pillar ?? "");
-  const [comment, setComment] = useState(post?.firstComment ?? set?.firstComment ?? "");
+  const [comment, setComment] = useState(post?.firstComment ?? "");
   const [commenting, setCommenting] = useState(Boolean(comment));
   const [versions, setVersions] = useState(post?.versions ?? []);
   const connected = platforms.filter((p) => accounts.some((a) => a.platform === p.id));
   // A post goes to every connected channel. Leaving one out means removing its version, and that has to survive a reload.
   const [targets, setTargets] = useState(() => {
     if (post?.versions.length) return [...new Set(post.versions.map((v) => v.platform))];
-    const mine = connected.map((p) => p.id), preset = mine.filter((id) => set?.platforms.includes(id));
-    return preset.length ? preset : mine;
+    return connected.map((p) => p.id);
   });
   const [tab, setTab] = useState(open && versions.some((v) => v.id === open) ? open : versions[0]?.id);
   const [direction, setDirection] = useState("");
@@ -125,7 +122,7 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
   const name = nameOf({ title, body });
   const adapted = versions.length > 0; // the second step: read what each agent wrote
   const agents = chosen.map((p) => info(p)?.name ?? p);
-  const saved = !made ? (save.state === "saved" ? (set ? `Using ${set.name}` : null) : "Saving…")
+  const saved = !made ? (save.state === "saved" ? null : "Saving…")
     : save.state === "failed" ? <button className="link err" onClick={() => flush().catch((e) => toast(messageOf(e), true))}>Not saved. Try again</button>
       : <span role="status">{save.state !== "saved" ? "Saving…" : versions.some((v) => v.status !== "draft") ? "Saved" : "Saved in Drafts"}</span>;
   const add = (
@@ -135,10 +132,6 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
         {replies.length > 0 && <button type="button" className="opt" onClick={() => setCommenting(true)}>First comment</button>}
         <button type="button" className="opt" onClick={() => setDirecting(true)}>Directions for the agents</button>
       </div>
-      <div className="group"><p className="lead">Signature</p>
-        {workspace.signatures.map((s) => <button key={s.name} type="button" className="opt" onClick={() => write(withSignature(body, s.text))}><span><b className="title">{s.name}</b>{set?.signature === s.name && <span className="meta"> from {set.name}</span>}<br /><span className="meta">{s.text}</span></span></button>)}
-        {!workspace.signatures.length && <Link className="opt" href="/settings/signatures">Set one up</Link>}</div>
-      {workspace.pillars.length > 0 && <div className="group"><p className="lead">Content pillar</p>{["", ...workspace.pillars].map((x) => <button key={x} type="button" className="opt" aria-current={x === pillar || undefined} onClick={() => { setPillar(x); change({ pillar: x }); }}>{x || "None"}</button>)}</div>}
     </Menu>
   );
   // One picture goes to every channel, so it only gets a special shape when all of them want it.
@@ -156,7 +149,6 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
             <MediaPicker files={files} text={body} shape={shape} onChange={(f) => { setFiles(f as Media[]); if (f.map((x) => x.id).join() !== files.map((x) => x.id).join()) change({ mediaIds: f.map((x) => x.id) }); }}
               bar={(media) => <Assist text={body} tones={tones.length ? tones : undefined} onUse={write} start={<>{media}{add}</>} end={body.trim() && `${[...body].length.toLocaleString("en-US")} characters`} />} />
           </div>
-          {pillar && <div><span className="tag">{pillar}<button type="button" aria-label={`Remove the pillar ${pillar}`} onClick={() => { setPillar(""); change({ pillar: "" }); }}><Icon name="close" size={14} /></button></span></div>}
           {commenting && replies.length > 0 && (
             <div className="field"><label htmlFor="comment">First comment</label><textarea id="comment" style={{ minHeight: 64 }} maxLength={2000} value={comment} placeholder="A link or a question" onChange={(e) => { setComment(e.target.value); change({ firstComment: e.target.value }); }} />
               <div className="between"><span className="help">Posted as a reply on {replies.map((p) => info(p)!.name).join(" and ")}. Other channels don&apos;t let apps comment.</span><button type="button" className="link quiet" onClick={() => { setCommenting(false); if (comment) { setComment(""); change({ firstComment: "" }); } }}>Remove</button></div></div>
@@ -192,7 +184,7 @@ export function Editor({ post, accounts, platforms, workspace, tones, open, on, 
           : !adapted ? <button type="button" className="btn primary" disabled={!!busy || !body.trim() || !chosen.length} onClick={() => adapt(chosen)}>{writing.length ? `Writing ${plural(writing.length, "version")}…` : chosen.length > 1 ? `Write for ${chosen.length} channels` : `Write for ${agents[0] ?? "your channel"}`}</button>
             : (waiting.length > 0 || missing.length > 0) && <button type="button" className={`btn${timed ? "" : " primary"}`} disabled={!!busy || !body.trim()} onClick={schedule}>{writing.length ? `Writing ${plural(writing.length, "version")}…` : timed ? "Change the time" : "Approve"}</button>}
       </footer>
-      {scheduling && waiting.length > 0 && <Publish versions={tabs.flatMap((t) => (t.v && (scheduling === true || scheduling === t.v.id) ? [t.v] : []))} timezone={workspace.timezone} on={on} timing={set?.timing} before={() => flushPane.current()} onClose={() => setScheduling(false)} onDone={async (all) => { await refresh(); if (all && scheduling === true) close(); else router.refresh(); }} />}
+      {scheduling && waiting.length > 0 && <Publish versions={tabs.flatMap((t) => (t.v && (scheduling === true || scheduling === t.v.id) ? [t.v] : []))} timezone={workspace.timezone} on={on} before={() => flushPane.current()} onClose={() => setScheduling(false)} onDone={async (all) => { await refresh(); if (all && scheduling === true) close(); else router.refresh(); }} />}
     </>
   );
 }

@@ -20,7 +20,7 @@ import type { codeOf } from "@/core/code";
 import type { googleOf } from "@/core/google";
 import type { geoOf } from "@/core/search";
 import type { fits, mediaSummary, usedIn } from "@/core/library";
-import type { Issue, SeoResult, Timing } from "@/db/schema";
+import type { Issue, SeoResult } from "@/db/schema";
 import type { showMedia } from "@/ops/content";
 import type { showStrategy } from "@/ops/strategy";
 import type { Field, Format } from "@/platforms/types";
@@ -56,7 +56,7 @@ export type PlatformInfo = { pictures: "square" | "wide" | "tall";
   settings: SettingSchema | null; settingsWithChoices: string[]; connect: { type: "sign_in" | "fields"; fields: Field[]; available: boolean; ownApp: { needed: boolean; callback: string; help: string; url: string } | null };
 };
 export type Platforms = { sandbox: boolean; platforms: PlatformInfo[] };
-export type Workspace = { id: string; name: string; timezone: string; pillars: string[]; signatures: { name: string; text: string }[] };
+export type Workspace = { id: string; name: string; timezone: string };
 export type Agent = Out<typeof getAgent>;
 export type Sample = Out<typeof samplePost>;
 export type AgentRow = Out<typeof listAgents>[number];
@@ -68,8 +68,6 @@ export type Home = { todo: Todo[]; upcoming: Version[]; drafts: { id: string; ti
 export type Analysis = NonNullable<Out<typeof analysisOf>>;
 export type FeedRow = Out<typeof feedOf>[number];
 export type Counts = { todo: number; feed: number; scheduled: number; attention: number; published: number; drafts: number };
-export type Template = { id: string; name: string; body: string; pillar: string; used: number };
-export type PostingSet = { id: string; name: string; platforms: string[]; timing: Timing; firstComment: string; signature: string };
 export type MediaDetails = Media & { fits: Json<ReturnType<typeof fits>>; usedIn: Out<typeof usedIn> };
 export type MediaSummary = Out<typeof mediaSummary>;
 export type Notice = { id: string; type: string; title: string; body: string; postId: string | null; readAt: string | null; createdAt: string };
@@ -77,7 +75,7 @@ export type ApiKey = { id: string; name: string; prefix: string; scopes: string[
 
 // ---------- SEO, GEO and Writer agents ----------
 type Count = { fix: number; improve: number };
-type Every = "day" | "often" | "week" | "off";
+type Every = "day" | "often" | "week" | "twice" | "off";
 export type SeoCheck = SeoResult & Count & { /** Out of 100. */ score: number; /** Pages without a problem. */ clean: number; areas: ReturnType<typeof areasOf>; checkedAt: string; before: (Count & { score: number; checkedAt: string }) | null };
 export type RivalRow = { link: string; pages: number; fresh: { url: string; seen: string }[]; checkedAt: string | null; problem?: string };
 export type Seo = { link: string; every: Every; canTestSpeed: boolean; /** The score at each check of this site, oldest first. */ scores: { score: number; at: string }[]; rivals: RivalRow[]; check: SeoCheck | null };

@@ -28,7 +28,7 @@ type Run = typeof r.$inferSelect;
 const PHASES: StepId[][] = [["plan", "seo"], ["rivals", "geo"], ["posts", "fixes", "aeo", "reddit", "writer", "code"]];
 export const STEPS: Record<StepId, { name: string; agent: string | null }> = {
   plan: { name: "Strategy", agent: null }, seo: { name: "SEO agent", agent: "seo" }, rivals: { name: "Competitors", agent: null }, geo: { name: "GEO agent", agent: "geo" },
-  posts: { name: "Channel agents", agent: null }, fixes: { name: "SEO fixes", agent: "seo" }, aeo: { name: "AEO agent", agent: "aeo" }, reddit: { name: "Reddit agent", agent: "reddit" }, writer: { name: "Writer agent", agent: "writer" }, code: { name: "Coding agent", agent: "code" },
+  posts: { name: "Channel agents", agent: null }, fixes: { name: "SEO fixes", agent: "seo" }, aeo: { name: "Answers on your pages", agent: "seo" }, reddit: { name: "Reddit agent", agent: "reddit" }, writer: { name: "Writer agent", agent: "writer" }, code: { name: "Coding agent", agent: "code" },
 };
 const ENDED = ["done", "skipped", "held", "failed"];
 const NO_AI = "Needs an AI key on the server.";

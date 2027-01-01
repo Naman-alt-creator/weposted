@@ -27,10 +27,6 @@ const SHOWS: Record<string, { left: [string, ReactNode]; right: [string, ReactNo
     left: ["The question", <><h3>What’s the best payroll software for a small bakery?</h3><p>Asked with live web search, without saying who wants to know.</p></>],
     right: ["What came back", <><Lines list={[[false, "You weren’t named"], [true, "Three other companies were"], [true, "Five pages were read for the answer"]]} /><p>Today’s change, for the top of /pricing: “Loafly runs payroll for bakeries with fewer than ten people. It costs $40 a month.”</p></>],
   },
-  aeo: {
-    left: ["What people ask", <Lines list={[[true, "What does Loafly cost? Answered on /pricing"], [false, "How long does it take to set up? Hard to find"], [false, "Does it work with my bank? Not answered"]]} />],
-    right: ["The answer it wrote", <><h3>How long does it take to set up?</h3><p>Most bakeries set up Loafly in an afternoon.</p><p>For /how-it-works. The bank question is yours to answer: your pages don’t say which ones you support.</p></>],
-  },
   code: {
     left: ["What the SEO agent found", <><h3>Pages without a description</h3><p>Google often shows it under the title. Without one it picks a sentence itself.</p><Lines list={[[false, "/about"], [false, "/pricing"]]} /></>],
     right: ["The pull request", <><h3>Site fixes: pages without a description</h3><p>Adds a description to two pages, written from what each page says. Two files, two lines.</p><Lines list={[[true, "Every change with its reason"], [false, "Left alone: the share picture, because there is none in the code yet"]]} /></>],

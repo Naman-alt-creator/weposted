@@ -118,7 +118,7 @@ function Plan({ strategy }: { strategy: Strategy }) {
               <textarea aria-label={`How you differ from competitor ${n + 1}`} rows={2} maxLength={400} placeholder="How you differ" value={r.differs} onChange={(e) => put({ differs: e.target.value })} />
             </div>); })}</div> : <p className="muted">None yet. WePosted looks for them when it analyses your website.</p>}
         </section>
-        <section className="section">
+        <section className="section" id="topics">
           <div className="between"><div><h2>Topics</h2><p className="meta">What you&apos;ll keep coming back to</p></div>
             <button type="button" className="btn small" disabled={v.topics.length >= 8} onClick={() => setV({ ...v, topics: [...v.topics, { name: "", why: "" }] })}>Add topic</button></div>
           {!v.topics.length && <p className="muted">Your website didn&apos;t point to clear topics. Add two or three you know well.</p>}
@@ -148,7 +148,7 @@ function Plan({ strategy }: { strategy: Strategy }) {
       </div></div>
       {again && <Dialog title="Start from another website" onClose={() => setAgain(false)}><p className="muted">This replaces the strategy on this page and puts the agents to work on the new site. Drafts you already have stay.</p><SourceForm ask initial={v.source} /></Dialog>}
       {approving && <Confirm title="Approve this strategy?" confirm="Approve" onClose={() => setApproving(false)}
-        body={<p>Who you are, who it&apos;s for and how you sound replace what&apos;s in your brand voice, so new drafts follow them. The topics become content pillars. Nothing is published.</p>}
+        body={<p>Who you are, who it&apos;s for and how you sound replace what&apos;s in your brand voice, so new drafts follow them. Nothing is published.</p>}
         action={async () => { await save.flush(); const { strategy: s } = await api<Reply>("POST", "/strategy/approve"); setV((x) => ({ ...x, approvedAt: s.approvedAt })); toast("Approved. Your agents follow it from now on."); }} />}
     </>
   );

@@ -86,7 +86,6 @@ describe("strategy", () => {
     expect(ok(await web("GET", "/strategy")).strategy).toBeNull();
     expect((await web("POST", "/strategy/approve")).status).toBe(404);
     ok(await web("PATCH", "/brand", { tone: "Dry and short" }));
-    ok(await web("PATCH", "/workspace", { pillars: ["Hiring"] }));
 
     const made = ok(await web("POST", "/strategy", { link: address })).strategy;
     expect(made.pages).toEqual([`${address}/`, `${address}/about`]); // the broken page is skipped
@@ -101,7 +100,7 @@ describe("strategy", () => {
     expect(ok(await web("POST", "/strategy/approve")).strategy.approvedAt).toBeTruthy();
     const brand = await getBrand(workspaceId);
     expect(brand).toMatchObject({ audience: "Bakery owners", tone: "Dry and short", message: "Payroll built for bakeries" }); // an empty field erases nothing
-    expect(ok(await web("GET", "/workspace")).pillars).toEqual(["Payday", "Hiring"]);
+    expect(ok(await web("GET", "/workspace"))).not.toHaveProperty("pillars");
 
     // Working through the ideas keeps the approval. Changing the plan asks again.
     expect(ok(await web("PATCH", "/strategy", { perWeek: 2, ideas: made.ideas })).strategy.approvedAt).toBeTruthy();

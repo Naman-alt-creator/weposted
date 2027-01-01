@@ -57,9 +57,9 @@ export const Mark = () => (
 );
 
 /** The SEO, GEO and Writer agents: tiles in a colour of their own, like the channels' agents. */
-export const AgentTile = ({ id, size }: { id: "seo" | "aeo" | "geo" | "writer" | "code"; size?: "s" | "l" }) => <span className={`glyph${size ? ` ${size}` : ""}`} aria-hidden><img src={`/agents/${id}.svg`} width="16" height="16" alt="" /></span>;
+export const AgentTile = ({ id, size }: { id: "seo" | "geo" | "writer" | "code"; size?: "s" | "l" }) => <span className={`glyph${size ? ` ${size}` : ""}`} aria-hidden><img src={`/agents/${id}.svg`} width="16" height="16" alt="" /></span>;
 
-export const ORGANIC = [["seo", "SEO agent"], ["aeo", "AEO agent"], ["geo", "GEO agent"], ["writer", "Writer agent"], ["code", "Coding agent"]] as const;
+export const ORGANIC = [["seo", "SEO agent"], ["geo", "GEO agent"], ["writer", "Writer agent"], ["code", "Coding agent"]] as const;
 
 /** Platforms with an icon in public/platforms. */
 export const PLATFORM_ICONS = new Set(["beehiiv", "bluesky", "devto", "discord", "dribbble", "facebook", "farcaster", "ghost", "github", "googlebusiness", "hashnode", "hubspot", "instagram", "kick", "lemmy", "linkedin", "linkedinpages", "listmonk", "mastodon", "medium", "mewe", "nostr", "pinterest", "producthunt", "reddit", "skool", "slack", "substack", "telegram", "threads", "tiktok", "tumblr", "twitch", "vk", "webflow", "webhook", "whop", "wix", "wordpress", "x", "youtube"]);

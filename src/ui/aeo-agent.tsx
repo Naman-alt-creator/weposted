@@ -1,5 +1,5 @@
 "use client";
-// The page of the AEO agent: which of people's questions the brand's own pages answer.
+// The second half of the SEO agent: which of people's questions the brand's own pages answer. The code calls it aeo, for answer engine optimisation.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -10,6 +10,7 @@ import { CopyButton, useAction } from "./feedback";
 import { date, plural } from "./format";
 import { Head } from "./head";
 import { AgentTile, Icon } from "./icons";
+import { SeoParts } from "./search-agents";
 import type { Aeo } from "./types";
 
 const MAX = 10;
@@ -30,10 +31,11 @@ export function AeoPage({ aeo, timezone }: { aeo: Aeo; timezone: string }) {
   const ready = c?.answers.filter((a) => a.fit !== "direct" && a.answer && a.page && !a.notes.length).length ?? 0;
   return (
     <>
-      <Head title={<span className="actions"><AgentTile id="aeo" />AEO agent</span>} meta={c ? `Checked ${date(c.checkedAt, timezone)}` : "Whether your pages answer what people ask"}>
+      <Head title={<span className="actions"><AgentTile id="seo" />SEO agent</span>} meta={c ? `Checked ${date(c.checkedAt, timezone)}` : "Whether your pages answer what people ask"}>
         {!changing && <><button type="button" className="btn ghost" disabled={!!busy} onClick={() => setChanging(true)}>Change questions</button><button type="button" className="btn primary" disabled={!!busy || !aeo.assistant} onClick={check}>{busy === "check" ? "Reading your pages… up to a minute" : "Check again"}</button></>}
       </Head>
       <div className="page mid">
+        <SeoParts on="answers" />
         {changing && <form className="section ask-ai" onSubmit={(e) => { e.preventDefault(); check(); }}>
           <div className="field"><label htmlFor="aeo-site">Your website</label><input id="aeo-site" inputMode="url" autoCapitalize="off" spellCheck={false} required maxLength={500} placeholder="yourcompany.com" value={link} onChange={(e) => setLink(e.target.value)} /></div>
           <fieldset className="field"><legend className="label">What should your website answer?</legend>

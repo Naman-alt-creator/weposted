@@ -9,12 +9,15 @@ const config: NextConfig = {
     // The public pages have one address, on weposted.app. The app itself still opens at the first one, for people signed in there.
     ...["/", "/features", "/platforms", "/pricing", "/mcp", "/mcp/:agent", "/open-source", "/compare", "/compare/:tool", "/blog", "/blog/:post", "/terms", "/privacy", "/refunds"].map((page) => ({ source: page, has: [{ type: "host" as const, value: "weposted.vercel.app" }], destination: `https://weposted.app${page}`, permanent: true })),
     { source: "/landing.html", destination: "/", permanent: true },
+    { source: "/agent/aeo", destination: "/agent/seo", permanent: true },
     // Some robots read links out of the page data and keep the backslash that follows them. Vercel answers those with an error, so send them to the page.
     { source: "/:page(\\w[\\w/-]*):slash((?:%5C|%5c|\\\\)+)", destination: "/:page", permanent: true },
     // Addresses from before the redesign, which people may have bookmarked.
     ...[
       ["/create", "/compose"], ["/create/:id", "/compose/:id"], ["/settings/voice", "/settings/brand-voice"],
       ["/settings/preferences", "/settings/workspace"], ["/settings/keys", "/settings/developer"],
+      // Pages that became part of another one.
+      ["/queue", "/calendar?view=list"], ["/templates", "/drafts"], ["/settings/pillars", "/strategy"], ["/settings/signatures", "/settings"], ["/agents/aeo", "/agents/seo?part=answers"],
     ].map(([source, destination]) => ({ source, destination, permanent: false })),
   ],
   // Another site must not be able to show "Let it use WePosted?" inside itself and trick someone into pressing Allow.

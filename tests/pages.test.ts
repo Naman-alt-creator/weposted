@@ -115,7 +115,7 @@ it("has the real prices and limits, and tells search engines the same questions 
   PLANS.forEach((p, i) => {
     expect(cards[i]).toContain(p.name);
     for (const said of [`$${p.price / 100}a month`, `1 brand`, `One account on each of ${PLATFORMS.length} channels`, `${p.drafts} AI drafts a month`, `${p.paidPosts} X posts a month, without links`]) expect(cards[i], p.name).toContain(said);
-    for (const [has, said] of [[p.learning, "Learns from your edits"], [p.approvals, "Approval links"]] as const) expect(cards[i].includes(said), `${p.name}: ${said}`).toBe(has);
+    for (const [has, said] of [[p.learning, "Learns from your edits"], [false, "Approval links"], [false, "Instagram"]] as const) expect(cards[i].includes(said), `${p.name}: ${said}`).toBe(has);
   });
   const graph = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1])["@graph"] ?? []);
   const faq = graph.find((x) => x["@type"] === "FAQPage").mainEntity as { name: string; acceptedAnswer: { text: string } }[];
@@ -143,7 +143,7 @@ describe("the comparisons", () => {
     expect(text).toContain(`${starter.drafts} a month on Starter`);
     expect(text).toContain(`${starter.drafts} or ${pro.drafts} drafts a month`);
     expect(OURS["Pictures and video"]).toContain(`${starter.extras.picture} a month on Starter`);
-    for (const line of ["Our Starter is $59", "Ours start at $59"]) expect(text).toContain(line);
-    expect([starter.price, pro.price]).toEqual([5900, 14900]);
+    for (const line of ["Our Starter is $109", "Ours start at $109"]) expect(text).toContain(line);
+    expect([starter.price, pro.price]).toEqual([10900, 19900]);
   });
 });

@@ -91,7 +91,7 @@ export function PlanPage({ billing, paid, support }: { billing: On; paid?: strin
 }
 
 function Usage({ b, plan }: { b: On; plan: PaidPlan }) {
-  const rows: [string, number, number | null][] = [["AI drafts", b.used.drafts, plan.drafts], ["AI pictures", b.used.pictures, plan.pictures], ["Articles", b.used.articles, plan.articles], ["Reddit replies", b.used.replies, plan.replies], ["Questions asked by the GEO agent", b.used.questions, plan.questions], ["AEO checks", b.used.answers, plan.answers], ["Pull requests with site fixes", b.used.fixes, plan.fixes], ["X posts", b.used.paidPosts, plan.paidPosts], ...(plan.paidLinks === 0 ? [] : [["X posts with a link", b.used.paidLinks, plan.paidLinks] as [string, number, number | null]])];
+  const rows: [string, number, number | null][] = [["AI drafts", b.used.drafts, plan.drafts], ["AI pictures", b.used.pictures, plan.pictures], ["Articles", b.used.articles, plan.articles], ["Reddit replies", b.used.replies, plan.replies], ["Questions asked by the GEO agent", b.used.questions, plan.questions], ["Checks of what your pages answer", b.used.answers, plan.answers], ["Pull requests with site fixes", b.used.fixes, plan.fixes], ["X posts", b.used.paidPosts, plan.paidPosts], ...(plan.paidLinks === 0 ? [] : [["X posts with a link", b.used.paidLinks, plan.paidLinks] as [string, number, number | null]])];
   return (
     <div className="section">
       <dl className="usage">{rows.map(([label, used, max]) => (

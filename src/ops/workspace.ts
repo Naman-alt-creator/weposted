@@ -42,7 +42,8 @@ export async function getWorkspace(id: string) {
   const db = await getDb();
   const [w] = await db.select().from(schema.workspaces).where(eq(schema.workspaces.id, id));
   if (!w) throw new AppError("not_found", "WePosted can\'t find that brand. It may have been deleted.");
-  return w;
+  const { pillars: _, signatures: __, ...shown } = w; // from before the strategy's topics took over; kept for the person's own copy
+  return shown;
 }
 
 export const workspaceOps = [
@@ -66,14 +67,12 @@ export const workspaceOps = [
     },
   }),
   op({
-    name: "workspace.get", summary: "Get the workspace's name, timezone, content pillars and signatures.", scope: "read", method: "GET", path: "/workspace",
+    name: "workspace.get", summary: "Get the workspace's name, timezone and automatic weekly planning.", scope: "read", method: "GET", path: "/workspace",
     input: z.object({}), run: (ctx) => getWorkspace(ctx.workspaceId),
   }),
   op({
-    name: "workspace.update", summary: "Change the workspace's name, timezone, content pillars, signatures or automatic weekly planning. Posts already approved keep their exact time.", scope: "write", method: "PATCH", path: "/workspace",
+    name: "workspace.update", summary: "Change the workspace's name, timezone or automatic weekly planning. Posts already approved keep their exact time.", scope: "write", method: "PATCH", path: "/workspace",
     input: z.object({ name: z.string().trim().min(1).max(80).optional(), timezone: timezone.optional(),
-      pillars: z.array(z.string().trim().min(1).max(60)).max(20).optional().describe("Content pillars: the topics you keep coming back to"),
-      signatures: z.array(z.object({ name: z.string().trim().min(1).max(60), text: z.string().trim().min(1).max(500) })).max(20).optional().describe("Sign-offs to add to posts"),
       autoPlan: z.boolean().optional().describe("Write posts for the free days of the coming week by itself, every day, into the Agents Feed. It stops while five wait for an answer. Nothing goes out until the person approves"),
     }),
     async run(ctx, i) {

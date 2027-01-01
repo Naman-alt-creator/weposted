@@ -36,7 +36,7 @@ export function SummaryPage({ s }: { s: Summary }) {
             <p className="meta">Numbers as of Monday {dayText(addDays(s.week, 7))}, so weeks can be compared.{s.silent.length ? ` ${and(s.silent)} ${s.silent.length === 1 ? "doesn't" : "don't"} share numbers with apps.` : ""} <Link className="link" href="/analytics">See the latest numbers</Link></p>
           </>
         )}
-        {s.missed > 0 && <div className="banner failed"><div><b>{plural(s.missed, "version")} didn&apos;t go out</b><br /><span className="muted">Fix {s.missed === 1 ? "it" : "them"} or try again from the queue.</span></div><Link className="btn small" href="/queue">Open the queue</Link></div>}
+        {s.missed > 0 && <div className="banner failed"><div><b>{plural(s.missed, "version")} didn&apos;t go out</b><br /><span className="muted">Fix {s.missed === 1 ? "it" : "them"} or try again from the list.</span></div><Link className="btn small" href="/calendar?view=list&list=attention">Open the list</Link></div>}
         {s.learned.length > 0 && <section className="section"><div className="between"><h2>Learned from your edits</h2><Link className="link" href="/settings/brand-voice#learned">Change these</Link></div><ul className="rows">{s.learned.map((r) => <li key={r} className="row">{r}</li>)}</ul></section>}
         <Link className="link" href={`/week?week=${addDays(s.week, -7)}`}>See the week before</Link>
       </div></div>

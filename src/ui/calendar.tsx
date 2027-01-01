@@ -36,6 +36,12 @@ const Marks = ({ e }: { e: Entry }) => (
   <span className="glyphs" role="img" aria-label={e.versions.map((v) => v.platformName).join(", ")}>{e.versions.slice(0, 4).map((v) => <Glyph key={v.id} id={v.platform} name={v.platformName} bare />)}{e.versions.length > 4 && <span className="meta">+{e.versions.length - 4}</span>}</span>
 );
 
+/** Week, month or list, keeping the day and the channel. */
+export function CalendarViews({ view, date, platform }: { view: View | "list"; date?: string; platform?: string }) {
+  const href = (v: string) => `/calendar?${new URLSearchParams({ view: v, ...(date ? { date } : {}), ...(platform ? { platform } : {}) })}`;
+  return <nav className="seg" aria-label="View">{([["week", "Week"], ["month", "Month"], ["list", "List"]] as const).map(([v, name]) => <Link key={v} href={href(v)} aria-current={v === view ? "true" : undefined}>{name}</Link>)}</nav>;
+}
+
 export function Calendar({ view, date, today, days, items, timezone, platform, platforms }: { view: View; date: string; today: string; days: string[]; items: Version[]; timezone: string; platform?: string; platforms: { id: string; name: string; connected?: boolean }[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -94,7 +100,7 @@ export function Calendar({ view, date, today, days, items, timezone, platform, p
         <Menu align="end" label={<>{platforms.find((p) => p.id === platform)?.name ?? "All channels"}<Icon name="down" size={14} /></>}>
           {[{ id: "", name: "All channels" }, ...platforms.filter((p) => p.connected || p.id === platform)].map((p) => <Link key={p.id} className="opt" aria-current={(platform ?? "") === p.id || undefined} href={href({ platform: p.id || undefined })}>{p.id && <Glyph id={p.id} name={p.name} bare />}{p.name}</Link>)}
         </Menu>
-        <nav className="seg" aria-label="View">{(["week", "month"] as const).map((v) => <Link key={v} href={href({ view: v })} aria-current={v === view ? "true" : undefined}>{v[0].toUpperCase() + v.slice(1)}</Link>)}</nav>
+        <CalendarViews view={view} date={date} platform={platform} />
       </Head>
       <div className="page edge" aria-busy={!!busy}>
         <div className={`${view}-grid`}>
