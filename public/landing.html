@@ -120,10 +120,11 @@ button:disabled{background:var(--bg-card);border-color:var(--bg-card);color:var(
 .say{max-width:1000px;margin:0 auto;text-align:center}.say>p{margin:20px auto 0;max-width:var(--line);font-size:var(--t-lead);line-height:1.5;color:var(--text-secondary);text-wrap:pretty}
 /* The agents, in two groups */
 .all{margin:56px auto 0;text-align:center;color:var(--text-secondary)}.all .u{display:inline-block}
-.kinds-of{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:900px;margin:28px auto 24px}.kinds-of>div{padding:4px 32px}.kinds-of>div+div{border-left:1px solid var(--border)}.kinds-of h2{font-size:var(--t-body);line-height:1.2;font-weight:500;letter-spacing:0;color:var(--text-primary)}
+.kinds-of{display:grid;grid-template-columns:640px 328px;justify-content:center;margin:28px auto 24px}.kinds-of>div{padding:4px 32px}.kinds-of>div+div{border-left:1px solid var(--border)}.kinds-of h2{font-size:var(--t-body);line-height:1.2;font-weight:500;letter-spacing:0;color:var(--text-primary)}
 .kinds-of ul{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:16px 0 0;padding:0;list-style:none}.kinds-of li a{display:flex;align-items:center;gap:7px;height:34px;padding:0 11px 0 9px;border:1px solid var(--border);border-radius:9px;background:var(--bg-card);color:var(--text-primary);font-size:var(--t-small);line-height:1.5;white-space:nowrap;transition:background-color .15s ease}.kinds-of li a :is(img,svg){width:16px;height:16px}.kinds-of img{border-radius:4px}
 @media(hover:hover) and (pointer:fine){.kinds-of li a:hover{background:var(--bg-pressed)}}
 .all+.start{margin-top:36px;justify-content:center}
+@media(max-width:1040px){.kinds-of{grid-template-columns:minmax(0,640px);gap:24px}.kinds-of>div+div{border-left:0;border-top:1px solid var(--border);padding-top:24px}}
 .prompt{display:inline-flex;align-items:center;height:48px;padding:0 8px 0 6px;background:var(--bg-surface);border:1px solid var(--border);border-radius:100px}.prompt>i{width:1px;height:22px;background:var(--border)}
 .copy{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 14px;border:0;background:none;border-radius:100px;cursor:pointer;transition:transform .16s var(--ease),background-color .15s ease}
 .swap{display:grid;text-align:left}.swap span{grid-area:1/1;display:block;transition:opacity .16s ease,filter .16s ease}.swap span[hidden]{display:block!important;opacity:0;filter:blur(2px)}
