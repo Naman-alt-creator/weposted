@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Compare from "@/app/compare/page";
 import { Comparison } from "@/app/compare/[tool]/page";
 import Features from "@/app/features/page";
@@ -12,6 +12,7 @@ import { OUR_AGENTS, ourPath } from "@/core/our-agents";
 import OpenSource from "@/app/open-source/page";
 import Platforms from "@/app/platforms/page";
 import Pricing from "@/app/pricing/page";
+import { GET as huntBadge } from "@/app/product-hunt/route";
 import { agentPath, AGENTS } from "@/core/ai-agents";
 import { PLANS } from "@/core/plans";
 import { OURS, pathOf, RIVALS } from "@/core/rivals";
@@ -155,4 +156,30 @@ it("greets people who are signed in with their way back, on every public page", 
   }
   expect(readFileSync("public/menu.js", "utf8")).toContain('localStorage.getItem("weposted_in")');
   expect(landing).toContain("html[data-in] [data-when=out]");
+});
+
+it("keeps the Product Hunt badge away until the launch, and never shows a broken one", async () => {
+  expect(landing).toMatch(/<a class="hunt" id="hunt" href="https:\/\/www\.producthunt\.com\/products\/weposted[^"]*" hidden><\/a>/);
+  const code = landing.match(/<script>\s*(\/\/ Product Hunt's badge[\s\S]*?)<\/script>/)![1];
+  const at = (when: string) => {
+    const hunt = { hidden: true, append: vi.fn() }, badge = {} as { src?: string; onerror?: () => void };
+    new Function("Date", "document", "Image", code)({ now: () => Date.parse(when), parse: Date.parse }, { getElementById: () => hunt }, function () { return badge; });
+    return { hunt, badge };
+  };
+  expect(at("2027-01-27T08:00:59Z").hunt.hidden).toBe(true);
+  const { hunt, badge } = at("2027-01-27T08:01:00Z");
+  expect([hunt.hidden, badge.src]).toEqual([false, "/product-hunt"]);
+  badge.onerror!();
+  expect(hunt.hidden).toBe(true);
+
+  const answer = vi.fn<typeof fetch>(async () => new Response("<svg></svg>"));
+  vi.stubGlobal("fetch", answer);
+  try {
+    const good = await huntBadge();
+    expect([good.status, good.headers.get("content-type"), good.headers.get("content-security-policy")]).toEqual([200, "image/svg+xml", expect.stringContaining("sandbox")]);
+    for (const bad of [async () => new Response("<html>Just a moment</html>"), async () => new Response("<svg>", { status: 403 }), async () => { throw new Error("offline"); }]) {
+      answer.mockImplementation(bad);
+      expect((await huntBadge()).status).toBe(404);
+    }
+  } finally { vi.unstubAllGlobals(); }
 });

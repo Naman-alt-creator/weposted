@@ -2,6 +2,11 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
+## 1 January 2027, eighth release
+
+**New**
+- From 27 January the front page shows WePosted's Product Hunt badge. It comes through your own server, so visitors' browsers don't call Product Hunt
+
 ## 1 January 2027, seventh release
 
 **Changed**

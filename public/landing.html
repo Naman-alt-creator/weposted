@@ -117,7 +117,7 @@ button:disabled{background:var(--bg-card);border-color:var(--bg-card);color:var(
 html:not([data-in]) [data-when=in], html[data-in] [data-when=out] { display: none; }
 /* /menu */
 /* Hero */
-.hero{padding:0 16px}.hero>div{max-width:1400px;margin:0 auto;background:var(--bg-sidebar);border:1px solid var(--divider);border-radius:20px;padding:88px 24px 24px}
+.hunt{display:block;width:fit-content;margin:24px auto 0;border-radius:10px}.hunt[hidden]{display:none}.hunt img{display:block}.hero{padding:0 16px}.hero>div{max-width:1400px;margin:0 auto;background:var(--bg-sidebar);border:1px solid var(--divider);border-radius:20px;padding:88px 24px 24px}
 .say{max-width:1000px;margin:0 auto;text-align:center}.say>p{margin:20px auto 0;max-width:var(--line);font-size:var(--t-lead);line-height:1.5;color:var(--text-secondary);text-wrap:pretty}
 /* The agents, in two groups */
 .all{margin:56px auto 0;text-align:center;color:var(--text-secondary)}.all .u{display:inline-block}
@@ -289,6 +289,15 @@ thead{display:none}tr{display:grid;gap:8px;padding:20px 0;border-top:1px solid v
    <button class="b ink">Get started<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
   </form>
   <p class="note" id="link-note" role="status">Just your website. WePosted reads it to learn what you do and how you sound. Nothing gets posted.</p>
+  <a class="hunt" id="hunt" href="https://www.producthunt.com/products/weposted?launch=weposted" hidden></a>
+  <script>
+  // Product Hunt's badge comes with the launch: before that, its link leads nowhere. If the launch moves, change this date.
+  if (Date.now() >= Date.parse("2027-01-27T08:01:00Z")) {
+    const hunt = document.getElementById("hunt"), badge = new Image(250, 54);
+    badge.alt = "WePosted on Product Hunt"; badge.onerror = () => { hunt.hidden = true; }; badge.src = "/product-hunt";
+    hunt.append(badge); hunt.hidden = false;
+  }
+  </script>
  </div>
  <div class="all" id="channels"><p>One agent for every channel, and four that help people find your website.</p>
   <div class="kinds-of"><div><h2>Social</h2><ul><li><a href="/agent/linkedin"><img src="/platforms/linkedin.svg" width="22" height="22" alt="">LinkedIn agent</a></li><li><a href="/agent/x"><img src="/platforms/x.svg" width="22" height="22" alt="">X agent</a></li><li><a href="/platforms#facebook"><img src="/platforms/facebook.svg" width="22" height="22" alt="">Facebook agent</a></li><li><a href="/agent/reddit"><img src="/platforms/reddit.svg" width="22" height="22" alt="">Reddit agent</a></li><li><a href="/platforms#bluesky"><img src="/platforms/bluesky.svg" width="22" height="22" alt="">Bluesky agent</a></li><li><a href="/platforms#mastodon"><img src="/platforms/mastodon.svg" width="22" height="22" alt="">Mastodon agent</a></li><li><a href="/platforms#devto"><img src="/platforms/devto.svg" width="22" height="22" alt="">Dev.to agent</a></li><li><a href="/platforms#producthunt"><img src="/platforms/producthunt.svg" width="22" height="22" alt="">Product Hunt agent</a></li></ul></div><div><h2>Organic</h2><ul><li><a href="/agent/seo"><img src="/agents/seo.svg" width="22" height="22" alt="">SEO agent</a></li><li><a href="/agent/geo"><img src="/agents/geo.svg" width="22" height="22" alt="">GEO agent</a></li><li><a href="/agent/writer"><img src="/agents/writer.svg" width="22" height="22" alt="">Writer agent</a></li><li><a href="/agent/code"><img src="/agents/code.svg" width="22" height="22" alt="">Coding agent</a></li></ul></div></div>
