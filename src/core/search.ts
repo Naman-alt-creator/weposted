@@ -22,6 +22,7 @@ import { research } from "./source";
 import { getBrand } from "./versions";
 import { googleOf, refreshGoogle, searchesOf } from "./google";
 import { keep, setupOf } from "./search-setup";
+import { report } from "./trouble";
 
 const { searchChecks: checks, articles } = schema;
 export { keep, setupOf };
@@ -232,7 +233,7 @@ async function findFixes(workspaceId: string, link: string, readers: GeoResult["
     const missed = [...new Set(ok.filter((a) => !a.named).map((a) => a.question))].map((question) => ({ question, others: [...new Set(ok.filter((a) => a.question === question).flatMap((a) => a.others))] }));
     const had = last?.result.fixes?.filter((f) => f.state).map((f) => f.title) ?? [];
     if (m.pages.some((p) => p.url)) list.push(...(await geoFixes(m.brand, { name: m.name, pages: m.pages, missed, had, many: FIXES - list.length })));
-  } catch (e) { if (!(e instanceof AppError)) console.error("[geo] fixes", e); }
+  } catch (e) { if (!(e instanceof AppError)) await report("AI answer fixes", e); }
   return list.map((f) => ({ id: crypto.randomUUID().slice(0, 8), ...f }));
 }
 /** Say that a change is made, isn't wanted, or is open again. */
@@ -284,7 +285,7 @@ async function withPicture(row: typeof articles.$inferSelect) {
     const file = await drawFor(row.workspaceId, { about: "", text: `${row.title}\n\n${row.body}`, shape: "wide" });
     const [saved] = await (await getDb()).update(articles).set({ mediaId: file.id }).where(eq(articles.id, row.id)).returning();
     return saved ?? row;
-  } catch (e) { if (!(e instanceof AppError)) console.error("[article picture]", e); return row; }
+  } catch (e) { if (!(e instanceof AppError)) await report("article picture", e); return row; }
 }
 export async function suggestTopics(workspaceId: string) {
   const m = await material(workspaceId);

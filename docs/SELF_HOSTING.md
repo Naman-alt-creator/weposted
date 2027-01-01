@@ -93,7 +93,9 @@ docker compose cp app:/data ./weposted-files
 
 ## If something doesn't work
 
-`curl http://localhost:3000/api/health` says whether the database answers and approved posts go out on time. Point an uptime check at it.
+`curl http://localhost:3000/api/health` says whether the database answers, approved posts go out on time and the hourly work runs. Point an uptime check at it.
+
+Errors are kept for 30 days, without texts, addresses or keys. With `WEPOSTED_OWNER_EMAIL` set, you get a notification when something new breaks, and **Server status** under your name lists them.
 
 | What you see | What to check |
 |---|---|

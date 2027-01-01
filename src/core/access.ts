@@ -35,5 +35,8 @@ export function isFounder(email: string | null | undefined): boolean {
   return Boolean(founder) && email?.trim().toLowerCase() === founder;
 }
 
+/** Whether this person runs the server, and so may see how it is doing (/status). */
+export const runsServer = (email: string | null | undefined): boolean => isFounder(email) || (Boolean(email) && email!.trim().toLowerCase() === owner()?.email);
+
 /** Google must have confirmed the address, so nobody can sign in as someone else by typing theirs. The owner's password was checked before this. */
 export const maySignIn = (provider: string | undefined, email: string | null | undefined, confirmed: unknown) => provider === "dev" || (provider === "owner" && Boolean(email) && email === owner()?.email) || (confirmed === true && mayUse(email));

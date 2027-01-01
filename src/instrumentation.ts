@@ -10,3 +10,10 @@ export async function register() {
     startWorker();
   }
 }
+
+/** An error while drawing a page. Requests to the API handle theirs in src/server/api.ts. */
+export async function onRequestError(e: unknown, _request: unknown, context: { routePath: string }) {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const { report } = await import("./core/trouble");
+  await report(`the page ${context.routePath}`, e);
+}

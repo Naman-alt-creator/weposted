@@ -2,15 +2,17 @@ import Anthropic from "@anthropic-ai/sdk";
 import { AppError } from "@/core/errors";
 import type { Service } from "./ask";
 import { hasKey } from "./mode";
+import { report } from "@/core/trouble";
 
 let client: Anthropic | null = null;
 
 /** What went wrong, in words for the person. */
-function explain(e: unknown): never {
+async function explain(e: unknown): Promise<never> {
+  // A busy moment passes by itself. Anything else needs whoever runs this server.
+  if (e instanceof Anthropic.APIError && !(e instanceof Anthropic.RateLimitError)) await report("Claude", `${e.status ?? ""} ${e.message}`);
   if (e instanceof Anthropic.AuthenticationError) throw new AppError("unavailable", "The server's Claude API key isn't working.");
   if (e instanceof Anthropic.RateLimitError) throw new AppError("unavailable", "The AI is busy. Try again in a minute.");
   if (e instanceof Anthropic.APIError) {
-    console.error("[ai]", e.status, e.message);
     if (/credit balance/i.test(e.message)) throw new AppError("unavailable", "The server's Claude account is out of credit.");
     if (/web search is not enabled/i.test(e.message)) throw new AppError("unavailable", "Web search is switched off for the server's Claude account.");
     throw new AppError("unavailable", "The AI request failed. Try again.");
@@ -43,7 +45,7 @@ export const claude: Service = {
         ended: msg.stop_reason === "end_turn" ? "complete" : msg.stop_reason === "refusal" ? "declined" : "cut-off",
         text: msg.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join(""),
       };
-    } catch (e) { explain(e); }
+    } catch (e) { return explain(e); }
   },
   async search(q) {
     try {
@@ -66,6 +68,6 @@ export const claude: Service = {
         if (msg.stop_reason === "pause_turn" && turn < 2) { messages.push({ role: "assistant", content: msg.content }); continue; }
         return { ...all, ended: msg.stop_reason === "end_turn" ? "complete" : msg.stop_reason === "refusal" ? "declined" : "cut-off" };
       }
-    } catch (e) { explain(e); }
+    } catch (e) { return explain(e); }
   },
 };

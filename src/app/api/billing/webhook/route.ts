@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { handleWebhook, verifyWebhook } from "@/core/billing";
 import { wakeQuietly } from "@/worker/serverless";
+import { report } from "@/core/trouble";
 
 /** Dodo Payments tells WePosted here that a subscription changed. */
 export async function POST(req: Request) {
@@ -12,7 +13,7 @@ export async function POST(req: Request) {
     if (process.env.VERCEL) after(wakeQuietly); // a new plan can put the agents to work
     return Response.json({ received: true });
   } catch (e) {
-    console.error("[billing]", e instanceof Error ? e.message : e);
+    await report("billing", e);
     return new Response("Try again later.", { status: 500 }); // Dodo sends it again
   }
 }

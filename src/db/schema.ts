@@ -686,5 +686,16 @@ export const articles = pgTable("articles", {
   updatedAt: updated(),
 });
 
+/** What went wrong on this server, for the person who runs it. See src/core/trouble.ts. */
+export const trouble = pgTable("trouble", {
+  id: text("id").primaryKey(), // the same for errors that are alike
+  place: text("place").notNull(),
+  message: text("message").notNull(),
+  times: integer("times").notNull().default(1),
+  firstAt: ts("first_at").notNull().defaultNow(),
+  lastAt: ts("last_at").notNull().defaultNow(),
+  toldAt: ts("told_at"),
+});
+
 /** How often each person's API keys and agents called in the current minute. */
 export const rateLimits = pgTable("rate_limits", { id: text("id").primaryKey(), since: ts("since").notNull().defaultNow(), count: integer("count").notNull().default(1) });

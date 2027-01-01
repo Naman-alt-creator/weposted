@@ -1,6 +1,7 @@
 import { AppError, PlatformError } from "@/core/errors";
 import { call } from "@/platforms/http";
 import type { Asker, WebAnswer } from "./ask";
+import { report } from "@/core/trouble";
 
 type Item = { type: string; content?: { type: string; text?: string; annotations?: { type?: string; url?: string; title?: string }[] }[]; results?: { url?: string; title?: string }[] };
 type Reply = { model?: string; status: string; output?: Item[]; usage?: { input_tokens?: number; output_tokens?: number } };
@@ -25,7 +26,7 @@ export const perplexity: Asker = {
       };
     } catch (e) {
       if (!(e instanceof PlatformError)) throw e;
-      console.error("[ai] perplexity", e.kind, e.message);
+      await report("Perplexity", e);
       throw new AppError("unavailable", e.kind === "auth" ? "The server's Perplexity key isn't working." : "Perplexity didn't answer. Try again later.");
     }
   },

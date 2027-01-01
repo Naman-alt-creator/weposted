@@ -7,6 +7,7 @@ import { AppError } from "./errors";
 import { enqueue, type Job } from "./jobs";
 import { notify } from "./notify";
 import { accessOf, up } from "./plans";
+import { report } from "./trouble";
 
 const s = schema.searchSetups;
 const HOUR = 3600_000;
@@ -79,7 +80,7 @@ export async function runAgent(job: Job) {
     if (found) await tell(found.title, found.body);
   } catch (e) {
     if (e instanceof AppError && e.code === "plan") return usedUp(workspaceId, agent, e.message);
-    if (!(e instanceof AppError)) console.error("[agent]", agent, e);
+    if (!(e instanceof AppError)) await report(`${agent} agent`, e);
     await tell(`The ${NAMES[agent]} couldn't finish`, e instanceof AppError ? e.message : "Something went wrong. It tries again next time.");
   }
 }

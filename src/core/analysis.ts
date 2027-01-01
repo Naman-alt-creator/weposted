@@ -21,6 +21,7 @@ import { MAX_PAGES } from "./seo";
 import { addToPlan, applyStrategy, findStrategy, makeStrategy } from "./strategy";
 import { getBrand } from "./versions";
 import { writeAhead } from "./week";
+import { report } from "./trouble";
 
 const r = schema.siteRuns;
 type Run = typeof r.$inferSelect;
@@ -213,7 +214,7 @@ export async function runSiteStep(job: Job) {
   } catch (e) {
     const known = e instanceof AppError;
     if ((!known || e.code === "unavailable") && job.attempts < 2 && canRetry(job, e)) { await change(workspaceId, runId, set(id, {}, "That didn't work. Trying again in half a minute")); throw e; }
-    if (!known) console.error("[analysis]", id, e);
+    if (!known) await report(`analysis ${id}`, e);
     const held = known && e.code === "plan" && !(await accessOf(workspaceId)).plan;
     after = await end({ state: held ? "held" : known && e.code === "plan" ? "skipped" : "failed", ...(held ? { said: [] } : {}) }, held ? HELD : known ? e.message : "Something went wrong. Try again.");
   }

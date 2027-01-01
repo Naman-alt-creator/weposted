@@ -2,6 +2,7 @@ import { currentUserId } from "@/auth";
 import { finishConnect } from "@/core/accounts";
 import { AppError, PlatformError } from "@/core/errors";
 import { baseUrl } from "@/core/media";
+import { report } from "@/core/trouble";
 
 /** Where a platform sends people back after they allow access. */
 export async function GET(req: Request, { params }: { params: Promise<{ platform: string }> }) {
@@ -17,7 +18,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ platform
     return back(done.choose ? { connect: "choose", choose: done.choose } : { connect: "done" });
   } catch (e) {
     const known = e instanceof AppError || e instanceof PlatformError;
-    if (!known) console.error("[connect]", platform, e);
+    if (!known) await report(`connect ${platform}`, e);
     return back({ connect: "failed", message: known ? e.message.slice(0, 300) : "The sign-in didn't finish. Start it again from Channels." });
   }
 }

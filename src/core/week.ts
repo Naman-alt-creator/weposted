@@ -15,6 +15,7 @@ import { scheduleVersion } from "./schedule";
 import { research } from "./source";
 import { addDays, dayKey, dayStart, monday, upcomingSlots, type Slot } from "./time";
 import { getBrand, getPost, present, type VersionRow } from "./versions";
+import { report } from "./trouble";
 
 const w = schema.weeks;
 const wp = schema.weekPosts;
@@ -172,7 +173,7 @@ async function orTell(job: Job, work: () => Promise<unknown>, tell: (reason: str
   } catch (e) {
     const passing = !(e instanceof AppError) || e.code === "unavailable";
     if (passing && canRetry(job, e)) throw e;
-    if (!(e instanceof AppError)) console.error("[week]", e);
+    if (!(e instanceof AppError)) await report("planning a week", e);
     await tell(e instanceof AppError ? e.message : "Something went wrong. Try again.");
   }
 }

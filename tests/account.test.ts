@@ -101,7 +101,7 @@ describe("the health check", () => {
     const [v] = await db.insert(schema.versions).values({ postId: post.id, workspaceId: a.workspaceId, platform: "linkedin", format: "text", content: { text: "Late", parts: [], title: "" }, status: "scheduled", scheduledAt: new Date(Date.now() - 3600_000) } as typeof schema.versions.$inferInsert).returning();
     const late = await health();
     expect(late.status).toBe(503);
-    expect(await late.json()).toEqual({ ok: false, database: true, publishing: false });
+    expect(await late.json()).toEqual({ ok: false, database: true, publishing: false, background: true });
     await db.delete(schema.versions).where(eq(schema.versions.id, v.id));
   });
 });

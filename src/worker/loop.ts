@@ -1,15 +1,18 @@
 import { runFollowers, runMetrics, sweepMetrics } from "@/core/analytics";
 import { accountsToRefresh, freshAccount } from "@/core/accounts";
 import { sweepSubscriptions } from "@/core/billing";
-import { StillProcessing } from "@/core/errors";
-import { claimJob, enqueue, finishJob, heartbeat, type Job } from "@/core/jobs";
+import { AppError, PlatformError, StillProcessing } from "@/core/errors";
+import { canRetry, claimJob, enqueue, finishJob, heartbeat, type Job } from "@/core/jobs";
 import { runAgent, sweepAgents } from "@/core/auto";
 import { runLearn, sweepEdits } from "@/core/learn";
 import { runPublish } from "@/core/publish";
 import { runReleases, sweepReleases } from "@/core/releases";
 import { releaseDue } from "@/core/schedule";
+import { swept } from "@/core/status";
 import { announceChanges } from "@/core/site";
 import { tellSummaries } from "@/core/summary";
+import { tidy } from "@/core/tidy";
+import { report } from "@/core/trouble";
 import { runPlanWeek, runWriteAhead, runWritePost, sweepAhead } from "@/core/week";
 import { runSiteStep } from "@/core/analysis";
 
@@ -36,6 +39,7 @@ export async function runNext(): Promise<boolean> {
     await finishJob(job);
   } catch (e) {
     if (!(e instanceof StillProcessing)) console.warn(`[worker] ${job.type} ${job.id}: ${e instanceof Error ? e.message : e}`);
+    if (!(e instanceof StillProcessing || e instanceof AppError || e instanceof PlatformError) && !canRetry(job, e)) await report(`background work: ${job.type.replaceAll("_", " ")}`, e);
     await finishJob(job, e);
   } finally {
     clearInterval(beat);
@@ -43,22 +47,21 @@ export async function runNext(): Promise<boolean> {
   return true;
 }
 
-export async function hourly() {
-  await sweepSubscriptions();
-  await sweepMetrics();
-  for (const a of await accountsToRefresh()) await enqueue(a.workspaceId, "refresh_token", { accountId: a.id }, `refresh:${a.id}`);
-  await sweepEdits();
-  await sweepAhead();
-  await sweepAgents();
-  await sweepReleases();
-  await tellSummaries();
-  await announceChanges();
+const refreshAccounts = async () => { for (const a of await accountsToRefresh()) await enqueue(a.workspaceId, "refresh_token", { accountId: a.id }, `refresh:${a.id}`); };
+const HOURLY: [name: string, run: () => Promise<unknown>][] = [
+  ["paid plans", sweepSubscriptions], ["numbers", sweepMetrics], ["sign-ins", refreshAccounts], ["edits to learn from", sweepEdits], ["writing ahead", sweepAhead],
+  ["agents", sweepAgents], ["releases", sweepReleases], ["weekly summaries", tellSummaries], ["search engines", announceChanges], ["clean-up", tidy],
+];
+/** Each on its own, so one that fails doesn't keep the others from running. */
+export async function hourly(all = HOURLY) {
+  for (const [name, run] of all) await run().catch((e) => report(`hourly work: ${name}`, e));
+  await swept();
 }
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function forever(name: string, ms: number, run: () => Promise<unknown>) {
   for (;;) {
-    await run().catch((e) => console.error(`[worker] ${name}:`, e instanceof Error ? e.message : e));
+    await run().catch((e) => report(`background work: ${name}`, e));
     await pause(ms);
   }
 }
@@ -70,6 +73,6 @@ export function startWorker({ concurrency = 3 } = {}) {
   g.__wepostedWorker = true;
   console.log(`[worker] started (${concurrency} at a time)`);
   void forever("scheduler", 5_000, releaseDue);
-  void forever("hourly", 3600_000, hourly);
+  void forever("hourly", 3600_000, () => hourly());
   for (let i = 0; i < concurrency; i++) void forever("jobs", 1_500, async () => { while (await runNext()); });
 }

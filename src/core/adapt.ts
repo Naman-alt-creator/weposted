@@ -8,6 +8,7 @@ import { AppError } from "./errors";
 import { loadMedia } from "./media";
 import { takeDraft, withoutLinks } from "./plans";
 import { getBrand, getPost, present, sourceHash } from "./versions";
+import { report } from "./trouble";
 
 const v = schema.versions;
 
@@ -82,9 +83,9 @@ export async function adaptPost(workspaceId: string, i: { id: string; platforms?
     return row;
   });
   if (giveBack && results.every((r) => r.status === "rejected")) await giveBack();
+  for (const r of results) if (r.status === "rejected" && !(r.reason instanceof AppError)) await report("channel versions", r.reason);
   const failed = results.flatMap((r, n) => {
     if (r.status === "fulfilled") return [];
-    if (!(r.reason instanceof AppError)) console.error("[adapt]", r.reason);
     return [{ platform: work[n].p, reason: r.reason instanceof AppError ? r.reason.message : "Something went wrong. Try again." }];
   });
   return { versions: await present(workspaceId, results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []))), skipped, failed };

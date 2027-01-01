@@ -34,6 +34,19 @@ With Google sign-in and no `WEPOSTED_ALLOWED_EMAILS`, anyone with a Google accou
 
 Test accounts and the dev login are always off in production.
 
-Point an uptime check at `/api/health`. It answers 503 when the database is down or an approved post is more than 30 minutes late.
+Point an uptime check at `/api/health`. It answers 503 when the database is down, an approved post is more than 30 minutes late, or the hourly work hasn't run for 3 hours.
+
+Errors are kept for 30 days, without anyone's texts, addresses or keys. With `WEPOSTED_OWNER_EMAIL` set, that person gets a notification when something new breaks and finds the list under their name, in **Server status**.
+
+## Before customers pay you
+
+- **Vercel Pro.** Vercel's free plan isn't for commercial use, and it keeps logs for an hour.
+- **A database plan with backups.** Supabase's free plan has none and pauses a project after a quiet week. Try restoring a backup once before you need it.
+- **Spending limits** at your AI provider, and in Vercel under **Billing**, with an alert below each limit.
+- **Payments**, as [Billing](BILLING.md) explains, with one real payment and refund of your own.
+- **`WEPOSTED_SUPPORT_EMAIL`**, so people can reach you, and `WEPOSTED_UNLIMITED_EMAILS` with your own address.
+- Then empty `WEPOSTED_ALLOWED_EMAILS`, which opens sign-in to everyone.
+
+On a server that charges, up to 50 new people a day can draft a strategy before they choose a plan. `WEPOSTED_FREE_A_DAY` changes that.
 
 The same project serves the public front page: `/` is `public/landing.html` for everyone, and the app starts at `/home`.

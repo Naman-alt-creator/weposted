@@ -23,6 +23,11 @@ export async function countCall(who: string) {
   if (most && (await count(who)) > most) throw new AppError("too_many", `That's more than ${most} calls in a minute. Wait a minute, then try again.`);
 }
 
+/** Changes someone makes in the app. Far more than a person can press, so only a script in their browser meets it. */
+export async function countChange(userId: string) {
+  if (allowed() && (await count(`web:${userId}`)) > 300) throw new AppError("too_many", "That's a lot of changes in a minute. Wait a minute, then try again.");
+}
+
 const hash = (s: string) => createHash("sha256").update(s).digest();
 
 /** Whether this is the owner's password. Five tries a minute from one address, and 100 from all of them, because an address can be made up. Right ones count too, so the answer to a sixth says nothing. */

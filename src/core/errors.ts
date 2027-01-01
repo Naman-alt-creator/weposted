@@ -30,6 +30,11 @@ export class PlatformError extends Error {
   }
 }
 
+/** The account that pays a network for its posts is empty. Only whoever owns that account can do something about it. */
+export class OutOfCredit extends PlatformError {
+  constructor(platform: string) { super("invalid", `${platform} refused this, because the account it goes through is out of credit there. Try again later.`); }
+}
+
 /** Thrown while a platform is still processing media. The job continues later without using up a retry. */
 export class StillProcessing extends Error {
   constructor(public delayMs: number, what = "media") {

@@ -9,6 +9,7 @@ import { notify } from "./notify";
 import { assertApprovals, billingOn, mayWorkIn, planFor } from "./plans";
 import { storage } from "./storage";
 import { present } from "./versions";
+import { report } from "./trouble";
 
 const DAY = 86400_000;
 const { members: m, users: u, workspaces: w, approvalLinks: al, approvals: ap } = schema;
@@ -41,7 +42,7 @@ export async function deleteBrand(workspaceId: string, userId: string, name: str
   if (brand.name.trim() !== name.trim()) throw new AppError("invalid", `Type ${brand.name} to delete it.`);
   const files = await db.select({ key: schema.media.storageKey }).from(schema.media).where(eq(schema.media.workspaceId, workspaceId));
   await db.delete(w).where(eq(w.id, workspaceId));
-  for (const f of files) await storage.remove(f.key).catch((e) => console.error("[media]", e instanceof Error ? e.message : e));
+  for (const f of files) await storage.remove(f.key).catch((e) => report("deleting a file", e));
   return { deleted: true };
 }
 

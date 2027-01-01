@@ -26,6 +26,7 @@ const ROWS: [name: string, self: string, paid: (p: Plan) => string][] = [
   ["X posts a month", "No limit, through your own X app", (p) => String(p.paidPosts)],
   ["X posts with a link", "No limit, through your own X app", (p) => (p.paidLinks ? String(p.paidLinks) : "Through your own X app")],
   ["Learns from your edits", "Yes", (p) => yes(p.learning)],
+  ["Space for pictures and videos", "As much as your server has", (p) => `${p.storage} GB`],
   ["API, command line and MCP", "Yes", () => "Yes"],
   ["Who keeps it running", "You", () => "We do"],
 ];

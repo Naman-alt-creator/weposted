@@ -31,7 +31,7 @@ export type Path = keyof typeof PAGES | `/compare/${string}` | `/mcp/${string}` 
 export const EVERY: Record<string, { name: string; title: string; description: string; changed: string }> = { ...PAGES, ...OUR_PAGES, ...RIVAL_PAGES, ...AGENT_PAGES };
 
 /** Parts of the site that belong to one person, so robots have nothing to read there. tests/search.test.ts checks that no page of the app is forgotten. */
-export const PRIVATE = ["/api/", "/approve/", "/oauth/", "/onboarding", "/agents", "/analytics", "/calendar", "/channels", "/compose", "/context", "/drafts", "/home", "/media", "/settings", "/strategy", "/week"];
+export const PRIVATE = ["/api/", "/approve/", "/oauth/", "/onboarding", "/agents", "/analytics", "/calendar", "/channels", "/compose", "/context", "/drafts", "/home", "/media", "/settings", "/status", "/strategy", "/week"];
 
 export const SHARE = { url: "/share.png", width: 1200, height: 630, alt: "WePosted, that does social and organic marketing for you. Its twelve agents: LinkedIn, X, Facebook, Reddit, Bluesky, Mastodon, Dev.to, Product Hunt, SEO, GEO, Writer and Coding." };
 

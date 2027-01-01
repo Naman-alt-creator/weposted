@@ -81,7 +81,7 @@ function Brands({ brands, name, website }: { brands: BrandRow[]; name: string; w
   );
 }
 
-const target = (n: Notice) => (n.type.startsWith("agent:") ? `/agents/${n.type.slice(6)}` : n.type.startsWith("week_") ? "/week" : n.type === "summary_ready" ? "/week?week=last" : n.type === "analysis" ? "/home" : n.type === "learned" ? "/settings/brand-voice#learned" : n.postId ? `/compose/${n.postId}` : "/channels");
+const target = (n: Notice) => (n.type.startsWith("agent:") ? `/agents/${n.type.slice(6)}` : n.type.startsWith("week_") ? "/week" : n.type === "summary_ready" ? "/week?week=last" : n.type === "trouble" ? "/status" : n.type === "analysis" ? "/home" : n.type === "learned" ? "/settings/brand-voice#learned" : n.postId ? `/compose/${n.postId}` : "/channels");
 
 function Notifications({ unread, notices, timezone }: { unread: number; notices: Notice[]; timezone: string }) {
   const router = useRouter();

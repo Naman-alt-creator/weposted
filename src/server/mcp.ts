@@ -4,6 +4,7 @@ import { AppError, PlatformError } from "@/core/errors";
 import { OPERATIONS, runOperation, type Caller } from "@/ops";
 import { errorResponse } from "./api";
 import { callerFromKey } from "./caller";
+import { report } from "@/core/trouble";
 
 const INSTRUCTIONS = `WePosted does social and organic marketing for a brand: posts written for each social channel, checks of its website for search (seo_check) and of what AI answers say about it (geo_check), articles for its site (articles_write) and Reddit threads worth a reply (reddit_find).
 For a post: ai_generate or the person's own text -> posts_create -> posts_adapt -> show the person each version -> versions_update for changes -> posts_approve.
@@ -29,7 +30,7 @@ export function buildMcpServer(caller: Caller): McpServer {
           return { content: [{ type: "text" as const, text: JSON.stringify(result) }] };
         } catch (e) {
           const known = e instanceof AppError || e instanceof PlatformError;
-          if (!known) console.error("[mcp]", o.name, e);
+          if (!known) await report(`an agent using ${o.name}`, e);
           return { isError: true, content: [{ type: "text" as const, text: known ? e.message : "WePosted hit an unexpected error. Check whether the change was made before trying again." }] };
         }
       },
@@ -45,7 +46,7 @@ export async function handleMcp(req: Request): Promise<Response> {
     if (!caller) throw new AppError("unauthorized", "Sign in, or send a WePosted API key as a Bearer token.");
     return await createMcpHandler(() => buildMcpServer(caller)).fetch(req);
   } catch (e) {
-    const res = errorResponse(e);
+    const res = await errorResponse(e);
     if (res.status === 401) res.headers.set("www-authenticate", challenge(req.headers.has("authorization")));
     return res;
   }

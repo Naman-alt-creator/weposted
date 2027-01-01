@@ -1,4 +1,4 @@
-import { AppError, PlatformError } from "@/core/errors";
+import { AppError, OutOfCredit, PlatformError } from "@/core/errors";
 import { publicRequest } from "@/core/safe-fetch";
 import type { PublishMedia } from "./types";
 
@@ -99,6 +99,7 @@ export async function call<T = Record<string, unknown>>(url: string, o: Options)
     const after = (Number(answered.get("retry-after")) || err.retryAfter || 0) * 1000;
     throw new PlatformError("rate_limit", message, Math.min(Math.max(after || 0, reset || 0, 60_000), 6 * 3600_000));
   }
+  if (status === 402) throw new OutOfCredit(o.platform);
   if (status >= 500 || err.transient) {
     if (o.commit) throw new PlatformError("uncertain", `${o.platform} had a problem while publishing. Check ${o.platform} to see whether the post went out.`);
     throw new PlatformError("temporary", message);

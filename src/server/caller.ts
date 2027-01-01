@@ -2,7 +2,7 @@ import { and, asc, eq, gt, isNull, lt, or } from "drizzle-orm";
 import { mayUse } from "@/core/access";
 import { sha256 } from "@/core/crypto";
 import { AppError } from "@/core/errors";
-import { countCall } from "@/core/limits";
+import { countCall, countChange } from "@/core/limits";
 import { baseUrl } from "@/core/media";
 import { mayWorkIn } from "@/core/plans";
 import { getDb, schema } from "@/db";
@@ -49,5 +49,6 @@ export async function getCaller(req: Request, signedInUser: () => Promise<string
   const userId = await signedInUser();
   if (!userId) throw new AppError("unauthorized", "Sign in, or send an API key as a Bearer token.");
   assertSameOrigin(req);
+  if (req.method !== "GET" && req.method !== "HEAD") await countChange(userId);
   return callerFromUser(userId);
 }

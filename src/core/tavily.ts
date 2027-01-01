@@ -3,6 +3,7 @@ import { getDb, schema } from "@/db";
 import { call } from "@/platforms/http";
 import { mayResearch } from "./plans";
 import { htmlToText } from "./safe-fetch";
+import { report } from "./trouble";
 
 export const hasTavily = () => Boolean(process.env.TAVILY_API_KEY);
 type Page = { url: string; text: string };
@@ -16,7 +17,7 @@ async function request<T extends Used>(workspaceId: string, path: "search" | "ex
     const spent = Math.max(credits(data), data.usage?.credits ?? 0);
     if (spent) await (await getDb()).insert(schema.aiCalls).values({ workspaceId, task: "strategy", model: `tavily/${path}`, searches: Math.ceil(spent) });
     return data;
-  } catch (e) { console.error(`[tavily] ${path}`, e instanceof Error ? e.message : e); return null; }
+  } catch (e) { await report("Tavily", e); return null; }
 }
 const plain = (md: string) => htmlToText(md.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")).trim();
 

@@ -1,4 +1,5 @@
 import { AccessError } from "@/core/agent-access";
+import { report } from "@/core/trouble";
 
 // Agents that run inside a web page call these from another address. They use no cookies, so that is safe.
 const OPEN = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, authorization, mcp-protocol-version", "access-control-allow-methods": "GET, POST, OPTIONS" };
@@ -17,7 +18,7 @@ export const answering = (run: (body: Record<string, string | undefined>, raw: u
     return reply((await run(strings, raw)) ?? {}, ok);
   } catch (e) {
     if (e instanceof AccessError) return reply({ error: e.code, error_description: e.message }, e.code === "invalid_client" ? 401 : 400);
-    console.error("[oauth]", e);
+    await report("an agent signing in", e);
     return reply({ error: "server_error", error_description: "WePosted hit an unexpected error. Try again." }, 500);
   }
 };

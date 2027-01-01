@@ -3,6 +3,7 @@ import { finishGithub } from "@/core/code-host";
 import { AppError, PlatformError } from "@/core/errors";
 import { baseUrl } from "@/core/media";
 import { setupOf } from "@/core/search-setup";
+import { report } from "@/core/trouble";
 
 /** Where GitHub sends people back after they sign in there. Without a repository to work in, they go on to pick one. */
 export async function GET(req: Request) {
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
     return "install" in r ? Response.redirect(r.install, 303) : back({ github: r.choose ? "choose" : "done" });
   } catch (e) {
     const known = e instanceof AppError || e instanceof PlatformError;
-    if (!known) console.error("[github]", e);
+    if (!known) await report("github", e);
     return back({ github: "failed", message: known ? e.message.slice(0, 300) : "The sign-in didn't finish. Start it again." });
   }
 }

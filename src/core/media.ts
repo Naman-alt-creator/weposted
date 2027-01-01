@@ -4,6 +4,7 @@ import { getDb, schema } from "@/db";
 import type { MediaInfo, PublishMedia } from "@/platforms/types";
 import { sign, verifySignature } from "./crypto";
 import { AppError } from "./errors";
+import { assertSpace } from "./plans";
 import { storage } from "./storage";
 
 export type MediaRow = typeof schema.media.$inferSelect;
@@ -57,6 +58,7 @@ function assertSize(bytes: number) {
 
 export async function saveMedia(workspaceId: string, data: Buffer, name: string, alt = ""): Promise<MediaRow> {
   assertSize(data.length);
+  await assertSpace(workspaceId, data.length);
   const info = await identify(data);
   const id = crypto.randomUUID();
   const storageKey = `${workspaceId}/${id}`;
@@ -69,6 +71,7 @@ export async function saveMedia(workspaceId: string, data: Buffer, name: string,
 /** Start a large upload that goes straight to storage. The url is null when the file should be sent to WePosted instead. */
 export async function startUpload(workspaceId: string, bytes: number): Promise<{ url: string | null; ticket: string | null }> {
   assertSize(bytes);
+  await assertSpace(workspaceId, bytes);
   const id = crypto.randomUUID();
   const url = await storage.uploadUrl(`${workspaceId}/${id}`, bytes);
   if (!url) return { url: null, ticket: null };
@@ -89,6 +92,7 @@ export async function finishUpload(workspaceId: string, ticket: string, name: st
   let info: MediaInfo;
   try {
     assertSize(data.length);
+    await assertSpace(workspaceId, data.length);
     info = await identify(data);
   } catch (e) {
     await storage.remove(storageKey);

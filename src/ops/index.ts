@@ -27,13 +27,16 @@ export const inputSchema = (o: Operation) => {
   return json as { type: "object"; properties: Record<string, Record<string, unknown>>; required?: string[] };
 };
 
+/** Text pasted from some programs holds invisible zero characters, which the database can't store. */
+const withoutZeros = (input: unknown) => (JSON.stringify(input)?.includes("\\u0000") ? JSON.parse(JSON.stringify(input), (_k, v) => (typeof v === "string" ? v.replaceAll("\0", "") : v)) : input);
+
 /** The one way to run an operation. Every interface goes through these permission, input and audit steps. */
 export async function runOperation(o: Operation, caller: Caller, rawInput: unknown): Promise<unknown> {
   if (!caller.scopes.includes(o.scope)) {
     throw new AppError("forbidden", o.scope === "account" ? "This can only be done by signing in to WePosted." : `This API key doesn't have the ${o.scope} permission.`);
   }
   if (!caller.workspaceId && !o.withoutWorkspace) throw new AppError("conflict", "Set up your brand first.");
-  const parsed = o.input.safeParse(rawInput ?? {});
+  const parsed = o.input.safeParse(withoutZeros(rawInput ?? {}));
   if (!parsed.success) {
     const details = parsed.error.issues.map((i) => ({ field: i.path.join("."), message: i.message }));
     throw new AppError("invalid", details.map((d) => (d.field ? `${d.field}: ${d.message}` : d.message)).join(" "), details);

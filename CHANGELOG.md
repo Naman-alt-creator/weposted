@@ -2,6 +2,20 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
+## 1 January 2027, fourth release
+
+**New**
+- Server status, for whoever runs the server: whether posts and background work are on time, this month's AI cost, and the errors of the last 30 days. You get a notification when something new breaks, for example when the OpenAI account is out of credit. It needs `WEPOSTED_OWNER_EMAIL`
+- `/api/health` also says whether the hourly work runs
+- On a server that charges, files have a limit: 5 GB on Starter, 10 GB on Pro and 100 MB without a plan
+- On a server that charges, up to 50 people a day can draft a strategy before choosing a plan. `WEPOSTED_FREE_A_DAY` changes it
+
+**Fixed**
+- One hourly task that fails no longer keeps the others, or anyone's post, from running
+- A network that is out of credit for posting says so, instead of a code
+- Text pasted with invisible zero characters is saved, instead of failing
+- Finished background jobs and old notices are cleared, so the database stays small
+
 ## 1 January 2027, third release
 
 **Changed**

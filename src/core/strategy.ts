@@ -7,6 +7,7 @@ import { AppError } from "./errors";
 import { hostOf } from "./links";
 import { readSite } from "./source";
 import { getBrand } from "./versions";
+import { report } from "./trouble";
 
 const [s, b, w] = [schema.strategies, schema.brandVoices, schema.workspaces];
 export type StrategyRow = typeof s.$inferSelect;
@@ -18,7 +19,7 @@ export const findStrategy = async (workspaceId: string): Promise<StrategyRow | u
 export async function makeStrategy(workspaceId: string, source: string, found: Awaited<ReturnType<typeof readSite>>, say: (line: string) => Promise<unknown> = async () => {}): Promise<{ row: StrategyRow; name: string }> {
   const brand = await getBrand(workspaceId);
   // A wider look makes the strategy better, but it can do without.
-  const elsewhere = await lookAround(brand, found.link, found.pages).catch((e) => { console.error("[strategy] elsewhere", e instanceof Error ? e.message : e); return []; });
+  const elsewhere = await lookAround(brand, found.link, found.pages).catch(async (e) => { await report("first research", e); return []; });
   if (elsewhere.length) await say(`Searched the web and read ${elsewhere.length} ${elsewhere.length === 1 ? "page" : "pages"} about your market: ${[...new Set(elsewhere.map((e) => hostOf(e.url).replace(/^www\./, "")))].slice(0, 6).join("  ")}`);
   const { name, ...plan } = await draftPlan(brand, found.pages, elsewhere);
   const values = { source, link: found.link, pages: found.pages.map((p) => p.url).filter(Boolean), skipped: [], plan, approvedAt: null, createdAt: new Date(), updatedAt: new Date() };

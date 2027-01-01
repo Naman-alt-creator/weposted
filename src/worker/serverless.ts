@@ -4,12 +4,13 @@ import { sql } from "drizzle-orm";
 import { releaseDue } from "@/core/schedule";
 import { getDb, rowsOf } from "@/db";
 import { hourly, runNext } from "./loop";
+import { report } from "@/core/trouble";
 
 export const TOPIC = "weposted-wake";
 const DAY = 86_400;
 
 /** Release due posts and run jobs until none are left or time runs short. Several can run at once. */
-export async function drain({ budgetMs = 200_000, concurrency = 3 } = {}) {
+export async function drain({ budgetMs = 150_000, concurrency = 3 } = {}) {
   const stop = Date.now() + budgetMs;
   await releaseDue();
   // One job can start others, so a worker with nothing to do waits while another is still busy.
@@ -53,12 +54,12 @@ export async function wake({ sweep = false } = {}) {
   const { Queue } = await import("@vercel/queue");
   const { send } = new Queue({ routing: "follow" });
   try {
-    if (sweep) await hourly();
-    await drain();
+    await drain(); // first, so nobody's post waits for the hourly work
+    if (sweep) { await hourly(); await drain({ budgetMs: 60_000 }); }
   } finally {
     await planWake(send);
   }
 }
 
 /** Runs after a response is sent, so a failure here must not affect the request. The schedule retries it. */
-export const wakeQuietly = () => wake().catch((e) => console.error("[worker]", e instanceof Error ? e.message : e));
+export const wakeQuietly = () => wake().catch((e) => report("background work", e));

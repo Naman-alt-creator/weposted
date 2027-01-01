@@ -7,6 +7,7 @@ import { AppError } from "./errors";
 import { baseUrl } from "./media";
 import { keyState } from "./own-key";
 import { billingOn, lockOwner, ownedBrands, PLANS, planById, planOf, usageOf, type Plan } from "./plans";
+import { report } from "./trouble";
 
 const s = schema.subscriptions;
 type Sub = typeof s.$inferSelect;
@@ -30,12 +31,12 @@ export async function dodo<T>(method: string, path: string, body?: unknown): Pro
       body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(20_000),
     });
   } catch (e) {
-    console.error(`[billing] ${method} ${path}:`, e instanceof Error ? e.message : e);
+    await report(`billing ${method}`, e);
     throw new AppError("unavailable", "The payment service didn't answer. Nothing was charged. Try again in a minute.");
   }
   const text = await res.text();
   if (!res.ok) {
-    console.error(`[billing] ${method} ${path}: ${res.status} ${text.slice(0, 300)}`);
+    await report(`billing ${method}`, `${res.status} ${text.slice(0, 300)}`);
     throw new AppError("unavailable", "The payment service couldn't do that. Try again, or manage your payment details from the plan page.");
   }
   return (text ? JSON.parse(text) : null) as T;
@@ -164,12 +165,12 @@ export async function syncSubscription(id: string): Promise<void> {
     return false;
   });
   if (double) {
-    console.error(`[billing] ${id} is a second subscription for one customer. It is set to end, and its payment should be refunded.`);
+    await report("billing", "A customer has a second subscription. It is set to end, and its payment should be refunded. Look for it in Dodo.");
     await dodo("PATCH", at(id), { cancel_at_next_billing_date: true });
   } else if (PAID.includes(d.status)) {
     // Whoever gave their website before paying gets their agents now.
     const { resumeAnalysis } = await import("./analysis");
-    for (const b of await ownedBrands(userId)) await resumeAnalysis(b.id).catch((e) => console.error("[billing]", e instanceof Error ? e.message : e));
+    for (const b of await ownedBrands(userId)) await resumeAnalysis(b.id).catch((e) => report("billing", e));
   }
 }
 const PAID = ["active", "past_due"];
@@ -186,7 +187,7 @@ export async function refresh(userId: string, id?: string) {
 export async function sweepSubscriptions(now = new Date()) {
   if (!billingOn()) return;
   const rows = await (await getDb()).select({ id: s.providerId }).from(s).where(and(inArray(s.status, PAID), lt(s.endsAt, now)));
-  for (const r of rows) await syncSubscription(r.id).catch((e) => console.error("[billing]", e instanceof Error ? e.message : e));
+  for (const r of rows) await syncSubscription(r.id).catch((e) => report("billing", e));
 }
 
 /** Standard Webhooks: a signature over the id, the time and the exact body. */

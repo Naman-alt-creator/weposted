@@ -4,13 +4,14 @@ import { hasPlatform, platform } from "@/platforms";
 import { sandboxPublish } from "@/platforms/sandbox";
 import type { PublishContext } from "@/platforms/types";
 import { freshAccount, markExpired, sessionFor } from "./accounts";
-import { AppError, PlatformError, StillProcessing } from "./errors";
+import { AppError, OutOfCredit, PlatformError, StillProcessing } from "./errors";
 import { canRetry, type Job } from "./jobs";
 import { loadMedia, publishable } from "./media";
 import { notify } from "./notify";
-import { assertCanPublish } from "./plans";
+import { assertCanPublish, ownApp } from "./plans";
 import { progressTracker } from "./progress";
 import { assertReady, getPost, type VersionRow } from "./versions";
+import { report } from "./trouble";
 
 async function attempt(v: VersionRow, outcome: string, code?: string, message?: string) {
   const db = await getDb();
@@ -55,7 +56,11 @@ export async function runPublish(job: Job) {
     if (e instanceof StillProcessing) throw e;
     const kind = e instanceof PlatformError ? e.kind : e instanceof AppError ? (e.code === "plan" ? "plan" : "invalid") : "temporary";
     const known = e instanceof PlatformError || e instanceof AppError;
-    if (!known) console.error(`[publish] ${v.id}`, e);
+    if (!known) await report(`publishing to ${v.platform}`, e);
+    else if (e instanceof OutOfCredit && v.accountId) {
+      const [a] = await db.select().from(schema.accounts).where(eq(schema.accounts.id, v.accountId));
+      if (a && !ownApp(a)) await report(`publishing to ${v.platform}`, e); // with an app of their own, it is theirs to top up
+    }
     const message = known ? (e as Error).message : "WePosted hit an unexpected error while publishing this. Look at the channel first, then retry if the post isn't there.";
     if (e instanceof PlatformError && e.kind === "auth" && v.accountId) {
       const [a] = await db.select().from(schema.accounts).where(eq(schema.accounts.id, v.accountId));

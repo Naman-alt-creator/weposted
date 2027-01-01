@@ -2,6 +2,7 @@ import { currentUserId } from "@/auth";
 import { AppError, PlatformError } from "@/core/errors";
 import { finishGoogle, startedFrom } from "@/core/google";
 import { baseUrl } from "@/core/media";
+import { report } from "@/core/trouble";
 
 /** Where Google sends people back after they let WePosted read their Search Console and Analytics. */
 export async function GET(req: Request) {
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
     return back(page, { google: choose ? "choose" : "done" });
   } catch (e) {
     const known = e instanceof AppError || e instanceof PlatformError;
-    if (!known) console.error("[google]", e);
+    if (!known) await report("google", e);
     return back(page, { google: "failed", message: known ? e.message.slice(0, 300) : "The sign-in didn't finish. Start it again." });
   }
 }

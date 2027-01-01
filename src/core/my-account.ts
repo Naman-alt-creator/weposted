@@ -8,6 +8,7 @@ import { signedMediaUrl } from "./media";
 import { lockOwner } from "./plans";
 import { storage } from "./storage";
 import { assertOwner } from "./team";
+import { report } from "./trouble";
 
 const { users: u, members: m, workspaces: w, media } = schema;
 
@@ -58,7 +59,7 @@ export async function deleteAccount(userId: string, email: string) {
     await tx.delete(u).where(eq(u.id, userId));
     return files;
   });
-  for (const key of keys) await storage.remove(key).catch((e) => console.error("[media]", e instanceof Error ? e.message : e));
+  for (const key of keys) await storage.remove(key).catch((e) => report("deleting a file", e));
   return { deleted: true };
 }
 

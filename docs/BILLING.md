@@ -18,6 +18,7 @@ WePosted can sell two monthly plans through [Dodo Payments](https://dodopayments
 | No limits on AI work with their own OpenAI key | No | Yes |
 | X posts through your app | 60, without links | 90, without links |
 | Learns from edits | No | Yes |
+| Space for pictures, videos and documents | 5 GB | 10 GB |
 
 Both plans are for one person and one brand, with one account on each channel. Your own server has the same rule, and no monthly amounts.
 

@@ -7,6 +7,7 @@ import { PLATFORMS } from "@/platforms";
 import { aiMode, ask, askWeb } from "./ask";
 import { demoIdeas } from "./demo";
 import { grounded, writerSystem, type Brand } from "./writer";
+import { report } from "@/core/trouble";
 
 const IdeaShape = z.object({
   topic: z.string().describe("The exact name of one of the topics."),
@@ -181,7 +182,7 @@ export async function findCompetitors(b: Brand, o: { name: string; site: string;
     if (!name || !seen.includes(name.toLowerCase()) || (h && h === mine)) return [];
     return [{ name, link: h && seen.includes(h) ? `https://${h}` : "", about: clip(c.about, 300), differs: clip(c.differs, 300) }];
   }).filter((c, i, all) => all.findIndex((x) => x.name.toLowerCase() === c.name.toLowerCase()) === i);
-  return fromTheirPages(b, own, list).catch((e) => { console.error("[strategy] competitors", e instanceof Error ? e.message : e); return list; });
+  return fromTheirPages(b, own, list).catch(async (e) => { await report("competitors", e); return list; });
 }
 
 const Closer = z.object({ companies: z.array(z.object({

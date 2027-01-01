@@ -1,17 +1,19 @@
+import { hosted } from "@/core/access";
 import { AppError, HTTP_STATUS, PlatformError } from "@/core/errors";
 import { baseUrl, finishUpload, maxUploadBytes, saveMedia, startUpload } from "@/core/media";
 import { inputSchema, OPERATIONS, runOperation, type Operation } from "@/ops";
 import { showMedia } from "@/ops/content";
 import { getCaller } from "./caller";
+import { report } from "@/core/trouble";
 
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) => Response.json(data, { status, headers: { "cache-control": "no-store", ...headers } });
 
-export function errorResponse(e: unknown): Response {
+export async function errorResponse(e: unknown, where = "a request"): Promise<Response> {
   if (e instanceof AppError) return json({ error: { code: e.code, message: e.message, ...(e.details ? { details: e.details } : {}) } }, HTTP_STATUS[e.code], e.code === "unauthorized" ? { "www-authenticate": "Bearer" } : e.code === "too_many" ? { "retry-after": "60" } : {});
   // Only reached outside publishing, for example while connecting an account.
   if (e instanceof PlatformError) return json({ error: { code: "platform", message: e.message } }, 502);
-  console.error("[api]", e);
-  return json({ error: { code: "internal", message: "WePosted hit an unexpected error. Try again, and check the server's log if it keeps happening." } }, 500);
+  await report(where, e);
+  return json({ error: { code: "internal", message: `WePosted hit an unexpected error. Try again in a minute.${hosted() ? " If it keeps happening, write to us. We can see that it happened." : " If it keeps happening, check the server's log."}` } }, 500);
 }
 
 /** Match "/posts/{id}" against a path. Fixed segments win over placeholders. */
@@ -111,6 +113,6 @@ export async function handleApi(req: Request, path: string[], signedInUser: () =
     const body = req.method === "GET" || req.method === "DELETE" ? fromQuery(found.o, new URL(req.url).searchParams) : await readJson(req);
     return json((await runOperation(found.o, caller, { ...body, ...found.params })) ?? {});
   } catch (e) {
-    return errorResponse(e);
+    return errorResponse(e, `the API, ${req.method} /${path[0] ?? ""}`); // without ids
   }
 }

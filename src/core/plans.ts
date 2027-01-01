@@ -1,6 +1,6 @@
 // What each paid plan includes on a server that charges for WePosted, and the checks that keep to it.
 // Without a payment key every function here says yes: running it yourself has no limits.
-import { and, asc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, like, lt, ne, sql } from "drizzle-orm";
 import { aiMode } from "@/ai/mode";
 import { getDb, schema, type DB } from "@/db";
 import type { VersionContent } from "@/db/schema";
@@ -26,15 +26,17 @@ export type Plan = {
   pages: number; rivals: number;
   /** Posts from GitHub releases, new versions of pages that lose clicks, and the person's own OpenAI key. The first two use the drafts and articles above, the last costs us nothing. */
   releases: boolean; refresh: boolean; ownKey: boolean;
+  /** Gigabytes of pictures, videos and documents. Storage costs us about 2.3 cents for each in a month, out of the hosting money. */
+  storage: number;
   costs: { ai: number; hosting: number };
 };
 
 /** The only place where prices and amounts are written down. The price list, the comparisons and every message read them from here. */
 export const PLANS: Plan[] = [
-  { id: "starter", name: "Starter", price: 10900, drafts: 60, tracked: 20, extras: { question: 40, article: 10, reply: 20, rules: 4, search: 5, picture: 10, answer: 2, fix: 6 }, paidPosts: 60, paidLinks: 0, learning: false, pages: 50, rivals: 3, releases: false, refresh: false, ownKey: false, costs: { ai: 221, hosting: 50 } },
-  { id: "pro", name: "Pro", price: 19900, drafts: 90, tracked: 30, extras: { question: 60, article: 30, reply: 60, rules: 15, search: 13, picture: 30, answer: 8, fix: 30 }, paidPosts: 90, paidLinks: 0, learning: true, pages: 200, rivals: 10, releases: true, refresh: true, ownKey: true, costs: { ai: 471, hosting: 100 } },
+  { id: "starter", name: "Starter", price: 10900, drafts: 60, tracked: 20, extras: { question: 40, article: 10, reply: 20, rules: 4, search: 5, picture: 10, answer: 2, fix: 6 }, paidPosts: 60, paidLinks: 0, learning: false, pages: 50, rivals: 3, releases: false, refresh: false, ownKey: false, storage: 5, costs: { ai: 221, hosting: 50 } },
+  { id: "pro", name: "Pro", price: 19900, drafts: 90, tracked: 30, extras: { question: 60, article: 30, reply: 60, rules: 15, search: 13, picture: 30, answer: 8, fix: 30 }, paidPosts: 90, paidLinks: 0, learning: true, pages: 200, rivals: 10, releases: true, refresh: true, ownKey: true, storage: 10, costs: { ai: 471, hosting: 100 } },
 ];
-const NO_LIMITS: Plan = { id: "none", name: "No limits", price: 0, drafts: Infinity, tracked: 30, extras: { question: Infinity, article: Infinity, reply: Infinity, rules: Infinity, search: Infinity, picture: Infinity, answer: Infinity, fix: Infinity }, paidPosts: Infinity, paidLinks: Infinity, learning: true, pages: 200, rivals: 10, releases: true, refresh: true, ownKey: false, costs: { ai: Infinity, hosting: 0 } };
+const NO_LIMITS: Plan = { id: "none", name: "No limits", price: 0, drafts: Infinity, tracked: 30, extras: { question: Infinity, article: Infinity, reply: Infinity, rules: Infinity, search: Infinity, picture: Infinity, answer: Infinity, fix: Infinity }, paidPosts: Infinity, paidLinks: Infinity, learning: true, pages: 200, rivals: 10, releases: true, refresh: true, ownKey: false, storage: Infinity, costs: { ai: Infinity, hosting: 0 } };
 
 /** One draft covers a post and its versions for this many channels. More channels count as another draft. */
 export const CHANNELS_PER_DRAFT = 8;
@@ -44,6 +46,31 @@ export const LIGHT_DRAFT = 1.25;
 export const lightDraft = (channels: number) => Math.min(LIGHT_DRAFT, 0.2 + 0.13 * Math.max(1, channels));
 /** What someone without a plan may use of the AI, once: enough to see a strategy made from their own link. */
 const TASTE = 15;
+/** How many people may have that look in one day, so a rush or someone with many addresses can't empty the AI account. */
+const looksADay = () => Number(process.env.WEPOSTED_FREE_A_DAY || 50);
+/** Is there a free look left for them today? Someone who began today may finish. */
+async function mayLook(userId: string): Promise<boolean> {
+  const r = schema.rateLimits, db = await getDb(), today = `free:${new Date().toISOString().slice(0, 10)}:`;
+  const looked = (await db.select({ id: r.id }).from(r).where(like(r.id, `${today}%`))).map((x) => x.id);
+  if (looked.includes(today + userId)) return true;
+  if (looked.length >= looksADay()) {
+    const { report } = await import("./trouble");
+    await report("free strategies", `All ${looksADay()} free strategies for today are used. New people without a plan are asked to come back tomorrow.`);
+    return false;
+  }
+  await db.insert(r).values({ id: today + userId }).onConflictDoNothing();
+  return true;
+}
+/** Space for files without a plan: enough for a few pictures. */
+const SOME_SPACE = 0.1;
+/** Stops before a file that no longer fits. The space counts over everything they own. */
+export async function assertSpace(workspaceId: string, bytes: number) {
+  if (!billingOn()) return;
+  const a = await accessOf(workspaceId), most = a.plan?.storage ?? SOME_SPACE;
+  if (most === Infinity) return;
+  const [{ used }] = await (await getDb()).select({ used: sql<number>`coalesce(sum(${schema.media.bytes}), 0)::float` }).from(schema.media).where(inArray(schema.media.workspaceId, (await ownedBrands(a.ownerId)).map((b) => b.id)));
+  if (used + bytes > most * 1e9) throw refuse(a.plan ? `Your files would take up more than the ${most} GB in ${a.plan.name}. Delete some you no longer use in Media.${up(a.plan)}` : `Without a plan there is space for ${most * 1000} MB of files. ${CHOOSE}`);
+}
 
 export const billingOn = () => Boolean(process.env.DODO_PAYMENTS_API_KEY);
 export const planById = (id: string) => PLANS.find((p) => p.id === id);
@@ -247,7 +274,10 @@ export async function aiModel(workspaceId: string, task: string, model = "gpt-6.
   if (!billingOn()) return "best";
   const a = await accessOf(workspaceId);
   if (!a.plan) {
-    if (/^(strategy|learn|check)$/.test(task) && (await aiSpent(a.ownerId, new Date(0))) < TASTE) return "best";
+    if (/^(strategy|learn|check)$/.test(task) && (await aiSpent(a.ownerId, new Date(0))) < TASTE) {
+      if (await mayLook(a.ownerId)) return "best";
+      throw refuse("Today's free strategies are all taken. Come back tomorrow, or choose a plan in Settings under Plan to start now.");
+    }
     throw refuse(CHOOSE);
   }
   if (a.plan.costs.ai === Infinity) return "best";
