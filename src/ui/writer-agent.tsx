@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { checkArticle, sections } from "@/core/article";
 import type { ArticleTopic } from "@/db/schema";
+import { AiRuleNote } from "./ai-rule";
 import { api, messageOf } from "./api";
 import { Blocks, parse } from "./blog/markdown";
 import { SAVE_TEXT, useAutosave } from "./editor/autosave";
@@ -135,6 +136,7 @@ function Publish({ a, url, claims, timezone, before }: { a: ArticleFull; url: st
     if (failed.length) throw new Error(failed[0].reason);
     toast(later ? "It goes out at that time." : "It's on its way."); router.refresh();
   };
+  const look = () => run("look", async () => { const { postId, versionId } = await ready(); router.push(`/compose/${postId}?version=${versionId}`); });
   const check = claims ? ` There ${claims === 1 ? "is one thing" : `are ${claims} things`} to check first, further down this page.` : "";
   const online = !!url && !out.some((b) => b.status === "published"); // an update of a page, or put there by hand
   return (
@@ -143,10 +145,15 @@ function Publish({ a, url, claims, timezone, before }: { a: ArticleFull; url: st
       {online ? <p className="muted">This page is already online. Put the new text there{a.repo ? ", or propose it on GitHub" : ""}: publishing it to a blog would make a second page.</p> : to && <>
         {open.length > 1 && <select aria-label="Where" value={to.accountId} onChange={(e) => setPicked(e.target.value)}>{open.map((b) => <option key={b.accountId} value={b.accountId}>{b.name}, {b.handle}</option>)}</select>}
         {open.length === 1 && <p className="actions"><Glyph id={to.platform} name={to.name} size="s" />{to.name}<span className="meta clip">{to.handle}</span></p>}
+        {to.aiRule ? <>
+          <AiRuleNote rule={to.aiRule}>This article was written for your own site, so take out links and lines that sell before you approve it. WePosted adds a line that says AI helped.</AiRuleNote>
+          <div className="actions"><button type="button" className="btn primary small" disabled={!!busy} onClick={look}>{busy === "look" ? "Opening…" : `Review it for ${to.name}`}</button></div>
+        </> : <>
         <div className="seg" role="group" aria-label="When"><button type="button" aria-pressed={!later} onClick={() => setLater(false)}>Now</button><button type="button" aria-pressed={later} onClick={() => setLater(true)}>Pick a time</button></div>
         {later && <div className="field"><input type="datetime-local" aria-label={`Date and time in ${timezone.replaceAll("_", " ")}`} value={at} onChange={(e) => setAt(e.target.value)} /><span className="help">Time in {timezone.replaceAll("_", " ")}.</span></div>}
         <div className="actions"><ConfirmButton className="btn primary small" disabled={!!busy || (later && !at)} title={later ? `Publish to ${to.name} at that time?` : `Publish to ${to.name} now?`} body={`It goes to ${to.handle}, where everyone can read it.${check}`} confirm={later ? "Set the time" : "Publish"} action={go}>{later ? "Set the time" : "Publish"}</ConfirmButton>
-          <button type="button" className="btn ghost small" disabled={!!busy} onClick={() => run("look", async () => { const { postId, versionId } = await ready(); router.push(`/compose/${postId}?version=${versionId}`); })}>{busy === "look" ? "Opening…" : "See it there first"}</button></div>
+          <button type="button" className="btn ghost small" disabled={!!busy} onClick={look}>{busy === "look" ? "Opening…" : "See it there first"}</button></div>
+        </>}
       </>}
       {a.repo && (!url || online) && <div className="actions"><ConfirmButton disabled={!!busy} title="Open a pull request?" body={`It adds the text to ${a.repo.name}, written like your other Markdown articles. Your site changes when you merge it.${a.repo.public ? " That repository is public, so everyone can see the pull request." : ""}${check}`} confirm="Open pull request" action={async () => { await before(); await api("POST", `/articles/${a.id}/pull`); toast("The pull request is open."); router.refresh(); }}>Propose it on GitHub</ConfirmButton>{a.pull && <a className="link" href={a.pull} target="_blank" rel="noreferrer">See the pull request</a>}</div>}
       {!a.blogs.length && !a.repo && !online && <p className="muted">Copy it to your own site, or <Link className="link" href="/channels">connect a blog</Link> such as WordPress, Webflow or Ghost. If your articles are Markdown files on GitHub, <Link className="link" href="/agents/code">connect the repository</Link>.</p>}

@@ -2,6 +2,14 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
+## Unreleased
+
+**Changed**
+- Articles for Dev.to follow [DEV's rules for articles AI helped write](https://dev.to/guidelines-for-ai-assisted-articles-on-dev). What an agent wrote ends with a line that says AI helped, which you can change before you approve. Text you send as it is stays unchanged
+- The Dev.to agent writes a useful article without a pitch or links to your product. Before, it mentioned the product once
+- The post window shows DEV's rules beside the Dev.to version, with a link to them
+- An article from the Writer agent no longer goes to Dev.to straight from its own page. You review the Dev.to version first, because the article was written for your own site
+
 ## 1 January 2027, eighth release
 
 **New**

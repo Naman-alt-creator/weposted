@@ -2,6 +2,8 @@ import { z } from "zod";
 import { updateAgent } from "@/core/agents";
 import { deleteChat, getChat, listChats, sendMessage, suggestion } from "@/core/chat";
 import { AppError } from "@/core/errors";
+import { platform } from "@/platforms";
+import { withAiLine } from "@/platforms/blog";
 import { addPost, addVersion } from "./content";
 import { op } from "./define";
 
@@ -29,7 +31,7 @@ export const chatOps = [
       if (!d) throw new AppError("invalid", "Say which draft or rule to keep.");
       if (d.postId) return { postId: d.postId };
       const post = await addPost(ctx, { title: d.title.slice(0, 300), body: d.text, mediaIds: [], pillar: "", firstComment: "" });
-      if (d.platform) await addVersion(ctx, { postId: post.id, platform: d.platform, text: d.text, title: d.title.slice(0, 300) });
+      if (d.platform) await addVersion(ctx, { postId: post.id, platform: d.platform, text: withAiLine(platform(d.platform), d.text), title: d.title.slice(0, 300) });
       await save({ drafts: drafts.map((x) => (x === d ? { ...x, postId: post.id } : x)) });
       return { postId: post.id };
     },

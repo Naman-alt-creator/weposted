@@ -42,7 +42,7 @@ export default function Page() {
           <div><dt>On your own server</dt><dd>All of them. Networks where you sign in need an app of your own with that network, and some review it first. The <a className={s.u} href={`${REPO}/blob/main/docs/CHANNELS.md`}>channel guide</a> says what each one asks for.</dd></div>
           <div><dt>On the hosted version</dt><dd>LinkedIn, X, Reddit, Bluesky, Mastodon, Dev.to and Product Hunt. <AskForOne /></dd></div>
           <div><dt>Not on the hosted version yet</dt><dd>Facebook Pages. Facebook has to approve our app first.</dd></div>
-          <div><dt>Articles</dt><dd>The Writer agent can send an article to {TAKE_ARTICLES.map((p) => p.name).join(", ").replace(/, ([^,]*)$/, " or $1")}, or you copy it to your own site.</dd></div>
+          <div><dt>Articles</dt><dd>The Writer agent can send an article to {TAKE_ARTICLES.map((p) => p.name).join(", ").replace(/, ([^,]*)$/, " or $1")}, or you copy it to your own site. For Dev.to you review it first, with a line that says AI helped.</dd></div>
           <div><dt>How well each one is tested</dt><dd>LinkedIn has published a real post. The others have only been tried against test servers so far.</dd></div>
         </dl>
       </section>

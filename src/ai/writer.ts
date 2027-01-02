@@ -5,6 +5,7 @@ import { spelledOut } from "@/core/rules";
 import type { schema } from "@/db";
 import type { Issue, Plan, VersionContent } from "@/db/schema";
 import { formatOf, platform } from "@/platforms";
+import { withAiLine } from "@/platforms/blog";
 import { checkVersion } from "@/platforms/check";
 import type { MediaInfo, Platform } from "@/platforms/types";
 import { aiMode, ask } from "./ask";
@@ -157,8 +158,15 @@ export type Adapted = { format: string; content: VersionContent; notes: Issue[] 
 /**
  * Rewrite an original for one platform. The first answer is checked against the platform's limits and the
  * original's facts; if something is wrong it gets one chance to fix it, and whatever remains is shown to the person.
+ * Where the platform wants to be told that AI helped, the line that says so is added here and never left to the AI.
  */
-export async function adapt(b: Brand, o: { platform: string; format?: string; original: { title: string; body: string }; media: MediaInfo[]; instruction?: string; /** The network charges a lot for links, and the plan leaves them out. */ noLinks?: boolean }): Promise<Adapted> {
+export async function adapt(b: Brand, o: AdaptFrom): Promise<Adapted> {
+  const a = await rewriteFor(b, o);
+  return { ...a, content: { ...a.content, text: withAiLine(platform(o.platform), a.content.text) } };
+}
+
+type AdaptFrom = { platform: string; format?: string; original: { title: string; body: string }; media: MediaInfo[]; instruction?: string; /** The network charges a lot for links, and the plan leaves them out. */ noLinks?: boolean };
+async function rewriteFor(b: Brand, o: AdaptFrom): Promise<Adapted> {
   const p = platform(o.platform);
   // Formats the attached files allow. Missing media is fine at this stage: the person can add it later.
   const kinds = o.media.map((m) => m.kind);

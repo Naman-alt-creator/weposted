@@ -95,7 +95,7 @@ That's the app, the worker that publishes, and a Postgres database. Every featur
 | LinkedIn | Posts, images, video, document carousels | Needs a separate LinkedIn approval |
 | X | Posts, threads, images, GIFs, video | Yes. X charges for posting and reading |
 | Bluesky, Mastodon | Posts, threads, images, video. Tested only against pretend servers so far | Likes, comments, shares |
-| Dev.to | Articles, with your API key. Tested only against pretend servers so far | Views, likes, comments |
+| Dev.to | Articles, with your API key and a line that says AI helped. Tested only against pretend servers so far | Views, likes, comments |
 | Facebook Pages | Yes, once Facebook has approved your app. Tested only against pretend servers so far | Whatever the network shares |
 | Reddit, Product Hunt | WePosted writes it, you paste it | No |
 

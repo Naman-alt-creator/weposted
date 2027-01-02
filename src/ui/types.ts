@@ -24,7 +24,7 @@ import type { fits, mediaSummary, usedIn } from "@/core/library";
 import type { Issue, SeoResult } from "@/db/schema";
 import type { showMedia } from "@/ops/content";
 import type { showStrategy } from "@/ops/strategy";
-import type { Field, Format } from "@/platforms/types";
+import type { AiRule, Field, Format } from "@/platforms/types";
 
 export type Json<T> = T extends Date ? string : T extends (infer U)[] ? Json<U>[] : T extends object ? { [K in keyof T]: Json<T[K]> } : T;
 type Out<F extends (...a: never[]) => unknown> = Json<Awaited<ReturnType<F>>>;
@@ -53,7 +53,7 @@ export type Post = { id: string; title: string; body: string; mediaIds: string[]
 export type PostSummary = { id: string; title: string; body: string; pillar: string; mediaIds: string[]; updatedAt: string; versions: { id: string; platform: string; status: Version["status"]; scheduledAt: string | null }[] };
 export type SettingSchema = { properties?: Record<string, { type?: string; enum?: string[]; title?: string; description?: string; default?: unknown }>; required?: string[] };
 export type PlatformInfo = { pictures: "square" | "wide" | "tall";
-  id: string; name: string; group: "social" | "blog" | "community" | "other"; main: boolean; connected: boolean; publishing: "api" | "assisted"; maxText: number; formats: (Format & { needsTitle: boolean })[]; metrics: string[]; tracksFollowers: boolean; firstComment: boolean;
+  id: string; name: string; group: "social" | "blog" | "community" | "other"; main: boolean; connected: boolean; publishing: "api" | "assisted"; maxText: number; formats: (Format & { needsTitle: boolean })[]; metrics: string[]; tracksFollowers: boolean; firstComment: boolean; aiRule: AiRule | null;
   settings: SettingSchema | null; settingsWithChoices: string[]; connect: { type: "sign_in" | "fields"; fields: Field[]; available: boolean; ownApp: { needed: boolean; callback: string; help: string; url: string } | null };
 };
 export type Platforms = { sandbox: boolean; platforms: PlatformInfo[] };
@@ -91,7 +91,7 @@ export type GoogleResult = { google?: string; message?: string };
 export type Geo = Out<typeof geoOf>;
 export type ArticleRow = { id: string; phrase: string; title: string; url: string; words: number; postId: string | null; createdAt: string; updatedAt: string };
 export type ArticleFull = Omit<ArticleRow, "words"> & { slug: string; description: string; body: string; notes: Issue[]; gaps: string[]; sources: string[]; html: string; picture: Media | null; pull: string; repo: { name: string; public: boolean } | null; blogs: ArticlePlace[] };
-export type ArticlePlace = { accountId: string; platform: string; name: string; handle: string; status: string | null; at: string | null; url: string | null; error: string | null };
+export type ArticlePlace = { accountId: string; platform: string; name: string; handle: string; aiRule: AiRule | null; status: string | null; at: string | null; url: string | null; error: string | null };
 export type Thread = { id: string; url: string; community: string; title: string; asks: string; why: string; fit: "strong" | "some"; status: "new" | "replied" | "hidden"; reply: string; rules: string[]; notes: Issue[]; createdAt: string };
 export type Reddit = { words: string[]; every: Every; assistant: string; threads: Thread[] };
 export type { Every };

@@ -4,6 +4,7 @@ import { api, ApiError, messageOf } from "../api";
 import { ConfirmButton, CopyButton, useAction, useToast } from "../feedback";
 import { needsPerson, plural, when } from "../format";
 import type { Account, PlatformInfo, Version } from "../types";
+import { AiRuleNote } from "../ai-rule";
 import { Assist } from "./assist";
 import { SAVE_TEXT, useAutosave } from "./autosave";
 import { MediaPicker, type File_ } from "./media";
@@ -93,6 +94,7 @@ export function VersionPane({ v, original, platform, accounts, timezone, rewriti
         )}
 
         {issues("block")}
+        {platform.aiRule && !locked && <AiRuleNote rule={platform.aiRule}>{content.text.includes(platform.aiRule.line) ? "The text has a line that says AI helped. You can change its words." : `If AI helped with this one, make sure the text says so, for example: “${platform.aiRule.line}”`}</AiRuleNote>}
         <Composer v={{ platform: v.platform, platformName: platform.name, format: format.id, settings, body: format.body, content, files, comment: v.firstComment, account: v.account && account ? { ...v.account, ...account } : v.account, titled: format.needsTitle || format.body === "outline" || format.media.min > 0 }}
           length={thread ? undefined : counts[0]} onEdit={locked ? undefined : open} onPost={!locked && (v.status === "draft" || holds) ? onSchedule : undefined} />
         <p className="between meta"><span>{platform.formats.length > 1 ? format.name : ""}</span><span className="num">{total}</span></p>

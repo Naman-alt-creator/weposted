@@ -12,7 +12,7 @@ import { addThread, changeThread, draftReply, findNew, redditOf, setWords } from
 import { changePart, drawFor, geoOf, llmsFor, markFix, MAX_QUESTIONS, MAX_RIVALS, newArticle, refreshArticle, rewriteSeo, runGeo, runSeo, runSpeed, seoOf, setRivals, setupOf, suggestQuestions, suggestTopics, writePitch } from "@/core/search";
 import type { AutoAgent } from "@/db/schema";
 import { platform } from "@/platforms";
-import { toHtml } from "@/platforms/blog";
+import { toHtml, withAiLine } from "@/platforms/blog";
 import { getDb, schema } from "@/db";
 import { addPost, addVersion, showMedia } from "./content";
 import { op, type Context } from "./define";
@@ -38,7 +38,7 @@ async function postFor(ctx: Context, row: typeof a.$inferSelect) {
   await (await getDb()).update(a).set({ postId: post.id }).where(eq(a.id, row.id));
   return { postId: post.id };
 }
-const blogsOf = async (ctx: Context) => (await accountsOf(ctx.workspaceId)).filter((x) => platform(x.platform).group === "blog").map((x) => ({ accountId: x.id, platform: x.platform, name: platform(x.platform).name, handle: x.handle }));
+const blogsOf = async (ctx: Context) => (await accountsOf(ctx.workspaceId)).filter((x) => platform(x.platform).group === "blog").map((x) => ({ accountId: x.id, platform: x.platform, name: platform(x.platform).name, handle: x.handle, aiRule: platform(x.platform).aiRule ?? null }));
 /** Each connected blog, and how far this article got there. */
 async function outOf(ctx: Context, row: typeof a.$inferSelect) {
   const [blogs, versions] = await Promise.all([blogsOf(ctx), row.postId ? (await getDb()).select().from(v).where(and(eq(v.postId, row.postId), eq(v.workspaceId, ctx.workspaceId))) : []]);
@@ -189,23 +189,23 @@ export const searchOps = [
     input: z.object({ about: z.string().trim().max(500).default("").describe("What it shows"), text: z.string().max(100_000).default("").describe("The post it goes with. Used to work out what to show when `about` is empty"), change: z.string().trim().max(300).default("").describe("With `about`: what to do differently this time, such as: at night"), look: z.enum(["illustration", "photo", "simple"]).default("illustration"), shape: z.enum(["square", "wide", "tall"]).default("square") }), run: async (ctx, i) => showMedia(await drawFor(ctx.workspaceId, i)),
   }),
   op({
-    name: "articles.publish", summary: "Get an article ready for a connected blog, word for word, with its picture, page address and description. Changes made since are taken over until it is approved. Returns the version; next, use posts.approve now or for a set time, once the person says yes.", scope: "write", method: "POST", path: "/articles/{id}/publish", input: z.object({ id, accountId: z.string().describe("One of the blogs from articles.get") }),
+    name: "articles.publish", summary: "Get an article ready for a connected blog, word for word, with its picture, page address and description. Where the platform wants to be told that AI helped, a line that says so is added. Changes made since are taken over until it is approved. Returns the version; next, use posts.approve now or for a set time, once the person says yes.", scope: "write", method: "POST", path: "/articles/{id}/publish", input: z.object({ id, accountId: z.string().describe("One of the blogs from articles.get") }),
     async run(ctx, i) {
       const row = await find(ctx, i.id);
       if (!row.body.trim()) throw new AppError("invalid", "The article is empty.");
       const account = (await blogsOf(ctx)).find((x) => x.accountId === i.accountId);
       if (!account) throw new AppError("not_found", "That blog isn't connected.");
       const { postId } = await postFor(ctx, row);
-      const p = platform(account.platform), keys = Object.keys(p.settings?.shape ?? {}), mediaIds = row.mediaId && p.formats[0].media.max ? [row.mediaId] : [];
+      const p = platform(account.platform), text = withAiLine(p, row.body.trim()), keys = Object.keys(p.settings?.shape ?? {}), mediaIds = row.mediaId && p.formats[0].media.max ? [row.mediaId] : [];
       const page = Object.fromEntries(Object.entries({ slug: row.slug, description: row.description }).filter(([k, x]) => x && keys.includes(k)));
       const db = await getDb();
       const [had] = await db.select().from(v).where(and(eq(v.postId, postId), eq(v.accountId, i.accountId)));
       if (had) {
         // What the person changed on the post itself stays, unless the article is newer.
-        if (["draft", "failed"].includes(had.status) && row.updatedAt > had.updatedAt) await db.update(v).set({ content: { ...had.content, title: row.title, text: row.body.trim() }, mediaIds, settings: { ...had.settings, ...page }, updatedAt: new Date() }).where(eq(v.id, had.id));
+        if (["draft", "failed"].includes(had.status) && row.updatedAt > had.updatedAt) await db.update(v).set({ content: { ...had.content, title: row.title, text }, mediaIds, settings: { ...had.settings, ...page }, updatedAt: new Date() }).where(eq(v.id, had.id));
         return { postId, versionId: had.id };
       }
-      const made = await addVersion(ctx, { postId, platform: account.platform, accountId: account.accountId, title: row.title, text: row.body.trim(), mediaIds, settings: { ...(await usualSettings(ctx.workspaceId, account.platform, account.accountId)), ...page } });
+      const made = await addVersion(ctx, { postId, platform: account.platform, accountId: account.accountId, title: row.title, text, mediaIds, settings: { ...(await usualSettings(ctx.workspaceId, account.platform, account.accountId)), ...page } });
       return { postId, versionId: made.id };
     },
   }),

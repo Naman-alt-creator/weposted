@@ -100,6 +100,16 @@ export type PublishContext = Session & {
 };
 export type Published = { externalId: string; url?: string };
 
+/** What a platform asks of texts AI helped write. */
+export type AiRule = {
+  /** Added to what the agents write, where the person can change it before approving. */
+  line: string;
+  /** The rule in plain words, shown to the person beside the version. */
+  says: string;
+  /** The platform's own page with the rule. */
+  from: string;
+};
+
 /**
  * Everything WePosted knows about a platform lives in one adapter. To add a platform, write an adapter
  * and list it in index.ts: the API, MCP server, CLI, checks, AI adaptation and scheduler pick it up.
@@ -126,6 +136,8 @@ export type Platform = {
   advice?: { text: string; from?: string }[];
   /** Writing guidance for the AI. */
   brief: string;
+  /** Only for a platform that wants to be told when AI helped. */
+  aiRule?: AiRule;
   metrics: MetricName[];
   tracksFollowers: boolean;
   /** "assisted" platforms have no publishing API: WePosted prepares the post and reminds the person to publish it. */

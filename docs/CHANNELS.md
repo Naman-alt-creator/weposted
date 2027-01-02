@@ -21,6 +21,8 @@ Planned weeks leave out Dev.to and Product Hunt: an article or a launch is writt
 
 Articles from the Writer agent can also go to WordPress, Webflow, Wix, HubSpot, Ghost, Dev.to and Hashnode. If they are Markdown files in a GitHub repository, connect it as described in [Coding agent](CODING_AGENT.md) and WePosted proposes each one in a pull request.
 
+Dev.to has [rules for articles AI helped write](https://dev.to/guidelines-for-ai-assisted-articles-on-dev), read on 2 January 2027. They must say so, have their facts checked, and may not promote a business, including your own. So WePosted ends every Dev.to version an agent wrote with "This article was written with the help of AI.", which you can change before you approve. Its agent writes without a pitch or links to your product. An article from the Writer agent was written for your own site, so you review its Dev.to version first and take out what sells. Text you send as it is stays as it is: if AI helped with it, add the line yourself.
+
 The rest of this page covers everything there is code for. The others are finished and tested, but the app doesn't offer them. An account connected earlier keeps working. To offer one on your own server, move it from `RESTING` to `PLATFORMS`.
 
 ## Works with a key or an address
@@ -32,7 +34,7 @@ Nothing to set up on the server.
 | Bluesky | App password | | Test servers |
 | Mastodon, any server | Sign-in on that server | | Test servers |
 | [Webhook](WEBHOOK.md) | Address, with an optional signing secret | | Test servers |
-| Dev.to | API key | Up to 4 tags | Test servers |
+| Dev.to | API key | Up to 4 tags. Articles AI helped write say so | Test servers |
 | Hashnode | Access token | Publishing from other apps needs the blog's Pro plan | Test servers |
 | Ghost | API URL and Admin API key | Posts go on the site and are not emailed | Test servers |
 | WordPress | Site address, username, application password | The site must use https | Test servers |

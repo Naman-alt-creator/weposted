@@ -2,7 +2,7 @@
 import { Marked } from "marked";
 import { z } from "zod";
 import { links } from "./text";
-import type { PublishContext } from "./types";
+import type { Platform, PublishContext } from "./types";
 
 const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const web = (href: string) => /^(https?:|mailto:)/i.test(href);
@@ -25,6 +25,12 @@ export function splitTags(text: string, max: number): { text: string; tags: stri
   const last = lines.at(-1)?.trim() ?? "";
   if (!last || last.split(/[\s,]+/).some((w) => !/^#[\p{L}\p{N}_-]+$/u.test(w))) return { text: text.trimEnd(), tags: [] };
   return { text: lines.slice(0, -1).join("\n").trimEnd(), tags: [...new Set(last.split(/[\s,]+/).map((t) => t.slice(1)))].slice(0, max) };
+}
+/** A text an agent wrote, with the platform's line about AI at the end, above any closing hashtags. Other platforms' texts stay as they are. */
+export function withAiLine({ aiRule }: Pick<Platform, "aiRule">, text: string): string {
+  if (!aiRule || !text.trim() || text.includes(aiRule.line)) return text;
+  const body = splitTags(text, 0).text;
+  return [body, aiRule.line, text.trimEnd().slice(body.length).trim()].filter(Boolean).join("\n\n");
 }
 /** The first web address in a text, without the punctuation of the sentence around it. */
 export const firstLink = (text: string) => links(text)[0]?.replace(/[.,;:!?]+$/, "");
