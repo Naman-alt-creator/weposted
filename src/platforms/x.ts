@@ -65,7 +65,7 @@ export const x: Platform = {
   ],
   brief: `X post. Hard limit 280 characters per post; every link counts as 23. Say one sharp thing in plain, compact language. No hashtags unless essential, and never more than one.
 Format "post": put everything in text. Format "thread": put each post in parts (3-8 posts), the first one a hook that stands alone, one idea per post, the last one a takeaway or call to action. Don't number the posts.
-Prefer a single post when the idea fits; use a thread when the original has several distinct points worth keeping.`,
+Write a single post: pick the one line of the original a reader would pass on, and leave the rest out. Use a thread only when the point can't be understood without its parts, and then as few as possible.`,
   metrics: ["impressions", "likes", "comments", "shares", "saves"],
   tracksFollowers: true,
   publishing: "api",

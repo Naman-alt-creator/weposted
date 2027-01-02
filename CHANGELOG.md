@@ -2,6 +2,18 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
+## 2 January 2027, sixth release
+
+**New**
+- Posts that help no longer all look alike. They take turns: a worked example, a straight answer, steps, a common mistake and a point of view. Only one of the five is a list
+- Ideas that help come with a made-up case, and the post shows it being done
+
+**Changed**
+- The editor also asks whether the post shows its advice on an example, and whether a line about the company belongs there
+- Planned posts are a single post on X, which charges for each one. Ask for threads in the X agent's instructions to get them back
+- Versions keep the form of the original: no added lists, closing questions or lines about the company
+- Lessons from your edits no longer turn into one layout for every post
+
 ## 2 January 2027, fifth release
 
 **New**

@@ -101,9 +101,11 @@ export type Plan = {
 };
 /** What a post is for: teaching the reader something, telling what happened, or showing the product. Older ideas don't say. */
 export type IdeaKind = "help" | "story" | "product";
-export type Idea = { topic: string; title: string; angle: string; lines: string[]; postId?: string; kind?: IdeaKind; /** What the reader asks, for a post that helps. */ question?: string; /** What such a post teaches. */ points?: string[] };
+export type Idea = { topic: string; title: string; angle: string; lines: string[]; postId?: string; kind?: IdeaKind; /** What the reader asks, for a post that helps. */ question?: string; /** What such a post teaches. */ points?: string[]; /** A made-up case it can show, with the real words or numbers. */ example?: string };
+/** How a post that helps is built. They take turns, so a week doesn't read like one post five times. */
+export type Shape = "example" | "answer" | "steps" | "mistake" | "opinion";
 /** What a planned post needs beyond its title. */
-export type Brief = Pick<Idea, "kind" | "question" | "points">;
+export type Brief = Pick<Idea, "kind" | "question" | "points" | "example"> & { shape?: Shape };
 export type Customer = { who: string; now: string; trigger: string };
 export type Message = { who: string; say: string; proof: string };
 export type Doubt = { doubt: string; answer: string };

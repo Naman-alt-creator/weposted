@@ -16,6 +16,7 @@ const IdeaShape = z.object({
   title: z.string().describe("What the post would say, as one plain sentence under 90 characters."),
   angle: z.string().describe("One sentence: why a reader who has never heard of them would care."),
   points: z.array(z.string()).max(5).describe("For help: 2-5 things the post teaches, each a concrete step, check, example or rule of thumb with its reason. Otherwise empty."),
+  example: z.string().describe("For help: one case the post can show from start to finish, in 1-3 sentences: who it is about, and the actual words, numbers or choices before and after. Make up a realistic one about someone like the reader. Never about this company, a real person or a real company. Otherwise empty."),
   lines: z.array(z.string()).max(4).describe("For story and product: 1-4 lines copied word for word from the pages. The idea rests on these. For help: only lines the post needs to mention, usually none."),
 });
 
@@ -84,9 +85,9 @@ const keep = (found: z.infer<typeof IdeaShape>[], text: string, topics: Plan["to
   let left = product;
   return found.flatMap((i): Idea[] => {
     const lines = grounded([i], text)[0]?.lines ?? [], points = i.points.map((p) => clip(p, 300)).filter(Boolean);
-    if (!i.title.trim() || (i.kind === "help" ? points.length < 2 : !lines.length)) return [];
+    if (!i.title.trim() || (i.kind === "help" ? points.length < 2 || !i.example.trim() : !lines.length)) return [];
     if (i.kind === "product" && left-- <= 0) return [];
-    return [{ kind: i.kind, topic: named(i.topic), title: clip(i.title, 300), angle: clip(i.angle, 400), lines, ...(i.kind === "help" ? { question: clip(i.question, 300), points } : {}) }];
+    return [{ kind: i.kind, topic: named(i.topic), title: clip(i.title, 300), angle: clip(i.angle, 400), lines, ...(i.kind === "help" ? { question: clip(i.question, 300), points, example: clip(i.example, 600) } : {}) }];
   });
 };
 /** One post in five may be about the product. */

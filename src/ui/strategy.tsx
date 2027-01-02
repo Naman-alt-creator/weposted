@@ -144,6 +144,7 @@ function Plan({ strategy }: { strategy: Strategy }) {
               <textarea aria-label={`Idea ${n + 1}`} rows={1} maxLength={300} value={idea.title} onChange={(e) => set({ ideas: v.ideas.map((x, i) => (i === n ? { ...x, title: e.target.value } : x)) })} />
               {idea.angle && <p className="muted">{idea.angle}</p>}
               {!!idea.points?.length && <ul className="points muted">{idea.points.map((l) => <li key={l}>{l}</li>)}</ul>}
+              {idea.example && <p className="muted">Example: {idea.example}</p>}
               {idea.lines.some((l) => l !== idea.title) && <blockquote className="meta">{idea.lines.map((l) => <p key={l}>{l}</p>)}</blockquote>}
               <div>{idea.postId ? <a className="btn small" href={`/compose/${idea.postId}`}>Open the draft</a> : <button type="button" className="btn small" disabled={!!busy} onClick={() => write(n)}>{busy === `write${n}` ? "Writing…" : "Write this post"}</button>}</div>
             </article>

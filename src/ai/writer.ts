@@ -3,7 +3,7 @@ import { AppError } from "@/core/errors";
 import { charged } from "@/core/plans";
 import { spelledOut } from "@/core/rules";
 import type { schema } from "@/db";
-import type { Brief, Issue, Plan, VersionContent } from "@/db/schema";
+import type { Brief, Issue, Plan, Shape, VersionContent } from "@/db/schema";
 import { formatOf, platform } from "@/platforms";
 import { withAiLine } from "@/platforms/blog";
 import { checkVersion } from "@/platforms/check";
@@ -35,7 +35,7 @@ export function voice(b: Brand): string {
     b.plan?.voice?.length && `Rules for sounding like them:\n${b.plan.voice.map((l) => `- ${l}`).join("\n")}`,
     b.tones.length && `Tone: ${b.tones.join(", ")}`,
     b.useWords.length && `Words they like to use, where they fit naturally: ${b.useWords.join(", ")}`,
-    b.lessons?.length && `What their own edits to past drafts show they want. Follow these:\n${b.lessons.map((l) => `- ${l}`).join("\n")}`,
+    b.lessons?.length && `What their own edits to past drafts show they want. Follow these. When a post has a form of its own, that form decides about lists and layout:\n${b.lessons.map((l) => `- ${l}`).join("\n")}`,
     b.instructions && `Their own instructions for everything written for them. Follow these unless a channel's own rules say otherwise:\n${b.instructions}`,
     b.callToAction && `Preferred call to action: ${b.callToAction}`,
     b.bannedWords.length && `Never use these words: ${b.bannedWords.join(", ")}`,
@@ -81,9 +81,10 @@ export async function generateChecked(b: Brand, prompt: string, brief?: Brief): 
   const known = [b.about, b.audience, b.message, b.plan?.model, b.plan?.features?.join("\n"), b.plan?.position, prompt].filter(Boolean).join("\n\n");
   const write = async (avoid?: string[]) => {
     const d = await generate(b, { prompt, length: "medium", avoid });
+    const list = brief?.shape && brief.shape !== "steps" && isList(d.body) ? ["It is a list. This one should be running text."] : [];
     const [notes, read] = await Promise.all([unsupported(b.workspaceId, known, d.body, brief?.kind === "help" ? "help" : "post"), brief && review(b.workspaceId, d.body, brief)]);
     const wrong = notes.filter((n) => n.code !== "unchecked").map((n) => n.message), { weak, rough } = read ?? { weak: [], rough: [] };
-    return { post: { ...d, notes, weak }, todo: [...wrong, ...weak, ...rough], /** A wrong fact or nothing to say is worse than a clumsy line. */ bad: 10 * (wrong.length + weak.length) + rough.length };
+    return { post: { ...d, notes, weak }, todo: [...wrong, ...weak, ...rough, ...list], /** A wrong fact or nothing to say is worse than a clumsy line. */ bad: 10 * (wrong.length + weak.length) + rough.length + list.length };
   };
   const first = await write();
   if (!first.todo.length) return first.post;
@@ -104,11 +105,25 @@ export type Idea = { title: string; angle: string; lines: string[]; prompt: stri
 export const ideaPrompt = (i: { title: string; angle: string; lines: string[] } & Brief) => [
   i.title, i.question && `A reader asks: ${i.question}`, i.angle,
   i.points?.length && `Teach this, in your own order. Leave out what doesn't earn its place:\n${i.points.map((p) => `- ${p}`).join("\n")}`,
+  i.example && `An example to show. It is made up, so let the reader see that, as in "Say you run...":\n${i.example}`,
   i.lines.length && `What the notes say:\n${i.lines.map((l) => `- ${l}`).join("\n")}`,
   i.kind && HOW[i.kind],
+  i.shape && `The form of this post:\n${SHAPES[i.shape]}`,
 ].filter(Boolean).join("\n\n");
+const SHAPES: Record<Shape, string> = {
+  example: "Walk through the example. Open inside it, with what was there before. Then what changes and why, then what it looks like after. Running text, no list.",
+  answer: "Answer the question in the first line, in plain words. Then the reason, the example, and when the answer doesn't hold. At most 120 words. Running text, no list.",
+  steps: "3 to 5 numbered steps in the order someone does them, with the example carried through the steps. One or two lines each.",
+  mistake: "Open with what people usually do, the way they would say it. Then why it seems right, what goes wrong, and what to do instead, shown on the example. Running text, no list.",
+  opinion: "Take a side on something people in this field disagree about, and say it in the first line. Then the reason, the example that shows it, and who it isn't true for. Running text, no list.",
+};
+const TURNS: Shape[] = ["example", "answer", "steps", "mistake", "opinion"];
+/** The forms for the next posts, going on where the last one stopped. */
+export const nextShapes = (last: string | null | undefined, n: number): Shape[] => Array.from({ length: n }, (_, k) => TURNS[(TURNS.indexOf(last as Shape) + 1 + k) % TURNS.length]);
+/** Three lines or more that start with a number or a bullet. */
+export const isList = (t: string) => (t.match(/^\s*(\d+[.)]|[-•*–])\s+\S/gm) ?? []).length > 2;
 const HOW = {
-  help: "Write it so someone who never buys anything can use it today. General know-how about the subject is welcome, and so is an example, as long as it is clear that the example is made up. No studies, statistics or quotes, and nothing about the writer, their company, product or customers that isn't in the notes. Don't pitch. If they have a preferred call to action, it may be one short line at the end.",
+  help: "Write it so someone who never buys anything can use it today. Show it being done, don't only say what to do: the actual words, numbers or choices. General know-how about the subject is welcome. No studies, statistics or quotes, and nothing about the writer, their company, product or customers that isn't in the notes. Don't pitch. If they have a preferred call to action, close with it as one short line, close to its own words. If not, leave out what they make, unless their own edits show they want it mentioned: then one plain line on what it does for this reader.",
   story: "Tell what happened the way the notes do, and leave the reader with one thing they can take from it. Add no details.",
   product: "Show what changes for the reader with one concrete case from the notes. No announcement and no list of features.",
 };
@@ -184,12 +199,13 @@ export async function adapt(b: Brand, o: AdaptFrom): Promise<Adapted> {
   return { ...a, content: { ...a.content, text: withAiLine(platform(o.platform), a.content.text) } };
 }
 
-type AdaptFrom = { platform: string; format?: string; original: { title: string; body: string }; media: MediaInfo[]; instruction?: string; /** The network charges a lot for links, and the plan leaves them out. */ noLinks?: boolean };
+type AdaptFrom = { /** Planned without anyone choosing a format: a single post where each one costs money. */ lean?: boolean; platform: string; format?: string; original: { title: string; body: string }; media: MediaInfo[]; instruction?: string; /** The network charges a lot for links, and the plan leaves them out. */ noLinks?: boolean };
 async function rewriteFor(b: Brand, o: AdaptFrom): Promise<Adapted> {
   const p = platform(o.platform);
   // Formats the attached files allow. Missing media is fine at this stage: the person can add it later.
   const kinds = o.media.map((m) => m.kind);
-  const allowed = p.formats.filter((f) => (o.format ? f.id === o.format : kinds.length <= f.media.max && kinds.every((k) => f.media.kinds.includes(k))));
+  const short = o.lean && p.charges && p.formats.some((f) => f.body === "single") && !/thread/i.test(b.channelRules[p.id] ?? "");
+  const allowed = p.formats.filter((f) => !(short && f.body === "thread")).filter((f) => (o.format ? f.id === o.format : kinds.length <= f.media.max && kinds.every((k) => f.media.kinds.includes(k))));
   const formats = allowed.length ? allowed : [formatOf(p, o.format ?? p.formats[0].id)];
   const original = [o.original.title, o.original.body].filter(Boolean).join("\n\n");
 
@@ -209,6 +225,7 @@ async function rewriteFor(b: Brand, o: AdaptFrom): Promise<Adapted> {
   const system = `${writerSystem(b)}
 
 You are the ${p.name} agent: you look after this one channel and know what works there. You adapt an existing post for ${p.name}. Keep its message, facts and intent, but rebuild the structure, length, hook, tone and call to action so it reads as if it was written for ${p.name} first. Never just trim or copy it.
+Keep its form: running text stays running text, steps stay steps, and an example stays an example with its real words and numbers. Where there is little room, keep the one sharpest thing and drop the rest whole, in normal sentences, not in note form. Don't add a closing question or a line about the company that the original doesn't have. The person's own rules for the channel win over this.
 ${o.noLinks ? "Leave every link and web address out, and end so the post is complete without one. Keep mentions from the original where they matter, and add none." : "Keep links and mentions from the original where they matter, and add none."}
 <platform>
 ${channelGuide(b, p)}
@@ -227,6 +244,7 @@ ${channelGuide(b, p)}
     // Media and settings are the person's job, not the writer's.
     const wrong = issues.filter((i) => !i.code.startsWith("media") && i.code !== "settings");
     if (o.noLinks && charged({ platform: p.id, format, content })?.links) wrong.push({ level: "block", code: "link", message: "It has a link or a web address in it. Leave it out." });
+    if (isList(text) && !isList(original) && !b.channelRules[p.id]) wrong.push({ level: "warn", code: "form", message: "It became a list, and the original isn't one. Keep it as running text." });
     const notes = await meaningIssues(b.workspaceId, original, content);
     return { format, content, notes, wrong: [...wrong, ...notes.filter((n) => n.code !== "unchecked")] };
   };

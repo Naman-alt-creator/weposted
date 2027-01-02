@@ -43,7 +43,7 @@ export const CHANNELS_PER_DRAFT = 8;
 /** What a draft with its versions costs on the light model at most, in cents. Kept aside, so extra help never uses up the money for drafts. */
 export const LIGHT_DRAFT = 1.25;
 /** The same for someone with this many channels: the post itself, written at most twice and read by the fact check and the editor each time, then a version and its check for each. */
-export const lightDraft = (channels: number) => Math.min(LIGHT_DRAFT, 0.33 + 0.13 * Math.max(1, channels));
+export const lightDraft = (channels: number) => Math.min(LIGHT_DRAFT, 0.42 + 0.13 * Math.max(1, channels));
 /** What someone without a plan may use of the AI, once: enough to see a strategy made from their own link. */
 const TASTE = 15;
 /** How many people may have that look in one day, so a rush or someone with many addresses can't empty the AI account. */
@@ -265,7 +265,7 @@ export async function aiSpent(userId: string, from: Date): Promise<number> {
 
 const DRAFTING = /^(generate|review|adapt:|check|week|article|geo|aeo|reddit|picture|code)/;
 /** The most each job reads and writes in one go, in tokens. Tells what it would cost on a better model before it starts. */
-const SIZES: [RegExp, input: number, output: number][] = [[/^generate$/, 6_000, 4_000], [/^review$/, 3_000, 1_500], [/^(week|ideas)$/, 12_000, 6_000], [/^article$/, 45_000, 9_000], [/^(strategy|learn)$/, 40_000, 10_000], [/^code$/, 30_000, 4_500], [/^(adapt:|edit:|chat$)/, 6_000, 2_500]];
+const SIZES: [RegExp, input: number, output: number][] = [[/^generate$/, 6_000, 4_000], [/^review$/, 3_000, 2_000], [/^(week|ideas)$/, 12_000, 6_000], [/^article$/, 45_000, 9_000], [/^(strategy|learn)$/, 40_000, 10_000], [/^code$/, 30_000, 4_500], [/^(adapt:|edit:|chat$)/, 6_000, 2_500]];
 export function mostCents(task: string, model: string) {
   const [, i, o] = SIZES.find(([x]) => x.test(task)) ?? [null, 20_000, 4_000];
   return aiCents(model, i, o);

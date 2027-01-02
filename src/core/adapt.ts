@@ -74,7 +74,7 @@ export async function connectedPlatforms(workspaceId: string): Promise<string[]>
 }
 
 /** Write a version of a post for each platform, all at once. Reports what was skipped and what failed. */
-export async function adaptPost(workspaceId: string, i: { id: string; platforms?: string[]; instruction?: string; overwrite: boolean }) {
+export async function adaptPost(workspaceId: string, i: { id: string; platforms?: string[]; instruction?: string; overwrite: boolean; lean?: boolean }) {
   const db = await getDb();
   const post = await getPost(workspaceId, i.id);
   if (!post.body.trim()) throw new AppError("invalid", "Write something first.");
@@ -101,7 +101,7 @@ export async function adaptPost(workspaceId: string, i: { id: string; platforms?
   const written = new Set([...existing.filter((x) => x.written).map((x) => x.id), ...work.map((x, n) => x.replace?.id ?? `new-${n}`)]);
   const giveBack = work.length ? await takeDraft(workspaceId, { id: post.id, channels: written.size }) : null;
   const results = await eachLimited(work, 5, async ({ p, replace }) => {
-    const a = await adapt(brand, { platform: p, original: post, media, instruction: i.instruction, noLinks: await withoutLinks(workspaceId, p) });
+    const a = await adapt(brand, { platform: p, original: post, media, instruction: i.instruction, lean: i.lean, noLinks: await withoutLinks(workspaceId, p) });
     const values = { format: a.format, content: a.content, written: a.content, learnedAt: null, notes: a.notes, mediaIds: filesFor(p, a.format, media), sourceHash: sourceHash(post), edited: false, updatedAt: new Date() };
     if (replace) {
       // Only replace the draft that was there when we started, in case the person edited it meanwhile.

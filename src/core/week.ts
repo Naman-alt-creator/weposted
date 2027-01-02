@@ -1,9 +1,9 @@
 // A week of posts, planned from the approved strategy: ideas, times and drafts. Nothing is scheduled until a person approves the week.
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { moreIdeas, productRoom, sameIdea } from "@/ai/strategy";
-import { generateChecked, ideaPrompt } from "@/ai/writer";
+import { generateChecked, ideaPrompt, nextShapes } from "@/ai/writer";
 import { getDb, schema, type DB } from "@/db";
-import type { Brief, Idea, Plan } from "@/db/schema";
+import type { Brief, Idea, Shape } from "@/db/schema";
 import { isConfigured, platform, PLATFORMS, weekly } from "@/platforms";
 import { adaptPost, connectedPlatforms } from "./adapt";
 import { provenTimes, topicResults } from "./analytics";
@@ -188,8 +188,16 @@ async function askedOf(workspaceId: string): Promise<string[]> {
   return [...new Set([...s.questions, ...s.asks, ...typed])].slice(0, 40);
 }
 
+type Planned = Idea & { shape?: Shape };
+/** What to write next, each post that helps in another form than the one before. */
+async function chooseIdeas(workspaceId: string, strategy: typeof st.$inferSelect, want: number): Promise<{ ideas: Planned[]; note: string }> {
+  const { ideas, note } = await findIdeas(workspaceId, strategy, want);
+  const [last] = await (await getDb()).select({ shape: sql<string>`${wp.brief}->>'shape'` }).from(wp).where(and(eq(wp.workspaceId, workspaceId), sql`${wp.brief}->>'shape' IS NOT NULL`)).orderBy(desc(wp.at)).limit(1);
+  const shapes = nextShapes(last?.shape, ideas.length);
+  return { note, ideas: ideas.map((i) => (i.kind === "help" ? { ...i, shape: shapes.shift() } : i)) };
+}
 /** Unused ideas from the strategy first, then new ones: most answer what readers ask, a few are about the company. */
-async function chooseIdeas(workspaceId: string, strategy: typeof st.$inferSelect, want: number): Promise<{ ideas: Plan["ideas"]; note: string }> {
+async function findIdeas(workspaceId: string, strategy: typeof st.$inferSelect, want: number): Promise<{ ideas: Idea[]; note: string }> {
   const db = await getDb();
   const [planned, written] = await Promise.all([
     db.select({ title: wp.title, kind: sql<string | null>`${wp.brief}->>'kind'` }).from(wp).where(eq(wp.workspaceId, workspaceId)).orderBy(desc(wp.createdAt)).limit(200),
@@ -250,7 +258,7 @@ export async function runWritePost(job: Job) {
     const channels = await writesFor(workspaceId);
     const missing = channels.filter((c) => !has.some((h) => h.platform === c));
     if (missing.length) {
-      const { failed } = await adaptPost(workspaceId, { id: postId, platforms: missing, overwrite: false });
+      const { failed } = await adaptPost(workspaceId, { id: postId, platforms: missing, overwrite: false, lean: true });
       if (failed.length) throw new AppError("unavailable", failed.map((f) => f.reason).filter((r, n, all) => all.indexOf(r) === n).join(" "));
     }
     await db.update(wp).set({ status: "written", error: "" }).where(eq(wp.id, item.id));
@@ -278,7 +286,7 @@ async function writeOriginal(item: WeekPost): Promise<string | null> {
   });
 }
 
-const briefOf = ({ kind, question, points }: Idea): Brief => ({ ...(kind ? { kind } : {}), ...(question ? { question } : {}), ...(points?.length ? { points } : {}) });
+const briefOf = ({ kind, question, points, example, shape }: Planned): Brief => ({ ...(example ? { example } : {}), ...(shape ? { shape } : {}), ...(kind ? { kind } : {}), ...(question ? { question } : {}), ...(points?.length ? { points } : {}) });
 const some = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 /** One notification when nothing in a week is being written any more. */
 async function tellOnce(workspaceId: string, starts: string) {

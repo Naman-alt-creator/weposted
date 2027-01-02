@@ -116,7 +116,7 @@ export const linkedin: Platform = {
     { text: "One idea per post, with the point in the first two lines." },
   ],
   brief: `LinkedIn post for a professional audience. 80-250 words. The first line must earn the click on "see more" (under about 200 characters).
-Short paragraphs of 1-2 sentences with blank lines between them. One clear idea, a concrete lesson or point of view, and a closing question or next step.
+Short paragraphs of 1-2 sentences with blank lines between them. One clear idea, and a concrete lesson or point of view. Stop when the point is made. End on a question only when the original does.
 At most 3 relevant hashtags at the end, or none. No Markdown: LinkedIn shows it as plain characters.
 Format "document": parts hold the copy for each slide of a PDF carousel (5-10 slides), text is the post above it, and title is the document title.`,
   // Read when asked, so screens never promise numbers this app may not read.

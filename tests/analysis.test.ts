@@ -10,7 +10,7 @@ const PLAN = {
   name: "Loafly", category: "Payroll software", cta: "Start free", position: "For bakeries with changing shifts.", customers: [], messages: [], doubts: [], channels: [], month: [], about: "Payroll for small bakeries.", audience: "Bakery owners with fewer than ten people.", tone: "Plain and warm.", message: "Payday should take ten minutes.", perWeek: 5,
   model: "A monthly subscription for each bakery.", features: ["Pays staff on changing shifts"], voice: ["Say payday, not payroll run."], marketing: ["Write what bakers ask before the first payday."],
   topics: [{ name: "Payday", why: "It happens every month." }],
-  ideas: ["Payday slips when shifts change", "An office payroll tool misses the night shift", "Ten people need ten different hours", "The bank opens after the bakers start", "Small teams get the big tools"].map((title) => ({ kind: "story", question: "", points: [], topic: "Payday", title, angle: "Every baker with staff meets this.", lines: ["We run payroll for bakeries with fewer than ten people"] })),
+  ideas: ["Payday slips when shifts change", "An office payroll tool misses the night shift", "Ten people need ten different hours", "The bank opens after the bakers start", "Small teams get the big tools"].map((title) => ({ kind: "story", question: "", points: [], example: "", topic: "Payday", title, angle: "Every baker with staff meets this.", lines: ["We run payroll for bakeries with fewer than ten people"] })),
 };
 const answer = (body: any): unknown => {
   const p = body.text.format.schema.properties, input = String(body.input);

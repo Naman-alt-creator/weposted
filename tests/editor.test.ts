@@ -9,7 +9,7 @@ const jobOf = (body: any): Job => {
   return i.includes("strict editor") ? "editor" : i.includes("notes it was written from") ? "facts" : i.includes("adapted for another platform and report") ? "meaning" : p.includes("new post ideas for next week") ? "ideas" : p.includes("Available formats") ? "version" : "post";
 };
 let say: Partial<Record<Job, (n: number, text: string) => unknown>> = {};
-const FINE = { takeaway: "How to check a payslip in a minute.", anyone: "", opening: "", machine: [] };
+const FINE = { takeaway: "How to check a payslip in a minute.", anyone: "", example: "the hours on the rota", opening: "", pitch: "", machine: [] };
 const usual: Record<Job, unknown> = {
   ideas: { ideas: [] }, post: { title: "Check payslips", body: "Compare the hours on the rota with the hours on the slip." }, facts: { claims: [] }, editor: FINE,
   version: { format: "post", title: "", text: "Compare the hours on the rota with the hours on the slip.", parts: [] }, meaning: { added_claims: [], changed_meaning: [] },
@@ -29,7 +29,7 @@ vi.mock("openai", () => {
   return { default: OpenAI };
 });
 const { moreIdeas, productRoom } = await import("@/ai/strategy");
-const { generateChecked, ideaPrompt } = await import("@/ai/writer");
+const { adapt, generateChecked, ideaPrompt, isList, nextShapes } = await import("@/ai/writer");
 const { aiCents, LIGHT_DRAFT } = await import("@/core/plans");
 const { getBrand } = await import("@/core/versions");
 const { writeAhead } = await import("@/core/week");
@@ -43,12 +43,12 @@ afterAll(() => { process.env = before; });
 const count = (task: Job) => asked.filter((a) => a.task === task).length;
 const LINE = "We started after a missed payday in 2019.", PAGES = [{ url: "https://acme.test/", text: LINE }];
 const PLAN = { about: "", audience: "", tone: "", message: "", perWeek: 3, topics: [{ name: "Payday", why: "" }], ideas: [], customers: [{ who: "Bakery owners", now: "They count hours on paper.", trigger: "A wrong payslip." }], doubts: [{ doubt: "Will it handle night shifts?", answer: "" }] };
-const idea = (title: string, kind = "help", more = {}) => ({ kind, question: kind === "help" ? "How do I spot a wrong payslip?" : "", topic: "payday", title, angle: "", points: kind === "help" ? ["Compare with the rota", "Look at the overtime first"] : [], lines: kind === "help" ? [] : [LINE], ...more });
+const idea = (title: string, kind = "help", more = {}) => ({ kind, question: kind === "help" ? "How do I spot a wrong payslip?" : "", topic: "payday", title, angle: "", points: kind === "help" ? ["Compare with the rota", "Look at the overtime first"] : [], example: kind === "help" ? "Say Ana worked 38 hours and the slip says 35." : "", lines: kind === "help" ? [] : [LINE], ...more });
 
 describe("ideas that start from the reader", () => {
   it("hands over what readers ask, and keeps help without a quote", async () => {
     const me = await person("ideas-reader");
-    say.ideas = () => ({ ideas: [idea("Spot a wrong payslip"), idea("Vague advice", "help", { points: ["Be careful"] }), idea("Made-up story", "story", { lines: ["A customer cried"] }), idea("How it began", "story")] });
+    say.ideas = () => ({ ideas: [idea("Spot a wrong payslip"), idea("Vague advice", "help", { points: ["Be careful"] }), idea("Nothing to show", "help", { example: " " }), idea("Made-up story", "story", { lines: ["A customer cried"] }), idea("How it began", "story")] });
     const found = await moreIdeas(await getBrand(me.workspaceId), PLAN, PAGES, [], 5, { asked: ["how to check overtime pay"] });
     expect(found.map((i) => i.title)).toEqual(["Spot a wrong payslip", "How it began"]);
     expect(found[0]).toMatchObject({ kind: "help", topic: "Payday", question: "How do I spot a wrong payslip?", points: ["Compare with the rota", "Look at the overtime first"], lines: [] });
@@ -75,7 +75,7 @@ describe("ideas that start from the reader", () => {
 });
 
 describe("the editor", () => {
-  const WEAK = { takeaway: "", anyone: "It gives no example of a wrong payslip.", opening: "", machine: [] };
+  const WEAK = { takeaway: "", anyone: "It gives no example of a wrong payslip.", example: "the hours on the rota", opening: "", pitch: "", machine: [] };
   it("sends a weak draft back once, with the reasons", async () => {
     const b = await getBrand((await person("ed-fix")).workspaceId);
     say.editor = (n) => (n ? FINE : { ...WEAK, machine: ["hours on the slip", "not in the post"] });
@@ -87,21 +87,46 @@ describe("the editor", () => {
   });
   it("keeps the better of two drafts, and never stops a post when it can't be asked", async () => {
     const b = await getBrand((await person("ed-better")).workspaceId);
-    say.post = (n) => ({ title: "", body: n ? "Second" : "First" });
+    say.post = (n) => ({ title: "", body: `${n ? "Second" : "First"} on the hours on the rota` });
     say.editor = (n) => (n ? WEAK : { ...FINE, opening: "It starts slowly." });
-    expect(await generateChecked(b, "x", { kind: "help" })).toMatchObject({ body: "First", weak: [] });
+    expect(await generateChecked(b, "x", { kind: "help" })).toMatchObject({ body: "First on the hours on the rota", weak: [] });
     say.editor = () => new Error("down");
     expect(await generateChecked(b, "x", { kind: "help" })).toMatchObject({ weak: [] });
   });
   it("lets a post that teaches count, but not claim findings", async () => {
     const b = await getBrand((await person("ed-count")).workspaceId);
-    say.post = () => ({ title: "", body: "Do these 3 checks." });
+    say.post = () => ({ title: "", body: "Do these 3 checks on the hours on the rota." });
     expect((await generateChecked(b, "x", { kind: "help" })).notes).toEqual([]);
-    say.post = () => ({ title: "", body: "40% of payslips are wrong." });
+    say.post = () => ({ title: "", body: "40% of payslips are wrong, by the hours on the rota." });
     expect((await generateChecked(b, "x", { kind: "help" })).notes.map((n) => n.code)).toEqual(["new_number"]);
   });
+  it("wants to see it done, and a closing line that belongs there", async () => {
+    const b = await getBrand((await person("ed-shown")).workspaceId);
+    say.editor = () => ({ ...FINE, example: "Ana worked 38 hours" }); // an example the editor only imagined
+    expect((await generateChecked(b, "x", { kind: "help" })).weak).toEqual(["It says what to do, but never shows it done on an example."]);
+    expect((await generateChecked(b, "x", { kind: "story" })).weak).toEqual([]);
+    asked.length = 0; say.editor = (n) => (n ? FINE : { ...FINE, pitch: "compare the hours on the rota" });
+    await generateChecked(b, "x", { kind: "help" });
+    expect(asked.filter((a) => a.task === "post")[1].text).toContain("feels stuck on");
+  });
+  it("gives each post its own form, and lets the form decide about lists", async () => {
+    expect(nextShapes(undefined, 6)).toEqual(["example", "answer", "steps", "mistake", "opinion", "example"]);
+    expect(nextShapes("steps", 2)).toEqual(["mistake", "opinion"]);
+    expect([isList("1. a\n2. b\n3. c"), isList("Two things:\n- a\n- b"), isList("In 2024. We left.")]).toEqual([true, false, false]);
+    const b = await getBrand((await person("ed-form")).workspaceId), list = "1. the hours on the rota\n2. the slip\n3. the bank";
+    say.post = () => ({ title: "", body: list });
+    await generateChecked(b, "x", { kind: "help", shape: "steps" }); expect(count("post")).toBe(1);
+    await generateChecked(b, "x", { kind: "help", shape: "answer" }); expect(count("post")).toBe(3);
+    say.version = (n) => ({ format: "post", title: "", text: n ? "Look at the rota first." : list, parts: [] });
+    expect((await adapt(b, { platform: "linkedin", original: { title: "", body: "Look at the rota." }, media: [] })).content.text).toBe("Look at the rota first.");
+  });
+  it("writes one post for X unless someone wants a thread", async () => {
+    const b = await getBrand((await person("ed-x")).workspaceId), from = { platform: "x", original: { title: "", body: "Look at the rota." }, media: [] };
+    const formats = async (o: object, brand = b) => { asked.length = 0; await adapt(brand, { ...from, ...o }); return asked.find((a) => a.task === "version")!.text.includes("(Thread)"); };
+    expect([await formats({ lean: true }), await formats({}), await formats({ lean: true }, { ...b, channelRules: { x: "Always write threads" } })]).toEqual([false, true, true]);
+  });
   it("fits in the money kept for a draft, even when everything is written twice", () => {
-    const luna = (i: number, o: number) => aiCents("gpt-6-luna", i, o), most = 2 * (luna(6_000, 700) + luna(2_500, 250) + luna(3_000, 350));
+    const luna = (i: number, o: number) => aiCents("gpt-6-luna", i, o), most = 2 * (luna(6_000, 700) + luna(2_500, 250) + luna(3_000, 800));
     expect(most + 0.13 * PLATFORMS.filter((p) => weekly(p.id)).length).toBeLessThan(LIGHT_DRAFT);
   });
 
@@ -110,7 +135,7 @@ describe("the editor", () => {
     await db.insert(schema.strategies).values({ workspaceId: me.workspaceId, link: "", source: LINE, plan: { ...PLAN, perWeek: 7, ideas: [idea("Spot a wrong payslip"), idea("Payday on a holiday")] as never }, approvedAt: new Date() });
     ok(await me.web("POST", "/accounts/sandbox", { platform: "linkedin" }));
     say.editor = (_n, text) => (text.includes("Weak one") ? WEAK : FINE);
-    say.post = (_n, text) => ({ title: "", body: text.includes("Spot a wrong") ? "Weak one" : "Good one" });
+    say.post = (_n, text) => ({ title: "", body: text.includes("Spot a wrong") ? "Weak one on the hours on the rota" : "Good one on the hours on the rota" });
     await writeAhead(me.workspaceId); await work();
     const feed = async () => ok(await me.web("GET", "/feed")).items.filter((x: any) => x.kind === "post");
     const [held] = (await feed()).filter((x: any) => x.state === "held"), good = (await feed()).filter((x: any) => x.state === "ready");
@@ -126,6 +151,7 @@ describe("the editor", () => {
     ok(await me.web("POST", "/feed/use", { id: held.id })); await work();
     expect((await feed()).map((x: any) => x.state)).toEqual(["ready", "ready"]);
     expect(count("post")).toBe(wrote);
-    expect((await db.select().from(schema.weekPosts).where(eq(schema.weekPosts.workspaceId, me.workspaceId))).every((i) => i.status === "written" && i.brief.kind === "help")).toBe(true);
+    expect((await db.select().from(schema.weekPosts).where(eq(schema.weekPosts.workspaceId, me.workspaceId))).every((i) => i.status === "written" && i.brief.kind === "help" && i.brief.example)).toBe(true);
+    expect((await db.select().from(schema.weekPosts).where(eq(schema.weekPosts.workspaceId, me.workspaceId))).sort((a, b) => +a.at - +b.at).map((i) => i.brief.shape)).toEqual(["example", "answer"]);
   });
 });
