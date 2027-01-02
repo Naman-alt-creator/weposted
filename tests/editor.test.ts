@@ -9,7 +9,7 @@ const jobOf = (body: any): Job => {
   return i.includes("strict editor") ? "editor" : i.includes("notes it was written from") ? "facts" : i.includes("adapted for another platform and report") ? "meaning" : p.includes("new post ideas for next week") ? "ideas" : p.includes("Available formats") ? "version" : "post";
 };
 let say: Partial<Record<Job, (n: number, text: string) => unknown>> = {};
-const FINE = { takeaway: "How to check a payslip in a minute.", anyone: "", example: "the hours on the rota", shown: "full", first_line: "", stops: "yes", opening: "", pitch: "", machine: [] };
+const FINE = { takeaway: "How to check a payslip in a minute.", anyone: "", example: "the hours on the rota", shown: "full", first_line: "", line: "moment", stops: "yes", opening: "", pitch: "", machine: [] };
 const usual: Record<Job, unknown> = {
   ideas: { ideas: [] }, post: { title: "Check payslips", body: "Compare the hours on the rota with the hours on the slip." }, facts: { claims: [] }, editor: FINE,
   version: { format: "post", title: "", text: "Compare the hours on the rota with the hours on the slip.", parts: [] }, meaning: { added_claims: [], changed_meaning: [] },
@@ -28,8 +28,8 @@ vi.mock("openai", () => {
   }
   return { default: OpenAI };
 });
-const { countsAs, moreIdeas, productRoom } = await import("@/ai/strategy");
-const { adapt, generateChecked, ideaPrompt, isList, nextShapes } = await import("@/ai/writer");
+const { countsAs, freshFirst, moreIdeas, productRoom } = await import("@/ai/strategy");
+const { adapt, generateChecked, ideaPrompt, isList, nextShapes, opensWithTitle } = await import("@/ai/writer");
 const { aiCents, LIGHT_DRAFT } = await import("@/core/plans");
 const { getBrand } = await import("@/core/versions");
 const { writeAhead } = await import("@/core/week");
@@ -43,7 +43,7 @@ afterAll(() => { process.env = before; });
 const count = (task: Job) => asked.filter((a) => a.task === task).length;
 const LINE = "We started after a missed payday in 2019.", PAGES = [{ url: "https://acme.test/", text: LINE }];
 const PLAN = { about: "", audience: "", tone: "", message: "", perWeek: 3, topics: [{ name: "Payday", why: "" }], ideas: [], customers: [{ who: "Bakery owners", now: "They count hours on paper.", trigger: "A wrong payslip." }], doubts: [{ doubt: "Will it handle night shifts?", answer: "" }] };
-const idea = (title: string, kind = "help", more = {}) => ({ kind, question: kind === "help" ? "How do I spot a wrong payslip?" : "", topic: "payday", title, angle: "", points: kind === "help" ? ["Compare with the rota", "Look at the overtime first"] : [], goal: "work", example: kind === "help" ? "Say Ana worked 38 hours and the slip says 35." : "", lines: kind === "help" ? [] : [LINE], ...more });
+const idea = (title: string, kind = "help", more = {}) => ({ kind, question: kind === "help" ? "How do I spot a wrong payslip?" : "", topic: "payday", title, angle: "", points: kind === "help" ? ["Compare with the rota", "Look at the overtime first"] : [], goal: "work", setting: "", example: kind === "help" ? "Say Ana worked 38 hours and the slip says 35." : "", lines: kind === "help" ? [] : [LINE], ...more });
 
 describe("ideas that start from the reader", () => {
   it("hands over what readers ask, and keeps help without a quote", async () => {
@@ -75,6 +75,13 @@ describe("ideas that start from the reader", () => {
     expect(more.map((i) => [i.title, i.goal])).toEqual([["Result", "result"], ["Work", "work"], ["How it began", undefined], ["Tool", "tool"]]);
     expect(productRoom(more.map(countsAs), 1)).toBe(0);
   });
+  it("gives each example another setting", async () => {
+    const b = await getBrand((await person("ideas-setting")).workspaceId);
+    say.ideas = () => ({ ideas: [idea("A", "help", { setting: "Invoice app" }), idea("B", "help", { setting: "Bakery" }), idea("C", "help", { setting: "bakery" }), idea("D", "help", { setting: "Gym" })] });
+    expect((await moreIdeas(b, PLAN, PAGES, [], 3, { settings: ["invoice app"] })).map((i) => [i.title, i.setting])).toEqual([["B", "Bakery"], ["D", "Gym"], ["A", "Invoice app"]]);
+    expect(asked[0].text).toContain("- invoice app");
+    expect(freshFirst([{ topic: "", title: "No setting", angle: "", lines: [] }], ["gym"])).toHaveLength(1);
+  });
   it("tells the writer to teach, not to pitch", () => {
     const text = ideaPrompt({ title: "T", angle: "", lines: [], kind: "help", question: "Why?", points: ["First check"] });
     expect(text).toContain("A reader asks: Why?"); expect(text).toContain("- First check"); expect(text).toContain("Don't pitch");
@@ -83,7 +90,7 @@ describe("ideas that start from the reader", () => {
 });
 
 describe("the editor", () => {
-  const WEAK = { takeaway: "", anyone: "It gives no example of a wrong payslip.", example: "the hours on the rota", shown: "full", first_line: "", stops: "yes", opening: "", pitch: "", machine: [] };
+  const WEAK = { takeaway: "", anyone: "It gives no example of a wrong payslip.", example: "the hours on the rota", shown: "full", first_line: "", line: "moment", stops: "yes", opening: "", pitch: "", machine: [] };
   it("sends a weak draft back once, with the reasons", async () => {
     const b = await getBrand((await person("ed-fix")).workspaceId);
     say.editor = (n) => (n ? FINE : { ...WEAK, machine: ["hours on the slip", "not in the post"] });
@@ -127,6 +134,17 @@ describe("the editor", () => {
     expect((await generateChecked(b, "x", { kind: "help" })).weak).toEqual([]); expect(count("post")).toBe(2);
     say.editor = () => ({ ...FINE, stops: "no", shown: "thin" });
     expect((await generateChecked(b, "x", { kind: "help" })).weak).toEqual(["The first line gives no reason to stop, and the example stays vague."]);
+  });
+  it("never lets the working title become the first line", async () => {
+    const title = "Look at the rota before you check a payslip.";
+    expect([opensWithTitle(`${title}\n\nMore.`, title), opensWithTitle("Before you check a payslip, look at the rota first.", title), opensWithTitle("Ana worked 38 hours. The slip says 35.", title), opensWithTitle("Anything", "")]).toEqual([true, true, false, false]);
+    const b = await getBrand((await person("ed-title")).workspaceId), body = "Ana worked 38 hours. The slip says 35.";
+    say.post = (n) => ({ title: "", body: n ? `${body} See the hours on the rota.` : `${title} See the hours on the rota.` });
+    expect((await generateChecked(b, "x", { kind: "help", title })).body).toContain("Ana worked"); expect(count("post")).toBe(2);
+    say.version = (n) => ({ format: "post", title: "", text: n ? body : title, parts: [] });
+    expect((await adapt(b, { platform: "linkedin", original: { title, body }, media: [] })).content.text).toBe(body);
+    const sent = asked.find((a) => a.task === "version")!.text;
+    expect(sent).toContain("which is not part of the post"); expect(sent).toContain(`<original>\\n${body}`);
   });
   it("leaves their own closing line to them", async () => {
     const LINE = "Payday: payroll, done for you.", b = { ...(await getBrand((await person("ed-line")).workspaceId)), callToAction: LINE };

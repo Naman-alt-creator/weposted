@@ -200,7 +200,7 @@ async function chooseIdeas(workspaceId: string, strategy: typeof st.$inferSelect
 async function findIdeas(workspaceId: string, strategy: typeof st.$inferSelect, want: number): Promise<{ ideas: Idea[]; note: string }> {
   const db = await getDb();
   const [planned, written] = await Promise.all([
-    db.select({ title: wp.title, kind: sql<string | null>`${wp.brief}->>'kind'`, goal: sql<string | null>`${wp.brief}->>'goal'` }).from(wp).where(eq(wp.workspaceId, workspaceId)).orderBy(desc(wp.createdAt)).limit(200),
+    db.select({ title: wp.title, kind: sql<string | null>`${wp.brief}->>'kind'`, goal: sql<string | null>`${wp.brief}->>'goal'`, setting: sql<string | null>`coalesce(${wp.brief}->>'setting', ${wp.brief}->>'example')` }).from(wp).where(eq(wp.workspaceId, workspaceId)).orderBy(desc(wp.createdAt)).limit(200),
     db.select({ title: schema.posts.title }).from(schema.posts).where(and(eq(schema.posts.workspaceId, workspaceId), ne(schema.posts.title, ""))).orderBy(desc(schema.posts.createdAt)).limit(100),
   ]);
   const past = [...new Set([...planned, ...written, ...strategy.plan.ideas.filter((i) => i.postId)].map((p) => p.title))];
@@ -210,7 +210,7 @@ async function findIdeas(workspaceId: string, strategy: typeof st.$inferSelect, 
   const [results, asked] = await Promise.all([topicResults(workspaceId), askedOf(workspaceId)]);
   const product = productRoom([...[...ideas].reverse().map(countsAs), ...planned.map(countsAs)], want - ideas.length);
   const more = await (strategy.link ? research(strategy.link).then((r) => r.pages) : Promise.resolve([{ url: "", text: strategy.source }])) // some older strategies were made from words alone
-    .then(async (pages) => moreIdeas(await getBrand(workspaceId), strategy.plan, pages, [...ideas.map((i) => i.title), ...past], want - ideas.length, { asked, product, results: results.enoughData ? results.topics : [] }))
+    .then(async (pages) => moreIdeas(await getBrand(workspaceId), strategy.plan, pages, [...ideas.map((i) => i.title), ...past], want - ideas.length, { asked, product, settings: [...ideas.map((i) => i.setting), ...planned.map((p) => p.setting)].filter((t): t is string => Boolean(t)), results: results.enoughData ? results.topics : [] }))
     // With some ideas in hand, a page that can't be read shouldn't stop the week.
     .catch((e) => { if (!(e instanceof AppError) || !ideas.length) throw e; problem = e.message; return []; });
   const all = [...ideas, ...more];
@@ -269,7 +269,7 @@ export async function runWritePost(job: Job) {
 
 async function writeOriginal(item: WeekPost): Promise<string | null> {
   const giveBack = await takeDraft(item.workspaceId);
-  const draft = await getBrand(item.workspaceId).then((b) => generateChecked(b, ideaPrompt({ ...item, ...item.brief }), item.link ? undefined : item.brief)).catch(async (e) => { await giveBack(); throw e; });
+  const draft = await getBrand(item.workspaceId).then((b) => generateChecked(b, ideaPrompt({ ...item, ...item.brief }), item.link ? undefined : { ...item.brief, title: item.title })).catch(async (e) => { await giveBack(); throw e; });
   return (await getDb()).transaction(async (tx) => {
     const [now] = await tx.select().from(wp).where(eq(wp.id, item.id)).for("update");
     if (!now || now.postId) return now?.postId ?? null;
@@ -286,7 +286,7 @@ async function writeOriginal(item: WeekPost): Promise<string | null> {
   });
 }
 
-const briefOf = ({ kind, question, points, example, goal, shape }: Planned): Brief => ({ ...(goal ? { goal } : {}), ...(example ? { example } : {}), ...(shape ? { shape } : {}), ...(kind ? { kind } : {}), ...(question ? { question } : {}), ...(points?.length ? { points } : {}) });
+const briefOf = ({ kind, question, points, example, setting, goal, shape }: Planned): Brief => ({ ...(setting ? { setting } : {}), ...(goal ? { goal } : {}), ...(example ? { example } : {}), ...(shape ? { shape } : {}), ...(kind ? { kind } : {}), ...(question ? { question } : {}), ...(points?.length ? { points } : {}) });
 const some = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 /** One notification when nothing in a week is being written any more. */
 async function tellOnce(workspaceId: string, starts: string) {

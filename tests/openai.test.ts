@@ -66,8 +66,8 @@ describe("writing with OpenAI", () => {
   it("keeps a strategy to what the pages say", async () => {
     const text = "Description: Payroll for bakeries. We started after a missed payday in 2019.";
     answers.push({ json: { name: "Loafly", category: "Payroll software", cta: "Start free", position: "For bakeries with changing shifts.", customers: [], messages: [], doubts: [], channels: [], month: [], about: "Payroll for bakeries.", audience: "", tone: "", message: "m".repeat(400), perWeek: 3, model: "They sell payroll.", features: ["Pays staff", " "], voice: ["Short  sentences."], marketing: ["f".repeat(400)], topics: [{ name: "Payday", why: "It matters." }], ideas: [
-      { kind: "story", question: "", points: [], example: "", goal: "work", topic: "payday", title: "A missed payday started it", angle: "", lines: ["We started after a missed payday in 2019."] },
-      { kind: "story", question: "", points: [], example: "", goal: "work", topic: "Growth", title: "We doubled revenue", angle: "", lines: ["Revenue doubled"] },
+      { kind: "story", question: "", points: [], example: "", goal: "work", setting: "", topic: "payday", title: "A missed payday started it", angle: "", lines: ["We started after a missed payday in 2019."] },
+      { kind: "story", question: "", points: [], example: "", goal: "work", setting: "", topic: "Growth", title: "We doubled revenue", angle: "", lines: ["Revenue doubled"] },
     ] } });
     const plan = await draftPlan(brand, [{ url: "https://acme.test/", text }]);
     expect(plan.ideas).toEqual([{ kind: "story", topic: "Payday", title: "A missed payday started it", angle: "", lines: ["We started after a missed payday in 2019."] }]);
@@ -88,7 +88,7 @@ describe("writing with OpenAI", () => {
   });
   it("finds new ideas on the same pages, without the ones already written", async () => {
     const line = "We started after a missed payday in 2019.";
-    const idea = (title: string, lines = [line]) => ({ kind: "story", question: "", points: [], example: "", goal: "work", topic: "payday", title, angle: "", lines });
+    const idea = (title: string, lines = [line]) => ({ kind: "story", question: "", points: [], example: "", goal: "work", setting: "", topic: "payday", title, angle: "", lines });
     answers.push({ json: { ideas: [idea("A missed payday started it!"), idea("Revenue doubled", ["Revenue doubled"]), idea("Why bakeries pay weekly")] } });
     const plan = { about: "", audience: "", tone: "", message: "", perWeek: 3, topics: [{ name: "Payday", why: "" }], ideas: [] };
     const found = await moreIdeas(brand, plan, [{ url: "https://acme.test/", text: line }], ["A missed payday started it"], 3);

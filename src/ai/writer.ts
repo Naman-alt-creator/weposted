@@ -84,11 +84,12 @@ type Checked = z.infer<typeof Draft> & { notes: Issue[]; /** Why the editor find
  * Write an original nobody will read before it is adapted: checked against what it was written from, with one chance to fix what is wrong.
  * With a `brief`, an editor also reads it and says whether it is worth posting at all.
  */
-export async function generateChecked(b: Brand, prompt: string, brief?: Brief): Promise<Checked> {
+export async function generateChecked(b: Brand, prompt: string, brief?: Brief & { /** The title of the idea. */ title?: string }): Promise<Checked> {
   const known = [b.about, b.audience, b.message, b.plan?.model, b.plan?.features?.join("\n"), b.plan?.position, prompt].filter(Boolean).join("\n\n");
   const write = async (avoid?: string[]) => {
     const d = await generate(b, { prompt, length: "medium", avoid, openings: Boolean(brief) });
     const list = brief?.shape && brief.shape !== "steps" && isList(d.body) ? ["It is a list. This one should be running text."] : [];
+    if (brief?.title && opensWithTitle(d.body, brief.title)) list.push(TITLE_FIRST);
     // Their own closing line is theirs to word, so neither check reads it.
     const own = b.callToAction.trim(), text = own ? d.body.replaceAll(own, "").trim() : d.body;
     const [notes, read] = await Promise.all([unsupported(b.workspaceId, known, text, brief?.kind === "help" ? "help" : "post"), brief && review(b.workspaceId, text, brief)]);
@@ -131,8 +132,15 @@ const TURNS: Shape[] = ["example", "answer", "steps", "mistake", "opinion"];
 export const nextShapes = (last: string | null | undefined, n: number): Shape[] => Array.from({ length: n }, (_, k) => TURNS[(TURNS.indexOf(last as Shape) + 1 + k) % TURNS.length]);
 /** Three lines or more that start with a number or a bullet. */
 export const isList = (t: string) => (t.match(/^\s*(\d+[.)]|[-•*–])\s+\S/gm) ?? []).length > 2;
+/** Does a post open with its working title, or nearly? The title says what the post is about, so it makes a dull first line. */
+export const opensWithTitle = (text: string, title: string) => {
+  const words = (t: string) => t.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const line = new Set(words(text.trim().split("\n")[0])), of = new Set(words(title));
+  return of.size > 3 && [...of].filter((w) => line.has(w)).length / of.size >= 0.8;
+};
+const TITLE_FIRST = "It opens with the working title. Start with a first line of its own.";
 const HOW = {
-  help: "Write it so someone who never buys anything can use it today. Show it being done, don't only say what to do: the actual words, numbers or choices. General know-how about the subject is welcome. No studies, statistics or quotes, and nothing about the writer, their company, product or customers that isn't in the notes. Don't pitch. If they have a preferred call to action, close with it on a line of its own: word for word when it reads as a finished line, otherwise in one short sentence that asks for it. If not, leave out what they make, unless their own edits show they want it mentioned: then one plain line on what it does for this reader.",
+  help: "Write it so someone who never buys anything can use it today. Show it being done, don't only say what to do: the actual words, numbers or choices. General know-how about the subject is welcome. No studies, statistics or quotes, and nothing about the writer, their company, product or customers that isn't in the notes. Don't pitch. If they have a preferred call to action, close with it on a line of its own: word for word when it reads as a finished line, otherwise in one short sentence that asks for it. It is then the only line about what they make, even if their edits show another. If not, leave out what they make, unless their own edits show they want it mentioned: then one plain line on what it does for this reader.",
   story: "Tell what happened the way the notes do, and leave the reader with one thing they can take from it. Add no details.",
   product: "Show what changes for the reader with one concrete case from the notes. No announcement and no list of features.",
 };
@@ -243,7 +251,8 @@ ${channelGuide(b, p)}
     `Available formats: ${formats.map((f) => `"${f.id}" (${f.name})`).join(", ")}. Pick the one that suits this content best.`,
     o.media.length ? `Attached media: ${o.media.map((m) => m.kind).join(", ")}.` : "No media is attached.",
     o.instruction ? `The person also asks: <request>${o.instruction}</request>` : "",
-    `<original>\n${original}\n</original>`,
+    o.original.title && `Its working title, which is not part of the post${p.titleRequired?.length ? ", to base the title on" : ""}: ${JSON.stringify(o.original.title)}`,
+    `<original>\n${o.original.body}\n</original>`,
   ].filter(Boolean).join("\n\n");
 
   const write = async (prompt: string): Promise<Adapted & { wrong: Issue[] }> => {
@@ -254,6 +263,7 @@ ${channelGuide(b, p)}
     const wrong = issues.filter((i) => !i.code.startsWith("media") && i.code !== "settings");
     if (o.noLinks && charged({ platform: p.id, format, content })?.links) wrong.push({ level: "block", code: "link", message: "It has a link or a web address in it. Leave it out." });
     if (isList(text) && !isList(original) && !b.channelRules[p.id]) wrong.push({ level: "warn", code: "form", message: "It became a list, and the original isn't one. Keep it as running text." });
+    if (opensWithTitle(text || content.parts[0] || "", o.original.title) && !opensWithTitle(o.original.body, o.original.title)) wrong.push({ level: "warn", code: "form", message: TITLE_FIRST });
     const notes = await meaningIssues(b.workspaceId, original, content);
     return { format, content, notes, wrong: [...wrong, ...notes.filter((n) => n.code !== "unchecked")] };
   };

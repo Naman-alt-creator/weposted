@@ -18,6 +18,7 @@ const IdeaShape = z.object({
   angle: z.string().describe("One sentence: why a reader who has never heard of them would care."),
   points: z.array(z.string()).max(5).describe("For help: 2-5 things the post teaches, each a concrete step, check, example or rule of thumb with its reason. Otherwise empty."),
   example: z.string().describe("For help: one case the post can show from start to finish, in 1-3 sentences: who it is about, and the actual words, numbers or choices before and after. Make up a realistic one about someone like the reader. Never about this company, a real person or a real company. Otherwise empty."),
+  setting: z.string().describe("For help: the kind of business or person in the example, in 1-4 words, such as booking app, recipe site or two-person agency. Otherwise empty."),
   lines: z.array(z.string()).max(4).describe("For story and product: 1-4 lines copied word for word from the pages. The idea rests on these. For help: only lines the post needs to mention, usually none."),
 });
 
@@ -67,6 +68,7 @@ const IDEA_RULES = `- Start from the reader, not from the product. Most ideas ar
 - First work out what these readers are after in the end, in their own work or business, and where they get stuck on the way. Most people want the result, not a better way to run a tool. At least half of the help ideas are about that result ("result"), the others about doing one part of the work well ("work").
 - An idea about choosing, setting up, checking or running a tool of the kind this company sells ("tool") counts as being about the product. When readers ask something only a person shopping for a tool would ask, find what they were trying to get done, and write about that.
 - A help idea is narrow. "How to write better posts" is too wide, "what to cut from a first draft" is right. Its points are what someone with real experience in this work would say, including what most advice gets wrong. Leave it out if the points would be common knowledge to these readers.
+- Each example has another setting: another kind of business, product or person from among these readers, and never one from <settings_used>. Skip the first one that comes to mind, because that is the one everybody uses.
 - A help idea never turns into a pitch. Don't make the product the answer, and don't name it in the title or points.
 - A story idea rests on something the pages really tell: a decision, a mistake, a trade-off. Without one there is no story idea.
 - A product idea shows one specific thing it changes for the reader. No announcements.
@@ -93,7 +95,7 @@ const keep = (found: z.infer<typeof IdeaShape>[], text: string, topics: Plan["to
     if (!i.title.trim() || (i.kind === "help" ? points.length < 2 || !i.example.trim() : !lines.length)) return [];
     const goal = i.kind === "help" ? i.goal : undefined;
     if (countsAs({ kind: i.kind, goal }) === "product" && left-- <= 0) return [];
-    return [{ kind: i.kind, topic: named(i.topic), title: clip(i.title, 300), angle: clip(i.angle, 400), lines, ...(i.kind === "help" ? { question: clip(i.question, 300), points, example: clip(i.example, 600), goal } : {}) }];
+    return [{ kind: i.kind, topic: named(i.topic), title: clip(i.title, 300), angle: clip(i.angle, 400), lines, ...(i.kind === "help" ? { question: clip(i.question, 300), points, example: clip(i.example, 600), goal, ...(i.setting.trim() ? { setting: clip(i.setting, 60) } : {}) } : {}) }];
   });
   // Among the ideas that help, what readers are after comes first. The others keep their place.
   const help = kept.filter((i) => i.kind === "help"), first = [...help.filter((i) => i.goal === "result"), ...help.filter((i) => i.goal !== "result")];
@@ -108,12 +110,18 @@ export const productRoom = (latest: (string | undefined)[], want: number) => {
   return want > wait ? 1 + Math.floor((want - wait - 1) / ONE_IN) : 0;
 };
 
+/** Ideas whose example has a setting nobody used lately, before those that repeat one. */
+export const freshFirst = (ideas: Idea[], settings: string[]): Idea[] => {
+  const seen = new Set(settings.map(bare)), again: Idea[] = [];
+  const fresh = ideas.filter((i) => { const k = bare(i.setting ?? ""); if (!k) return true; if (seen.has(k)) { again.push(i); return false; } seen.add(k); return true; });
+  return [...fresh, ...again];
+};
 const bare = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 export const sameIdea = (a: string, b: string) => bare(a) === bare(b);
 
-type More = { /** What readers ask and search for. */ asked?: string[]; results?: { topic: string; score: number }[]; /** How many may be about the product. */ product?: number };
+type More = { /** What readers ask and search for. */ asked?: string[]; results?: { topic: string; score: number }[]; /** How many may be about the product. */ product?: number; /** What the latest examples were about, newest first. */ settings?: string[] };
 /** New ideas, once the first ones are used. `past` is what has been written about already. */
-export async function moreIdeas(b: Brand, plan: Plan, pages: { url: string; text: string }[], past: string[], want: number, { asked = [], results = [], product = 1 }: More = {}): Promise<Idea[]> {
+export async function moreIdeas(b: Brand, plan: Plan, pages: { url: string; text: string }[], past: string[], want: number, { asked = [], results = [], product = 1, settings = [] }: More = {}): Promise<Idea[]> {
   const text = pages.map((p) => p.text).join("\n\n");
   const used = (title: string) => past.some((t) => sameIdea(t, title));
   if (aiMode() === "demo") return demoIdeas(text, used).slice(0, want).map((i) => ({ ...i, topic: "" }));
@@ -129,10 +137,11 @@ ${IDEA_RULES}
 - The topics are what they usually write about. A help idea about what readers are after may fall outside them.
 <topics>\n${plan.topics.map((t) => `${t.name}: ${t.why}`).join("\n")}\n</topics>
 <what_readers_ask_and_struggle_with>\n${readers.slice(0, 50).map((t) => `- ${t.slice(0, 400)}`).join("\n") || "Nothing collected yet. Go by who they write for."}\n</what_readers_ask_and_struggle_with>${plan.doubts?.length ? `\n<doubts_about_the_product>\n${plan.doubts.map((x) => `- ${x.doubt.slice(0, 400)}`).join("\n")}\n</doubts_about_the_product>` : ""}
+<settings_used>\n${settings.slice(0, 20).map((t) => `- ${t.slice(0, 200)}`).join("\n") || "None yet."}\n</settings_used>
 <already_written>\n${past.slice(0, 80).map((t) => `- ${t}`).join("\n") || "Nothing yet."}\n</already_written>
 ${asPages(pages)}`,
   });
-  return keep(d.ideas.filter((i) => !used(i.title)), text, plan.topics, product).slice(0, want);
+  return freshFirst(keep(d.ideas.filter((i) => !used(i.title)), text, plan.topics, product), settings).slice(0, want);
 }
 
 const Lookups = z.object({

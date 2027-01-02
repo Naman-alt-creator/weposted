@@ -2,6 +2,16 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
+## 2 January 2027, eighth release
+
+**Fixed**
+- Channel versions could open with the post's working title instead of its own first line. The title is now kept apart, and a version that still opens with it is written again
+
+**Changed**
+- Each example has another kind of business or person than the latest ones
+- The editor sends back a first line that is a general truth, a summary or an instruction
+- A post that ends with your closing line has no second line about what you make
+
 ## 2 January 2027, seventh release
 
 **New**
