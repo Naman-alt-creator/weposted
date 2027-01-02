@@ -2,7 +2,7 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
-## Unreleased
+## 2 January 2027
 
 **Changed**
 - Articles for Dev.to follow [DEV's rules for articles AI helped write](https://dev.to/guidelines-for-ai-assisted-articles-on-dev). What an agent wrote ends with a line that says AI helped, which you can change before you approve. Text you send as it is stays unchanged
