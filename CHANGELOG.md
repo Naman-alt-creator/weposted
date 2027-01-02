@@ -2,6 +2,11 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
+## 2 January 2027, third release
+
+**Changed**
+- New headline on the front page, the sign-in page and the share picture: “Your AI growth team for content, social media and organic distribution”
+
 ## 2 January 2027, second release
 
 **Changed**

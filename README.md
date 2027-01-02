@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Naman-alt-creator/weposted/actions/workflows/ci.yml/badge.svg)](https://github.com/Naman-alt-creator/weposted/actions/workflows/ci.yml) [![Docker](https://github.com/Naman-alt-creator/weposted/actions/workflows/docker.yml/badge.svg)](https://github.com/Naman-alt-creator/weposted/actions/workflows/docker.yml) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-**WePosted, that does social and organic marketing for you.** Open source, and yours to run.
+**Your AI growth team for content, social media and organic distribution.** Open source, and yours to run.
 
 Add your website. In a few minutes it writes your strategy, checks your site for Google and AI answers, and puts its agents to work. Posts, articles, Reddit replies and site fixes land in one feed, with new drafts every day. You approve, edit or skip them. Nothing goes out without your approval.
 

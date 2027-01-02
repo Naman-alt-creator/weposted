@@ -493,7 +493,7 @@ th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .door .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 /* Signing in: one column in the middle of an open page, and who works there along the bottom. */
 .welcome, .setup { display: grid; grid-template-rows: auto 1fr auto; min-height: 100dvh; } .welcome > header, .setup > header { border: 0; padding-block: 24px; }
-.welcome main { max-width: 640px; gap: 48px; align-content: safe center; justify-items: center; text-align: center; padding-block: 48px; } .welcome h1 + p { margin: 16px auto 0; } .welcome .btn img { flex: none; }
+.welcome main { max-width: 960px; gap: 48px; align-content: safe center; justify-items: center; text-align: center; padding-block: 48px; } .welcome h1 + p { margin: 16px auto 0; } .welcome .btn img { flex: none; }
 .ways { display: grid; gap: 16px; width: 100%; max-width: 340px; } .ways .field { text-align: left; } .ways .meta { text-wrap: balance; margin-top: 4px; }
 .welcome footer { padding: 24px 24px 48px; display: grid; gap: 16px; justify-items: center; } .welcome footer h2 { font-size: var(--t-small); font-weight: 400; color: var(--text-secondary); } .welcome footer ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 24px; max-width: 640px; } .welcome footer li { display: inline-flex; align-items: center; gap: 8px; color: var(--text-secondary); }
 /* Setup: a few questions at a time, in the middle of the screen. A long step starts at the top and scrolls. */

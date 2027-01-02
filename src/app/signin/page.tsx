@@ -29,7 +29,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
       <KeepIdea /><Forget />
       <header><a href="/" className="brand"><Mark />WePosted</a></header>
       <main className="arrive">
-        <div><h1>WePosted, that does social and organic marketing for you</h1><p>{billingOn() ? "Add your website and see your strategy and site check before you pay." : "Add your website and your agents start drafting."} Nothing goes out without your yes.</p></div>
+        <div><h1>Your AI growth team for content, social media and organic distribution</h1><p>{billingOn() ? "Add your website and see your strategy and site check before you pay." : "Add your website and your agents start drafting."} Nothing goes out without your yes.</p></div>
         {error && <div className="banner failed" role="alert">{error === "password" ? "That password isn't right, or it was tried too often. Check it, or wait a minute." : error === "AccessDenied" ? invited ? "That Google account doesn't have access yet. Try the one we added for you, or ask for an account below." : "That account can't sign in here. Ask the person who runs it to add your email." : "That sign-in didn't work. Try again."}</div>}
         <div className="ways">
           {googleEnabled && <form action={async () => { "use server"; await signIn("google", { redirectTo: "/home" }); }}><button className="btn big primary wide"><img src="/google/g.svg" width={18} height={18} alt="" />Continue with Google</button></form>}

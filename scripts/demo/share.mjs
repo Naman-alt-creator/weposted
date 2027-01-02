@@ -9,16 +9,17 @@ import { openChrome, sleep } from "./chrome.mjs";
 const ROOT = new URL("../../", import.meta.url), at = (p) => new URL(p, ROOT);
 const icon = readFileSync(at("src/app/icon.svg"));
 
-// The headline in a light weight, and a chip for each agent: eight for channels, four for the website, each with its small coloured icon.
+// The name, the headline in a light weight, and a chip for each agent: eight for channels, four for the website, each with its small coloured icon.
 const AGENTS = [["LinkedIn", "platforms/linkedin"], ["X", "platforms/x"], ["Facebook", "platforms/facebook"], ["Reddit", "platforms/reddit"], ["Bluesky", "platforms/bluesky"], ["Mastodon", "platforms/mastodon"], ["Dev.to", "platforms/devto"], ["Product Hunt", "platforms/producthunt"], ["SEO", "agents/seo"], ["GEO", "agents/geo"], ["Writer", "agents/writer"], ["Coding", "agents/code"]];
 // Nearly black tiles would disappear here, so they are lifted to charcoal, as in the app.
 const icon64 = (id) => `data:image/svg+xml;base64,${Buffer.from(readFileSync(at(`public/${id}.svg`), "utf8").replace(/(<rect[^>]*fill=")#(?:000|000000|161616|0A0A0A)"/, `$1#3E3C39"`)).toString("base64")}`;
 
 const page = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400&display=swap"><style>
 *{box-sizing:border-box;margin:0}body{width:1200px;height:630px;overflow:hidden;background:#060605;color:#E9E6DF;font:300 26px/1 Inter,sans-serif;padding:72px;display:flex;flex-direction:column;justify-content:space-between}
-h1{font-size:76px;line-height:1.12;letter-spacing:-.04em;font-weight:300}
+p{font-size:30px;letter-spacing:-.02em;font-weight:400}h1{font-size:64px;line-height:1.14;letter-spacing:-.04em;font-weight:300}
 ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:12px}li{display:flex;align-items:center;gap:11px;padding:11px 20px 11px 12px;font-size:23px;border:1px solid #2B2927;border-radius:99px;background:#0F0F0E;color:#CDC9C0;font-weight:400;letter-spacing:-.01em}img{width:30px;height:30px;border-radius:8px}</style>
-<h1>WePosted, that does social<br>and organic marketing for you</h1>
+<p>WePosted</p>
+<h1>Your AI growth team for content,<br>social media and organic distribution</h1>
 <ul>${AGENTS.map(([name, id]) => `<li><img src="${icon64(id)}">${name} agent</li>`).join("")}</ul>`;
 
 const c = await openChrome({ width: 1200, height: 630, scale: 1 });
