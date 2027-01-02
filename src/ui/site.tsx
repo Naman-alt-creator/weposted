@@ -13,7 +13,7 @@ import s from "./site.module.css";
 const json = (data: object) => ({ __html: JSON.stringify(data).replace(/</g, "\\u003c") });
 const To = ({ href, children }: { href: string; children: ReactNode }) => (href === "/" || !(href in EVERY) ? <a href={href}>{children}</a> : <Link href={href}>{children}</Link>);
 const COLUMNS: [string, [string, string][]][] = [
-  ["Product", [["/", "Home"], ["/features", "Features"], ["/platforms", "Platforms"], ["/pricing", "Pricing"], ["/open-source", "Open source"], ["/compare", "Compare"], ["/blog", "Blog"]]],
+  ["Product", [["/", "Home"], ["/features", "Features"], ["/platforms", "Platforms"], ["/pricing", "Pricing"], ["/open-source", "Open source"], ["/compare", "Compare"], ["/tools", "Free tools"], ["/blog", "Blog"]]],
   ["Features", [["/features#start", "How it works"], ["/features#writing", "Writing"], ["/features#publishing", "Publishing"], ["/features#results", "Results"]]],
   ["Get started", [["/signin", "Log in"], ["/terms", "Terms"], ["/privacy", "Privacy"], ["/refunds", "Refunds"]]],
   ["Developers", [[REPO, "GitHub"], ["/api/v1/openapi.json", "API"], ["/mcp", "MCP server"], ["/settings/developer", "API keys"], ["https://www.gnu.org/licenses/agpl-3.0.html", "Licence"]]],
@@ -35,7 +35,7 @@ export function Frame({ at, data, children }: { at: Path; data: object[]; childr
       <main id="page-content" tabIndex={-1}>{children}</main>
       <footer className={s.foot}><div>
         <div className={s.cols}>{COLUMNS.map(([name, links]) => <div key={name}><span>{name}</span>{links.map(([href, label]) => <To key={label} href={href}>{withIcons(label)}</To>)}</div>)}</div>
-        <div className={s.end}><span>© 2026 WePosted</span><span>Open source under AGPL-3.0</span></div>
+        <div className={s.end}><span>© 2027 WePosted</span><span>Open source under AGPL-3.0</span></div>
       </div></footer>
     </div>
   );

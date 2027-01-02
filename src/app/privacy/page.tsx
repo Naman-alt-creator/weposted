@@ -16,6 +16,7 @@ export default function Page() {
         <li><b>From GitHub, if you connect it:</b> the names of the repositories you allow, a key to the one you pick, stored encrypted, and the lines the Coding agent changed. On plans that write posts from releases, we read the notes of new ones. We don&apos;t keep a copy of your code.</li>
         <li><b>Your own OpenAI key, if you add one:</b> stored encrypted, used only for your brand&apos;s work and never shown again.</li>
         <li><b>For paid plans:</b> which plan you have and when it renews. Your card number goes to Dodo Payments, and we never see it.</li>
+        <li><b>From the free tools:</b> nothing you type. Three of them have our server open the address you give, and we don&apos;t keep it. To stop misuse we count how often that happens, with a scrambled form of your internet address that is deleted within three days.</li>
       </ul></section>
       <section><h2>What we do with it</h2><p>We use it to write and publish your posts and to show you how they did. We don&apos;t sell it, show ads or use your posts to train AI.</p></section>
       <section><h2>Who else handles it</h2><ul>

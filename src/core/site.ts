@@ -6,6 +6,7 @@ import { baseUrl } from "./media";
 import { OUR_PAGES } from "./our-agents";
 import { RIVAL_PAGES } from "./rivals";
 import { SITE } from "./site-address";
+import { TOOL_PAGES } from "./tools";
 
 export { SITE };
 /** Only the WePosted we host asks to be found. A copy on someone's own server, or a test address, stays out of search. */
@@ -21,14 +22,15 @@ export const PAGES = {
   "/mcp": { name: "MCP server", title: "WePosted MCP server for ChatGPT, Claude and Grok", description: "Use WePosted from the AI you already have open. Paste one address into ChatGPT, Claude, Codex or 19 others, sign in, and ask for a post.", changed: "2027-01-01" },
   "/open-source": { name: "Open source", title: "Open source social and organic marketing | WePosted", description: "Read, change and run WePosted on your own server under AGPL-3.0. It has a REST API, a command line and an MCP server for AI assistants.", changed: "2026-12-30" },
   "/compare": { name: "Compare", title: "WePosted compared with 30 alternatives", description: "How WePosted differs from Postiz, Buffer, Hootsuite, ChatGPT, a freelancer and 25 others: prices, limits, and when each is the better choice.", changed: "2027-01-01" },
+  "/tools": { name: "Free tools", title: "Free social media and SEO tools, no sign-up | WePosted", description: "Nine free tools: UTM builder, LinkedIn text formatter, character counter, engagement rate, Open Graph, robots.txt, schema, llms.txt and a post preview.", changed: "2027-01-02" },
   "/blog": { name: "Blog", title: "Blog: social and organic marketing | WePosted", description: "How to choose what to post, write it for each channel and get found without ads, by the people who make WePosted.", changed: "2026-12-30" },
   "/terms": { name: "Terms", title: "Terms of service | WePosted", description: "The terms for the WePosted we host: your account, your posts, payments and what isn't allowed. On your own server, only the AGPL-3.0 licence applies.", changed: "2026-12-31" },
-  "/privacy": { name: "Privacy", title: "Privacy | WePosted", description: "What the WePosted we host keeps about you, who else handles it, how long we keep it and how to have it deleted.", changed: "2027-01-01" },
+  "/privacy": { name: "Privacy", title: "Privacy | WePosted", description: "What the WePosted we host keeps about you, who else handles it, how long we keep it and how to have it deleted.", changed: "2027-01-02" },
   "/refunds": { name: "Refunds", title: "Refunds and cancelling | WePosted", description: "Get a full refund within 7 days of your first WePosted payment. After that you can cancel any time and keep your plan until the paid month ends.", changed: "2027-01-01" },
 } as const satisfies Record<string, { name: string; title: string; description: string; changed: string }>;
-export type Path = keyof typeof PAGES | `/compare/${string}` | `/mcp/${string}` | `/agent/${string}`;
-/** The pages above, one for each comparison in src/core/rivals.ts one for each AI agent in src/core/ai-agents.ts and one for each of our own in src/core/our-agents.ts. */
-export const EVERY: Record<string, { name: string; title: string; description: string; changed: string }> = { ...PAGES, ...OUR_PAGES, ...RIVAL_PAGES, ...AGENT_PAGES };
+export type Path = keyof typeof PAGES | `/compare/${string}` | `/mcp/${string}` | `/agent/${string}` | `/tools/${string}`;
+/** The pages above, one for each comparison in src/core/rivals.ts one for each AI agent in src/core/ai-agents.ts, one for each of our own in src/core/our-agents.ts and one for each free tool in src/core/tools.ts. */
+export const EVERY: Record<string, { name: string; title: string; description: string; changed: string }> = { ...PAGES, ...OUR_PAGES, ...RIVAL_PAGES, ...AGENT_PAGES, ...TOOL_PAGES };
 
 /** Parts of the site that belong to one person, so robots have nothing to read there. tests/search.test.ts checks that no page of the app is forgotten. */
 export const PRIVATE = ["/api/", "/approve/", "/oauth/", "/onboarding", "/agents", "/analytics", "/calendar", "/channels", "/compose", "/context", "/drafts", "/home", "/media", "/settings", "/status", "/strategy", "/week"];
@@ -48,7 +50,7 @@ export function pageMetadata(path: Path): Metadata {
 /** The "WePosted > Compare > Buffer" trail that search results can show. `last`: a page that isn't in the list above, such as a post. */
 export const breadcrumbs = (path: Path, last?: { name: string; path: string }) => ({
   "@context": "https://schema.org", "@type": "BreadcrumbList",
-  itemListElement: [...["/", ...["/compare", "/mcp"].filter((p) => path.startsWith(`${p}/`)), ...(path.startsWith("/agent/") ? ["/features"] : []), path].map((p) => ({ name: EVERY[p].name, path: p })), ...(last ? [last] : [])].map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, item: SITE + p.path })),
+  itemListElement: [...["/", ...["/compare", "/mcp", "/tools"].filter((p) => path.startsWith(`${p}/`)), ...(path.startsWith("/agent/") ? ["/features"] : []), path].map((p) => ({ name: EVERY[p].name, path: p })), ...(last ? [last] : [])].map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, item: SITE + p.path })),
 });
 
 /** Proves to Bing and the others that a notice about weposted.app comes from us. It's meant to be public: they read it at /<key>.txt. */

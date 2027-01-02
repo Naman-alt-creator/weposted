@@ -2,6 +2,15 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
+## 2 January 2027, fourth release
+
+**New**
+- Nine free tools at [/tools](https://weposted.app/tools), for anyone and without an account: a UTM builder, a LinkedIn text formatter, an engagement rate calculator, a character counter that splits threads, an Open Graph checker, a robots.txt checker, a schema markup generator, a LinkedIn post preview and an llms.txt generator. They work in the browser. Three of them have the server open the page someone asks about: at most 10 a minute from one address, and nothing is kept
+- The tools are in the menu under Resources
+
+**Changed**
+- The privacy page says what the free tools do with what you type
+
 ## 2 January 2027, third release
 
 **Changed**

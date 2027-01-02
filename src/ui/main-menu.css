@@ -11,7 +11,7 @@
 @starting-style { .mm-panel { opacity: 0; transform: translateY(-6px); } }
 .mm-panel[hidden] { display: none; }
 .mm-two { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 8px; } .mm-two[data-split="product"] { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px; } .mm-two[data-split="text"] { grid-template-columns: minmax(0, 1fr) 320px; }
-.mm-two > div { display: flex; flex-direction: column; gap: 4px; } .mm-two > div > .mm-bar { margin-top: auto; }
+.mm-two > div { display: flex; flex-direction: column; gap: 4px; } .mm-two > div > .mm-bar { margin-top: auto; } .mm-bar + .mm-text { margin-top: 8px; }
 [data-split="product"] .mm-items[data-cols="3"] { grid-template: repeat(8, auto) / repeat(3, auto); grid-auto-flow: column; }
 .mm-panel p { padding: 10px 10px 4px; font-size: var(--t-small); color: var(--text-secondary); }
 .mm-items { display: grid; gap: 2px; } .mm-items[data-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mm-items[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -26,7 +26,7 @@
 .mm-card { display: flex; flex-direction: column; padding: 18px; border-radius: 16px; background: var(--bg-sidebar); transition: background-color 150ms ease; } .mm-card > b { margin-top: 18px; font-weight: 500; } .mm-card > small { margin-top: 4px; } .mm-go { margin-top: auto; padding-top: 16px; display: flex; align-items: center; gap: 8px; font-weight: 500; }
 .mm-all { display: grid; grid-template-columns: repeat(7, 24px); justify-content: space-between; gap: 9px 0; } .mm-pair { display: flex; gap: 8px; } .mm-pair span { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--bg-surface); color: var(--text-secondary); }
 .mm-code { display: block; padding: 16px; border-radius: 12px; background: var(--bg-sunken); color: var(--text-secondary); font: 400 var(--t-small)/1.6 var(--mono); } .mm-code span { color: var(--text-primary); }
-.mm-two > .mm-text { display: grid; align-content: start; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px; } .mm-text a { display: block; padding: 8px 10px; border-radius: 10px; transition: background-color 150ms ease; } .mm-text [aria-current] { background: var(--bg-card); }
+.mm-two .mm-text { display: grid; align-content: start; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px; } .mm-text a { display: block; padding: 8px 10px; border-radius: 10px; transition: background-color 150ms ease; } .mm-text [aria-current] { background: var(--bg-card); }
 .mm-panel img:is([src="/agents/openai.svg"], [src="/agents/grok.svg"], [src="/agents/grok-bot.svg"], [src="/agents/kimi.svg"], [src="/agents/paperclip.svg"]) { filter: contrast(.6) brightness(1.25); }
 @media (hover: hover) and (pointer: fine) { .mm > ul > li > :is(a, button):hover { color: var(--text-primary); } .mm-items a:hover, .mm-text a:hover { background: var(--bg-card); } .mm-bar:hover, .mm-card:hover { background: var(--bg-card); } :is(.mm-bar, .mm-card):hover .mm-arrow { transform: translateX(3px); } }
 @media (max-width: 1000px) { .mm-two, .mm-two[data-split] { grid-template-columns: minmax(0, 1fr); } .mm-panel { max-height: calc(100dvh - 120px); overflow-y: auto; } .mm-row { display: none; } .mm-all { grid-template-columns: repeat(auto-fill, 24px); gap: 9px; justify-content: start; } }
@@ -38,7 +38,7 @@
   .mm-panel { position: static; width: auto; max-height: none; padding: 0 0 8px; border: 0; border-radius: 0; box-shadow: none; } .mm-items a, .mm-text a { min-height: 44px; align-items: center; }
   .mm-card { padding: 16px; }
 }
-@media (max-width: 560px) { .mm-items[data-cols] { grid-template-columns: minmax(0, 1fr); } [data-split="product"] .mm-items[data-cols="3"], .mm-two > .mm-text { grid-template-columns: repeat(2, minmax(0, 1fr)); } [data-split="product"] .mm-items[data-cols="3"] { grid-template-rows: repeat(11, auto); } }
+@media (max-width: 560px) { .mm-items[data-cols] { grid-template-columns: minmax(0, 1fr); } [data-split="product"] .mm-items[data-cols="3"], .mm-two .mm-text { grid-template-columns: repeat(2, minmax(0, 1fr)); } [data-split="product"] .mm-items[data-cols="3"] { grid-template-rows: repeat(11, auto); } }
 @media (prefers-reduced-motion: reduce) { .mm-panel, .mm-arrow, .mm > ul > li > button > svg { transition: none; } }
 /* The buttons beside the menu, for people who are signed in and for everyone else. */
 html:not([data-in]) [data-when=in], html[data-in] [data-when=out] { display: none; }

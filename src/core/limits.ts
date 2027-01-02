@@ -30,6 +30,13 @@ export async function countChange(userId: string) {
 
 const hash = (s: string) => createHash("sha256").update(s).digest();
 
+/** The free tools that open a page for someone without an account: 10 a minute from one address and 200 from all of them. */
+export async function countVisitor(from: string) {
+  if ((await count("tools")) > 200 || (await count(`tools:${hash(from).toString("hex").slice(0, 32)}`)) > 10) throw new AppError("too_many", "That’s a lot of pages in a minute. Wait a minute, then try again.");
+  const r = schema.rateLimits;
+  await (await getDb()).delete(r).where(and(like(r.id, "tools:%"), lt(r.since, sql`now() - interval '1 minute'`))); // addresses aren't kept
+}
+
 /** Whether this is the owner's password. Five tries a minute from one address, and 100 from all of them, because an address can be made up. Right ones count too, so the answer to a sixth says nothing. */
 export async function ownerWith(password: unknown, from: string) {
   const o = owner();

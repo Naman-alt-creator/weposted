@@ -5,6 +5,7 @@ import { agentPath, AGENTS } from "@/core/ai-agents";
 import { pathOf, RIVALS } from "@/core/rivals";
 import { OUR_AGENTS, ourPath } from "@/core/our-agents";
 import { REPO } from "@/core/site";
+import { toolPath, TOOLS } from "@/core/tools";
 import { PLATFORMS } from "@/platforms";
 import { Icon, type IconName } from "./icons";
 
@@ -39,6 +40,7 @@ const COMPARE: Item[] = NEXT_TO.map((id) => {
 const ORDER = ["claude", "claude-code", "claude-cowork", "claude-duet", "chatgpt", "codex", "openai-dots", "muse", "gemini", "gemini-cli", "grok", "grok-build", "grok-bot", "perplexity", "perplexity-computer", "manus"];
 const place = (id: string) => (ORDER.indexOf(id) + 1 || 99);
 const FOR_AGENTS: Item[] = [...AGENTS].sort((a, b) => place(a.id) - place(b.id)).map((a) => ({ href: agentPath(a), name: a.name, tile: <Pic src={`/agents/${a.logo}`} /> }));
+const FREE: Item[] = TOOLS.map((t) => ({ href: toolPath(t), name: t.name, text: t.line, tile: t.channel ? <Pic src={`/platforms/${t.channel}.svg`} /> : <Ink name={t.icon![0]} ink={t.icon![1]} /> }));
 const TEXT: [string, [string, string][]][] = [
   ["Learn", [["/blog", "Blog"], ["/features#start", "How it works"], ["/platforms#advice", "What the agents know"], ["/#questions", "Questions"]]],
   ["Developers", [["/mcp", "MCP server"], ["/api/v1/openapi.json", "API"], [`${REPO}/blob/main/docs/SELF_HOSTING.md`, "Self-hosting guide"], [REPO, "GitHub"]]],
@@ -73,9 +75,10 @@ export const MENU: { name: string; id?: string; href?: string; pages: RegExp; pa
       <Card href="/#costs" name="What the work costs" text="Separate tools, a freelancer or an agency, next to WePosted." go="See the costs"><span className="mm-pair"><span><Icon name="people" size={20} /></span><span><Icon name="person" size={20} /></span><span><Icon name="chart" size={20} /></span></span></Card>
     </div>) },
   { name: "Pricing", href: "/pricing", pages: /^\/pricing/ },
-  { name: "Resources", id: "resources", pages: /^\/(blog|open-source|terms|privacy|refunds)/, panel: (at) => (
+  { name: "Resources", id: "resources", pages: /^\/(tools|blog|open-source|terms|privacy|refunds)/, panel: (at) => (
     <div className="mm-two" data-split="text">
-      <div className="mm-text">{TEXT.map(([name, links]) => <div key={name}><p>{name}</p><ul>{links.map(([href, label]) => <li key={href}><a href={href} aria-current={href === at ? "page" : undefined}>{label}</a></li>)}</ul></div>)}</div>
+      <div><p>Free tools</p><List items={FREE} at={at} wide={3} /><Bar href="/tools" name="All free tools" text="No account needed" icon="bullets" />
+        <div className="mm-text">{TEXT.map(([name, links]) => <div key={name}><p>{name}</p><ul>{links.map(([href, label]) => <li key={href}><a href={href} aria-current={href === at ? "page" : undefined}>{label}</a></li>)}</ul></div>)}</div></div>
       <Card href="/open-source" name="Run your own copy for $0" text="The whole app is open source. You bring a server and your own keys." go="See how"><code className="mm-code"><span>git clone</span> weposted<br /><span>docker compose</span> up -d</code></Card>
     </div>) },
 ];

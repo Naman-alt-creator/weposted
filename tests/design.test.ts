@@ -86,11 +86,12 @@ describe("the landing page tells the truth", () => {
   });
   it("sends Vercel the bare address only, and counts visits only on public pages", async () => {
     for (const s of ["si", "va"]) expect(landing).toContain(`${s}("beforeSend", (e) => ({ ...e, url: e.url.split(/[?#]/)[0] }));`);
-    const { bare, COUNTED, counted } = await import("@/ui/speed"), { PAGES } = await import("@/core/site"), at = (p: string) => `https://weposted.app${p}`;
+    const { bare, COUNTED, counted } = await import("@/ui/speed"), { EVERY, PAGES } = await import("@/core/site"), at = (p: string) => `https://weposted.app${p}`;
     expect([at("/home?idea=secret#x"), at("/approve/code123"), at("/join/code123?a")].map(bare)).toEqual([at("/home"), at("/approve"), at("/join")]);
     expect(COUNTED).toEqual(expect.arrayContaining(Object.keys(PAGES)));
     expect(counted({ url: at("/terms?x=1") })).toEqual({ url: at("/terms") });
-    for (const p of ["/home", "/approve/code123", "/compose/1"]) expect(counted({ url: at(p) })).toBeNull();
+    for (const p of Object.keys(EVERY)) expect(counted({ url: at(p) }), p).toEqual({ url: at(p) });
+    for (const p of ["/home", "/approve/code123", "/compose/1", "/agents", "/tools/a/b"]) expect(counted({ url: at(p) })).toBeNull();
   });
   it("only links to places that exist on the page", () => {
     for (const [, id] of landing.matchAll(/href="#([^"]+)"/g)) expect(landing, id).toContain(`id="${id}"`);
@@ -121,7 +122,7 @@ it("uses one font for text and one for code on the whole website", () => {
   expect(sizes(read("src/ui/site.module.css"))).toEqual(sizes(landing));
   // Two weights: 400 and 500. Only the post previews keep the weights of the apps they copy.
   const own = landing.replace(/\/\* composers \*\/[\s\S]*?\/\* \/composers \*\//, "");
-  for (const css of [own, ...["site.module.css", "main-menu.css", "mcp.module.css", "blog/blog.module.css"].map((f) => read(`src/ui/${f}`))]) expect(css).not.toMatch(/font-weight:\s*[6-9]00|font:\s*[6-9]00|wght@[^"]*600/);
+  for (const css of [own, ...["site.module.css", "main-menu.css", "mcp.module.css", "tools/tools.module.css", "blog/blog.module.css"].map((f) => read(`src/ui/${f}`))]) expect(css).not.toMatch(/font-weight:\s*[6-9]00|font:\s*[6-9]00|wght@[^"]*600/);
   // Every public page gets its top, footer and sizes from the same place.
   for (const f of ["terms", "privacy", "refunds"]) expect(read(`src/app/${f}/page.tsx`)).toContain("<Legal ");
   expect(read("src/ui/legal.tsx")).toContain("<Frame ");
