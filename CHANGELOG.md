@@ -2,6 +2,17 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
+## 2 January 2027, seventh release
+
+**New**
+- Post ideas start from what your readers are after in the end, such as their first customers, and not only from how to run a tool. At least half of the helpful ideas are about that, and they are used first
+- The writer tries three first lines and starts the post with the best one
+
+**Changed**
+- A helpful post about choosing or running a tool like yours now counts as being about the product, so it shares the same one in five
+- New strategies pick topics from your customers' own work. At most one is about the product. A strategy you already have keeps its topics until you change them
+- The editor sends back a flat first line and an example that is mentioned but not shown. A post with both is set aside
+
 ## 2 January 2027, sixth release
 
 **New**

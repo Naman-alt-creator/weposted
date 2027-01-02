@@ -1,6 +1,6 @@
 // A week of posts, planned from the approved strategy: ideas, times and drafts. Nothing is scheduled until a person approves the week.
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import { moreIdeas, productRoom, sameIdea } from "@/ai/strategy";
+import { countsAs, moreIdeas, productRoom, sameIdea } from "@/ai/strategy";
 import { generateChecked, ideaPrompt, nextShapes } from "@/ai/writer";
 import { getDb, schema, type DB } from "@/db";
 import type { Brief, Idea, Shape } from "@/db/schema";
@@ -200,7 +200,7 @@ async function chooseIdeas(workspaceId: string, strategy: typeof st.$inferSelect
 async function findIdeas(workspaceId: string, strategy: typeof st.$inferSelect, want: number): Promise<{ ideas: Idea[]; note: string }> {
   const db = await getDb();
   const [planned, written] = await Promise.all([
-    db.select({ title: wp.title, kind: sql<string | null>`${wp.brief}->>'kind'` }).from(wp).where(eq(wp.workspaceId, workspaceId)).orderBy(desc(wp.createdAt)).limit(200),
+    db.select({ title: wp.title, kind: sql<string | null>`${wp.brief}->>'kind'`, goal: sql<string | null>`${wp.brief}->>'goal'` }).from(wp).where(eq(wp.workspaceId, workspaceId)).orderBy(desc(wp.createdAt)).limit(200),
     db.select({ title: schema.posts.title }).from(schema.posts).where(and(eq(schema.posts.workspaceId, workspaceId), ne(schema.posts.title, ""))).orderBy(desc(schema.posts.createdAt)).limit(100),
   ]);
   const past = [...new Set([...planned, ...written, ...strategy.plan.ideas.filter((i) => i.postId)].map((p) => p.title))];
@@ -208,7 +208,7 @@ async function findIdeas(workspaceId: string, strategy: typeof st.$inferSelect, 
   if (ideas.length >= want) return { ideas, note: "" };
   let problem = "";
   const [results, asked] = await Promise.all([topicResults(workspaceId), askedOf(workspaceId)]);
-  const product = productRoom([...[...ideas].reverse().map((i) => i.kind), ...planned.map((p) => p.kind ?? undefined)], want - ideas.length);
+  const product = productRoom([...[...ideas].reverse().map(countsAs), ...planned.map(countsAs)], want - ideas.length);
   const more = await (strategy.link ? research(strategy.link).then((r) => r.pages) : Promise.resolve([{ url: "", text: strategy.source }])) // some older strategies were made from words alone
     .then(async (pages) => moreIdeas(await getBrand(workspaceId), strategy.plan, pages, [...ideas.map((i) => i.title), ...past], want - ideas.length, { asked, product, results: results.enoughData ? results.topics : [] }))
     // With some ideas in hand, a page that can't be read shouldn't stop the week.
@@ -286,7 +286,7 @@ async function writeOriginal(item: WeekPost): Promise<string | null> {
   });
 }
 
-const briefOf = ({ kind, question, points, example, shape }: Planned): Brief => ({ ...(example ? { example } : {}), ...(shape ? { shape } : {}), ...(kind ? { kind } : {}), ...(question ? { question } : {}), ...(points?.length ? { points } : {}) });
+const briefOf = ({ kind, question, points, example, goal, shape }: Planned): Brief => ({ ...(goal ? { goal } : {}), ...(example ? { example } : {}), ...(shape ? { shape } : {}), ...(kind ? { kind } : {}), ...(question ? { question } : {}), ...(points?.length ? { points } : {}) });
 const some = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 /** One notification when nothing in a week is being written any more. */
 async function tellOnce(workspaceId: string, starts: string) {

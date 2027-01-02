@@ -62,14 +62,21 @@ export const writerSystem = (b: Brand) => `You write social media posts in one p
 
 const Draft = z.object({ title: z.string().describe("A short working title, under 80 characters."), body: z.string() });
 
+/** First lines are written before the post, so the best one leads it. */
+const Opened = z.object({ openings: z.array(z.string()).max(4).describe("3 different first lines for this post, each under 15 words."), ...Draft.shape });
+const OPENINGS = `First write 3 first lines that differ in approach, then start the post with the best one, word for word.
+A first line works when this reader stops scrolling for it. It puts them in a moment they know, gives a detail or number that raises a question, or says something they would argue with. It is concrete and about them.
+It doesn't work when it sums up the advice, repeats the title, tells them what to do before they know why, starts with a general truth ("A launch can...", "Self-hosting can mean...") or asks a question everybody answers the same way. No bait: the post has to deliver what the line promises.`;
+
 /** Write an original post from an idea or notes. */
-export async function generate(b: Brand, o: { prompt: string; length: "short" | "medium" | "long"; avoid?: string[] }): Promise<z.infer<typeof Draft>> {
+export async function generate(b: Brand, o: { prompt: string; length: "short" | "medium" | "long"; avoid?: string[]; /** Try several first lines. */ openings?: boolean }): Promise<z.infer<typeof Draft>> {
   if (aiMode() === "demo") return demoWrite(o.prompt);
   const words = { short: "40-80", medium: "60-200", long: "500-900" }[o.length];
-  return ask({
-    workspaceId: b.workspaceId, task: "generate", role: "writer", shape: Draft, system: writerSystem(b),
-    prompt: `Write one original post of ${words} words from this. It will be adapted for each platform later, so make it complete and platform-neutral: a strong opening, a clear point, no hashtags.\nIf there is little to say, write less. Make each point once, and stop when it's made: no closing summary, no lesson restated in other words.\nIf something essential is missing, write around it instead of making it up.\n<idea>\n${o.prompt}\n</idea>${o.avoid?.length ? `\n\nA previous attempt had these problems. Write a new one without them:\n${o.avoid.map((a) => `- ${a}`).join("\n")}` : ""}`,
+  const { title, body } = await ask({
+    workspaceId: b.workspaceId, task: "generate", role: "writer", shape: o.openings ? Opened : Draft, system: writerSystem(b),
+    prompt: `Write one original post of ${words} words from this. It will be adapted for each platform later, so make it complete and platform-neutral: a strong opening, a clear point, no hashtags.\nIf there is little to say, write less. Make each point once, and stop when it's made: no closing summary, no lesson restated in other words.\nIf something essential is missing, write around it instead of making it up.${o.openings ? `\n${OPENINGS}` : ""}\n<idea>\n${o.prompt}\n</idea>${o.avoid?.length ? `\n\nA previous attempt had these problems. Write a new one without them:\n${o.avoid.map((a) => `- ${a}`).join("\n")}` : ""}`,
   });
+  return { title, body };
 }
 
 type Checked = z.infer<typeof Draft> & { notes: Issue[]; /** Why the editor finds it not worth posting. Empty when it is. */ weak: string[] };
@@ -80,7 +87,7 @@ type Checked = z.infer<typeof Draft> & { notes: Issue[]; /** Why the editor find
 export async function generateChecked(b: Brand, prompt: string, brief?: Brief): Promise<Checked> {
   const known = [b.about, b.audience, b.message, b.plan?.model, b.plan?.features?.join("\n"), b.plan?.position, prompt].filter(Boolean).join("\n\n");
   const write = async (avoid?: string[]) => {
-    const d = await generate(b, { prompt, length: "medium", avoid });
+    const d = await generate(b, { prompt, length: "medium", avoid, openings: Boolean(brief) });
     const list = brief?.shape && brief.shape !== "steps" && isList(d.body) ? ["It is a list. This one should be running text."] : [];
     // Their own closing line is theirs to word, so neither check reads it.
     const own = b.callToAction.trim(), text = own ? d.body.replaceAll(own, "").trim() : d.body;
@@ -227,7 +234,7 @@ async function rewriteFor(b: Brand, o: AdaptFrom): Promise<Adapted> {
   const system = `${writerSystem(b)}
 
 You are the ${p.name} agent: you look after this one channel and know what works there. You adapt an existing post for ${p.name}. Keep its message, facts and intent, but rebuild the structure, length, hook, tone and call to action so it reads as if it was written for ${p.name} first. Never just trim or copy it.
-Keep its form: running text stays running text, steps stay steps, and an example stays an example with its real words and numbers. Where there is little room, keep the one sharpest thing and drop the rest whole, in normal sentences, not in note form. Don't add a closing question or a line about the company that the original doesn't have. When the original closes with the preferred call to action, keep that line word for word and make room for it. The person's own rules for the channel win over this.
+Keep its form: running text stays running text, steps stay steps, and an example stays an example with its real words and numbers. Where there is little room, keep the one sharpest thing and drop the rest whole, in normal sentences, not in note form. Open with its first line, or a sharper one that is just as concrete, never a more general one. Don't add a closing question or a line about the company that the original doesn't have. When the original closes with the preferred call to action, keep that line word for word and make room for it. The person's own rules for the channel win over this.
 ${o.noLinks ? "Leave every link and web address out, and end so the post is complete without one. Keep mentions from the original where they matter, and add none." : "Keep links and mentions from the original where they matter, and add none."}
 <platform>
 ${channelGuide(b, p)}
