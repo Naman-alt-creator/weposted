@@ -2,6 +2,11 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
+## 2 January 2027, second release
+
+**Changed**
+- The agents have their own section on the front page, under the demo: eight for social and four for organic, each with a line on what it does and a link
+
 ## 2 January 2027
 
 **Changed**

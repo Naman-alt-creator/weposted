@@ -53,14 +53,14 @@ describe("the landing page tells the truth", () => {
     const written = [...landing.match(/const prompts = \{\n([\s\S]*?)\n\};/)![1].matchAll(/^ {2}(\w+): /gm)].map((m) => m[1]);
     expect(offered).toEqual(written);
   });
-  it("names an agent for each channel at the top, links to it, and counts the channels right", () => {
-    const top = landing.match(/<div class="all" id="channels">[\s\S]*?<\/a><\/p><\/div>/)![0];
-    const pills = [...top.matchAll(/<li><a href="([^"]+)">([\s\S]*?)<\/a><\/li>/g)].map(([, to, inside]) => ({ to, icon: inside.match(/platforms\/(\w+)\.svg/)?.[1], name: inside.replace(/<[^>]+>/g, "").trim() }));
+  it("has a section that names an agent for each channel, links to it, and counts the channels right", () => {
+    const top = landing.match(/<section class="plain" id="channels">[\s\S]*?<\/section>/)![0];
+    const pills = [...top.matchAll(/<li><a href="([^"]+)">([\s\S]*?)<\/a><\/li>/g)].map(([, to, inside]) => ({ to, icon: inside.match(/platforms\/(\w+)\.svg/)?.[1], name: inside.match(/<b>(.*?)<\/b>/)![1], line: inside.match(/<span>(.*?)<\/span>/)![1] }));
     expect(pills).toHaveLength(PLATFORMS.length + OUR_AGENTS.filter((a) => !PLATFORMS.some((p) => p.id === a.id)).length);
     for (const p of pills) {
       expect(p.name).toMatch(/ agent$/);
       const own = OUR_AGENTS.find((a) => ourPath(a) === p.to);
-      if (own) expect(own.name).toBe(p.name); else expect(PLATFORMS.find((x) => `/platforms#${x.id}` === p.to && x.id === p.icon)!.name).toContain(p.name.replace(" agent", ""));
+      if (own) expect([own.name, own.line]).toEqual([p.name, p.line]); else expect(PLATFORMS.find((x) => `/platforms#${x.id}` === p.to && x.id === p.icon)!.name).toContain(p.name.replace(" agent", ""));
     }
     expect(top).toContain(`each of the ${PLATFORMS.length} channels`);
   });

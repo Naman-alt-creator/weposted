@@ -14,7 +14,7 @@ export const REPO = "https://github.com/Naman-alt-creator/weposted";
 
 /** `changed` is the day the page really changed. Search engines stop believing a site that says everything changed today. tests/search.test.ts compares it with the page. */
 export const PAGES = {
-  "/": { name: "WePosted", title: "Social and organic marketing done for you | WePosted", description: "WePosted’s agents write your posts and articles and help people find your site in Google and AI answers. Nothing goes out without your yes.", changed: "2027-01-01" },
+  "/": { name: "WePosted", title: "Social and organic marketing done for you | WePosted", description: "WePosted’s agents write your posts and articles and help people find your site in Google and AI answers. Nothing goes out without your yes.", changed: "2027-01-02" },
   "/features": { name: "Features", title: "Features: social posts, SEO, GEO and articles | WePosted", description: "A strategy from your website, posts for every channel, SEO checks, a look at what AI says about you, and articles. You approve what goes out.", changed: "2027-01-01" },
   "/platforms": { name: "Platforms", title: "8 social media platforms and their limits | WePosted", description: "Every platform WePosted writes for: the longest post, the formats, what you need to connect it, and the numbers it gives back.", changed: "2027-01-02" },
   "/pricing": { name: "Pricing", title: "Pricing: free to self-host, or from $109 | WePosted", description: "Run WePosted yourself for $0, or let us run it for $109 or $199 a month. Compare channels, AI drafts, pictures and articles in each plan.", changed: "2027-01-01" },

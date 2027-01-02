@@ -240,7 +240,7 @@ it("shows the 9 channels in the same order on the front page and in the guide", 
   const ids = PLATFORMS.map((p) => p.id);
   const { readFileSync } = await import("node:fs");
   const landing = readFileSync("public/landing.html", "utf8");
-  const top = landing.match(/<div class="all" id="channels">[\s\S]*?<ul>(.*?)<\/ul>/)![1];
+  const top = landing.match(/<section class="plain" id="channels">[\s\S]*?<ul>([\s\S]*?)<\/ul>/)![1];
   expect([...top.matchAll(/platforms\/(\w+)\.svg/g)].map((m) => m[1])).toEqual(ids);
   expect([...landing.matchAll(/<tr id="for-(\w+)">/g)].map((m) => m[1])).toEqual(ids);
   const numbered = [...readFileSync("docs/CHANNELS.md", "utf8").matchAll(/^\d+\. (.+?)\r?$/gm)].map((m) => m[1]);
