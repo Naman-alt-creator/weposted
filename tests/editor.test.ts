@@ -109,6 +109,14 @@ describe("the editor", () => {
     await generateChecked(b, "x", { kind: "help" });
     expect(asked.filter((a) => a.task === "post")[1].text).toContain("feels stuck on");
   });
+  it("leaves their own closing line to them", async () => {
+    const LINE = "Payday: payroll, done for you.", b = { ...(await getBrand((await person("ed-line")).workspaceId)), callToAction: LINE };
+    say.post = () => ({ title: "", body: `Compare the hours on the rota.\n\n${LINE}` });
+    expect((await generateChecked(b, "x", { kind: "help" })).body).toContain(LINE);
+    const checks = asked.filter((a) => a.task === "facts" || a.task === "editor");
+    expect(checks.map((a) => a.task).sort()).toEqual(["editor", "facts"]);
+    expect(checks.every((a) => a.text.includes("hours on the rota") && !a.text.includes(LINE))).toBe(true);
+  });
   it("gives each post its own form, and lets the form decide about lists", async () => {
     expect(nextShapes(undefined, 6)).toEqual(["example", "answer", "steps", "mistake", "opinion", "example"]);
     expect(nextShapes("steps", 2)).toEqual(["mistake", "opinion"]);

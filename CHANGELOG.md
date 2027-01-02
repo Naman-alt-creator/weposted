@@ -14,6 +14,9 @@ What's new for people who run WePosted, newest first. Back up before you update.
 - Versions keep the form of the original: no added lists, closing questions or lines about the company
 - Lessons from your edits no longer turn into one layout for every post
 
+**Fixed**
+- The fact check no longer rewords the closing line you set for your brand. Posts keep it word for word
+
 ## 2 January 2027, fifth release
 
 **New**

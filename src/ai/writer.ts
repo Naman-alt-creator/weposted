@@ -82,7 +82,9 @@ export async function generateChecked(b: Brand, prompt: string, brief?: Brief): 
   const write = async (avoid?: string[]) => {
     const d = await generate(b, { prompt, length: "medium", avoid });
     const list = brief?.shape && brief.shape !== "steps" && isList(d.body) ? ["It is a list. This one should be running text."] : [];
-    const [notes, read] = await Promise.all([unsupported(b.workspaceId, known, d.body, brief?.kind === "help" ? "help" : "post"), brief && review(b.workspaceId, d.body, brief)]);
+    // Their own closing line is theirs to word, so neither check reads it.
+    const own = b.callToAction.trim(), text = own ? d.body.replaceAll(own, "").trim() : d.body;
+    const [notes, read] = await Promise.all([unsupported(b.workspaceId, known, text, brief?.kind === "help" ? "help" : "post"), brief && review(b.workspaceId, text, brief)]);
     const wrong = notes.filter((n) => n.code !== "unchecked").map((n) => n.message), { weak, rough } = read ?? { weak: [], rough: [] };
     return { post: { ...d, notes, weak }, todo: [...wrong, ...weak, ...rough, ...list], /** A wrong fact or nothing to say is worse than a clumsy line. */ bad: 10 * (wrong.length + weak.length) + rough.length + list.length };
   };
@@ -123,7 +125,7 @@ export const nextShapes = (last: string | null | undefined, n: number): Shape[] 
 /** Three lines or more that start with a number or a bullet. */
 export const isList = (t: string) => (t.match(/^\s*(\d+[.)]|[-•*–])\s+\S/gm) ?? []).length > 2;
 const HOW = {
-  help: "Write it so someone who never buys anything can use it today. Show it being done, don't only say what to do: the actual words, numbers or choices. General know-how about the subject is welcome. No studies, statistics or quotes, and nothing about the writer, their company, product or customers that isn't in the notes. Don't pitch. If they have a preferred call to action, close with it as one short line, close to its own words. If not, leave out what they make, unless their own edits show they want it mentioned: then one plain line on what it does for this reader.",
+  help: "Write it so someone who never buys anything can use it today. Show it being done, don't only say what to do: the actual words, numbers or choices. General know-how about the subject is welcome. No studies, statistics or quotes, and nothing about the writer, their company, product or customers that isn't in the notes. Don't pitch. If they have a preferred call to action, close with it on a line of its own: word for word when it reads as a finished line, otherwise in one short sentence that asks for it. If not, leave out what they make, unless their own edits show they want it mentioned: then one plain line on what it does for this reader.",
   story: "Tell what happened the way the notes do, and leave the reader with one thing they can take from it. Add no details.",
   product: "Show what changes for the reader with one concrete case from the notes. No announcement and no list of features.",
 };
@@ -225,7 +227,7 @@ async function rewriteFor(b: Brand, o: AdaptFrom): Promise<Adapted> {
   const system = `${writerSystem(b)}
 
 You are the ${p.name} agent: you look after this one channel and know what works there. You adapt an existing post for ${p.name}. Keep its message, facts and intent, but rebuild the structure, length, hook, tone and call to action so it reads as if it was written for ${p.name} first. Never just trim or copy it.
-Keep its form: running text stays running text, steps stay steps, and an example stays an example with its real words and numbers. Where there is little room, keep the one sharpest thing and drop the rest whole, in normal sentences, not in note form. Don't add a closing question or a line about the company that the original doesn't have. The person's own rules for the channel win over this.
+Keep its form: running text stays running text, steps stay steps, and an example stays an example with its real words and numbers. Where there is little room, keep the one sharpest thing and drop the rest whole, in normal sentences, not in note form. Don't add a closing question or a line about the company that the original doesn't have. When the original closes with the preferred call to action, keep that line word for word and make room for it. The person's own rules for the channel win over this.
 ${o.noLinks ? "Leave every link and web address out, and end so the post is complete without one. Keep mentions from the original where they matter, and add none." : "Keep links and mentions from the original where they matter, and add none."}
 <platform>
 ${channelGuide(b, p)}
