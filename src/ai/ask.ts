@@ -45,7 +45,7 @@ export function toOutputSchema(shape: z.ZodType): Record<string, unknown> {
  * get the light one, at a tenth of the price. WEPOSTED_MODEL_<JOB> gives a job a model of its own, from either service: "claude/claude-sonnet-5-6".
  */
 const JOBS: { id: string; tasks: RegExp; light?: boolean }[] = [
-  { id: "POSTS", tasks: /^(generate|week|ideas)$/ }, { id: "ARTICLES", tasks: /^article$/ }, { id: "STRATEGY", tasks: /^(strategy|learn)$/ }, { id: "CODE", tasks: /^code$/ },
+  { id: "POSTS", tasks: /^(generate|week|ideas|review)$/ }, { id: "ARTICLES", tasks: /^article$/ }, { id: "STRATEGY", tasks: /^(strategy|learn)$/ }, { id: "CODE", tasks: /^code$/ },
   { id: "REPLIES", tasks: /^reddit$/ }, { id: "VERSIONS", tasks: /^(adapt|edit):/, light: true }, { id: "CHAT", tasks: /^chat$/, light: true },
 ];
 /** The model for a job, and who runs it. A service without a key is passed over. */

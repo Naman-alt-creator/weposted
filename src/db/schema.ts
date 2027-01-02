@@ -69,7 +69,7 @@ export const brandVoices = pgTable("brand_voices", {
 export type Plan = {
   about: string; audience: string; tone: string; message: string; perWeek: number;
   topics: { name: string; why: string }[];
-  ideas: { topic: string; title: string; angle: string; lines: string[]; postId?: string }[];
+  ideas: Idea[];
   // The rest came with the site analysis, so older strategies have none of it.
   /** What they sell and how they earn, in one or two sentences. */
   model?: string;
@@ -99,6 +99,11 @@ export type Plan = {
   /** Pages on other sites that were read for it, when this server can search the web. */
   sources?: { title: string; url: string }[];
 };
+/** What a post is for: teaching the reader something, telling what happened, or showing the product. Older ideas don't say. */
+export type IdeaKind = "help" | "story" | "product";
+export type Idea = { topic: string; title: string; angle: string; lines: string[]; postId?: string; kind?: IdeaKind; /** What the reader asks, for a post that helps. */ question?: string; /** What such a post teaches. */ points?: string[] };
+/** What a planned post needs beyond its title. */
+export type Brief = Pick<Idea, "kind" | "question" | "points">;
 export type Customer = { who: string; now: string; trigger: string };
 export type Message = { who: string; say: string; proof: string };
 export type Doubt = { doubt: string; answer: string };
@@ -411,11 +416,12 @@ export const weekPosts = pgTable("week_posts", {
   title: text("title").notNull(),
   angle: text("angle").notNull().default(""),
   lines: jsonb("lines").$type<string[]>().notNull().default([]),
-  status: text("status").$type<"writing" | "written" | "failed">().notNull().default("writing"),
+  status: text("status").$type<"writing" | "written" | "failed" | "held">().notNull().default("writing"), // held: the editor found it not worth posting. `error` says why
   error: text("error").notNull().default(""),
   notes: jsonb("notes").$type<Issue[]>().notNull().default([]), // claims the source pages don't support
   postId: text("post_id").references(() => posts.id, { onDelete: "cascade" }),
   link: text("link").notNull().default(""), // the release it is about. Such a post isn't part of a planned week
+  brief: jsonb("brief").$type<Brief>().notNull().default({}),
   createdAt: created(),
 });
 

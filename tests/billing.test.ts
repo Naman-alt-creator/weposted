@@ -260,7 +260,7 @@ describe("limits", () => {
     expect(await aiModel(c.workspaceId, "generate")).toBe("best");
     expect(await aiModel(c.workspaceId, "article")).toBe("best");
     // Not enough left for a whole article on the strong model, but enough for a post.
-    await spend(60);
+    await spend(52);
     expect(await aiModel(c.workspaceId, "article")).toBe("light");
     expect(await aiModel(c.workspaceId, "generate")).toBe("best");
     await spend(10);

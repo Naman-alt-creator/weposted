@@ -2,6 +2,16 @@
 
 What's new for people who run WePosted, newest first. Back up before you update. New tables and columns are added when the app starts.
 
+## 2 January 2027, fifth release
+
+**New**
+- Post ideas start from what your readers ask: the buyer questions and doubts in your strategy, and searches from Search Console when it is connected. Before, every idea had to rest on a line from your own website, so every post was about the product. Now at most one in five is
+- An editor reads each planned draft after the fact check. A draft that teaches nothing, or that anyone could have posted, is written once more. If it is still weak, it is set aside in the Agents Feed with the reason, and you can edit it, use it anyway or skip it (`feed.use`)
+
+**Changed**
+- Ideas on the Strategy page show what they are for and what they teach
+- What is said about your company still has to be on your pages. General advice no longer needs a source there, but findings and statistics do
+
 ## 2 January 2027, fourth release
 
 **New**

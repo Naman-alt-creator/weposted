@@ -3,13 +3,14 @@ import { AppError } from "@/core/errors";
 import { charged } from "@/core/plans";
 import { spelledOut } from "@/core/rules";
 import type { schema } from "@/db";
-import type { Issue, Plan, VersionContent } from "@/db/schema";
+import type { Brief, Issue, Plan, VersionContent } from "@/db/schema";
 import { formatOf, platform } from "@/platforms";
 import { withAiLine } from "@/platforms/blog";
 import { checkVersion } from "@/platforms/check";
 import type { MediaInfo, Platform } from "@/platforms/types";
 import { aiMode, ask } from "./ask";
 import { demoAdapt, demoEdit, demoIdeas, demoWrite } from "./demo";
+import { review } from "./editor";
 import { meaningIssues, unsupported } from "./meaning";
 
 export type Brand = typeof schema.brandVoices.$inferSelect & { message?: string; lessons?: string[]; /** What the approved strategy adds. Every agent reads it. */ plan?: Pick<Plan, "model" | "features" | "voice" | "marketing" | "rivals" | "position" | "messages"> };
@@ -71,15 +72,23 @@ export async function generate(b: Brand, o: { prompt: string; length: "short" | 
   });
 }
 
-/** Write an original nobody will read before it is adapted: checked against what it was written from, with one chance to fix what is wrong. */
-export async function generateChecked(b: Brand, prompt: string): Promise<z.infer<typeof Draft> & { notes: Issue[] }> {
+type Checked = z.infer<typeof Draft> & { notes: Issue[]; /** Why the editor finds it not worth posting. Empty when it is. */ weak: string[] };
+/**
+ * Write an original nobody will read before it is adapted: checked against what it was written from, with one chance to fix what is wrong.
+ * With a `brief`, an editor also reads it and says whether it is worth posting at all.
+ */
+export async function generateChecked(b: Brand, prompt: string, brief?: Brief): Promise<Checked> {
   const known = [b.about, b.audience, b.message, b.plan?.model, b.plan?.features?.join("\n"), b.plan?.position, prompt].filter(Boolean).join("\n\n");
-  const write = async (avoid?: string[]) => { const d = await generate(b, { prompt, length: "medium", avoid }); return { ...d, notes: await unsupported(b.workspaceId, known, d.body) }; };
-  const wrong = (d: { notes: Issue[] }) => d.notes.filter((n) => n.code !== "unchecked");
+  const write = async (avoid?: string[]) => {
+    const d = await generate(b, { prompt, length: "medium", avoid });
+    const [notes, read] = await Promise.all([unsupported(b.workspaceId, known, d.body, brief?.kind === "help" ? "help" : "post"), brief && review(b.workspaceId, d.body, brief)]);
+    const wrong = notes.filter((n) => n.code !== "unchecked").map((n) => n.message), { weak, rough } = read ?? { weak: [], rough: [] };
+    return { post: { ...d, notes, weak }, todo: [...wrong, ...weak, ...rough], /** A wrong fact or nothing to say is worse than a clumsy line. */ bad: 10 * (wrong.length + weak.length) + rough.length };
+  };
   const first = await write();
-  if (!wrong(first).length) return first;
-  const second = await write(wrong(first).map((n) => n.message)).catch(() => first);
-  return wrong(second).length <= wrong(first).length ? second : first;
+  if (!first.todo.length) return first.post;
+  const second = await write(first.todo).catch(() => first);
+  return (second.bad <= first.bad ? second : first).post;
 }
 
 const Ideas = z.object({
@@ -92,7 +101,17 @@ const Ideas = z.object({
 export type Idea = { title: string; angle: string; lines: string[]; prompt: string };
 
 /** An idea as something to write from. */
-export const ideaPrompt = (i: { title: string; angle: string; lines: string[] }) => [i.title, i.angle, i.lines.length ? `What the notes say:\n${i.lines.map((l) => `- ${l}`).join("\n")}` : ""].filter(Boolean).join("\n\n");
+export const ideaPrompt = (i: { title: string; angle: string; lines: string[] } & Brief) => [
+  i.title, i.question && `A reader asks: ${i.question}`, i.angle,
+  i.points?.length && `Teach this, in your own order. Leave out what doesn't earn its place:\n${i.points.map((p) => `- ${p}`).join("\n")}`,
+  i.lines.length && `What the notes say:\n${i.lines.map((l) => `- ${l}`).join("\n")}`,
+  i.kind && HOW[i.kind],
+].filter(Boolean).join("\n\n");
+const HOW = {
+  help: "Write it so someone who never buys anything can use it today. General know-how about the subject is welcome, and so is an example, as long as it is clear that the example is made up. No studies, statistics or quotes, and nothing about the writer, their company, product or customers that isn't in the notes. Don't pitch. If they have a preferred call to action, it may be one short line at the end.",
+  story: "Tell what happened the way the notes do, and leave the reader with one thing they can take from it. Add no details.",
+  product: "Show what changes for the reader with one concrete case from the notes. No announcement and no list of features.",
+};
 
 const plain = (t: string) => t.toLowerCase().replace(/[*_`#>~]/g, "").replace(/\s+/g, " ").trim();
 

@@ -31,6 +31,7 @@ export default function Page() {
         ["Marketing teams of one or two", "Several channels need several versions. It drafts them all, and you spend your time on the edits."],
       ]} />
       <Part id="writing" title="Writing for each channel" items={[
+        ["Posts that help first", "Most ideas start from a question your readers have, and about one in five is about your product. An editor reads each draft and sets aside any that says nothing new, with the reason."],
         ["An agent for every channel", "The LinkedIn agent knows LinkedIn’s limits, formats and what LinkedIn says about its own feed. The X agent knows X. You can give each one rules of its own."],
         ["Different versions, one post", "A LinkedIn post, an X thread and a newsletter don’t read alike, so each gets its own length, opening and ending."],
         ["It points out what you didn’t say", "Numbers, links, names or claims that aren’t in your original are flagged before you approve."],

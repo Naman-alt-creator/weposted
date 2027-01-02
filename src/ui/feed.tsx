@@ -24,13 +24,14 @@ export function Feed({ items, timezone, running, children }: { items: FeedRow[];
   // Drafts appear as they are finished. While the analysis runs, the terminal brings the page up to date.
   useEffect(() => { if (!writing) return; const t = setInterval(() => router.refresh(), 5000); return () => clearInterval(t); }, [writing, router]);
   const kinds = KINDS.filter(([k]) => list.some((x) => x.kind === k)), shown = list.filter((x) => !only || x.kind === only || !kinds.some(([k]) => k === only)), next = shown.find((x) => x.can.includes("approve"));
-  const act = (x: FeedRow, what: "approve" | "done" | "skip") => run(`${what}:${x.id}`, async () => {
+  const act = (x: FeedRow, what: "approve" | "use" | "done" | "skip") => run(`${what}:${x.id}`, async () => {
     const r = await api<Partial<WeekApproval>>("POST", `/feed/${what}`, { id: x.id });
     if (what === "approve") {
       toast(`Approved. It goes out ${when(r.moved?.[0]?.at ?? x.goes!, timezone)}.`);
       r.failed?.forEach((f) => toast(f.reason, true));
     }
-    if (!r.failed?.length) setGone((g) => [...g, x.id]);
+    if (what === "use") toast("Writing it for your channels. It comes back here for your approval.");
+    else if (!r.failed?.length) setGone((g) => [...g, x.id]);
     router.refresh();
   });
   return (
@@ -45,12 +46,14 @@ export function Feed({ items, timezone, running, children }: { items: FeedRow[];
             {(x.goes || x.where) && <span className="meta clip">{x.goes ? when(x.goes, timezone) : x.where}</span>}
           </header>
           <h3>{x.link ? <a href={x.link} target="_blank" rel="noreferrer">{x.title}<Icon name="external" size={14} /></a> : x.title}</h3>
+          {x.state === "held" && <p><span className="tag plain warn">Set aside by the editor</span></p>}
           {x.state === "writing" ? <p className="muted" role="status">Writing it now</p> : x.text && <p className={x.state === "failed" ? "err" : "feed-text"}>{x.text}</p>}
           {x.kind === "fix" && x.copy && <pre className="terminal feed-copy" tabIndex={0} aria-label={`Text for ${x.title}`}>{x.copy}</pre>}
           <footer className="actions">
             {x.can.includes("approve") && <button type="button" className={x === next ? "btn small primary" : "btn small"} disabled={!!busy} onClick={() => act(x, "approve")}>{busy === `approve:${x.id}` ? "Approving…" : "Approve"}<span className="sr">: {x.title}</span></button>}
             {x.copy && <CopyButton text={x.copy}>{x.kind === "thread" ? "Copy reply" : "Copy"}<span className="sr">: {x.title}</span></CopyButton>}
-            {x.state === "ready" && <Link className="btn small" href={x.href}>{x.kind === "thread" && !x.copy ? "Draft a reply" : OPEN[x.kind]}<span className="sr">: {x.title}</span></Link>}
+            {x.can.includes("use") && <button type="button" className="btn small" disabled={!!busy} onClick={() => act(x, "use")}>{busy === `use:${x.id}` ? "Starting…" : "Use it anyway"}<span className="sr">: {x.title}</span></button>}
+            {(x.state === "ready" || x.state === "held") && <Link className="btn small" href={x.href}>{x.state === "held" ? "Read and edit" : x.kind === "thread" && !x.copy ? "Draft a reply" : OPEN[x.kind]}<span className="sr">: {x.title}</span></Link>}
             {x.can.includes("done") && <button type="button" className="btn small" disabled={!!busy} onClick={() => act(x, "done")}>Mark done<span className="sr">: {x.title}</span></button>}
             {x.can.includes("skip") && <button type="button" className="btn small ghost" disabled={!!busy} onClick={() => act(x, "skip")}>Skip<span className="sr">: {x.title}</span></button>}
           </footer>

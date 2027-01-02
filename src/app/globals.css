@@ -35,6 +35,7 @@ html { background: var(--bg-base); -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg-base); color: var(--text-primary); font: 400 var(--t-body)/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
+.points { display: grid; gap: 4px; padding-left: 16px; list-style: disc; }
 b, strong { font-weight: 500; } :where(.cx, .pv) :is(b, strong) { font-weight: 700; }
 h1 { font-size: var(--t-lead); font-weight: 500; line-height: 1.5; }
 h2 { font-size: var(--t-body); font-weight: 500; }

@@ -1,9 +1,9 @@
 // A week of posts, planned from the approved strategy: ideas, times and drafts. Nothing is scheduled until a person approves the week.
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import { moreIdeas, sameIdea } from "@/ai/strategy";
+import { moreIdeas, productRoom, sameIdea } from "@/ai/strategy";
 import { generateChecked, ideaPrompt } from "@/ai/writer";
 import { getDb, schema, type DB } from "@/db";
-import type { Plan } from "@/db/schema";
+import type { Brief, Idea, Plan } from "@/db/schema";
 import { isConfigured, platform, PLATFORMS, weekly } from "@/platforms";
 import { adaptPost, connectedPlatforms } from "./adapt";
 import { provenTimes, topicResults } from "./analytics";
@@ -12,6 +12,7 @@ import { canRetry, enqueue, type Job } from "./jobs";
 import { notify } from "./notify";
 import { accessOf, planFor, takeDraft } from "./plans";
 import { scheduleVersion } from "./schedule";
+import { setupOf } from "./search-setup";
 import { research } from "./source";
 import { addDays, dayKey, dayStart, monday, upcomingSlots, type Slot } from "./time";
 import { getBrand, getPost, present, type VersionRow } from "./versions";
@@ -161,7 +162,7 @@ export async function planWeek(workspaceId: string, asked?: string, now = new Da
     }
     const failed = items.filter((i) => i.status === "failed");
     if (failed.length) await tx.update(wp).set({ status: "writing", error: "" }).where(inArray(wp.id, failed.map((i) => i.id)));
-    for (const i of items) if (i.status !== "written") await enqueue(workspaceId, "write_post", { id: i.id }, `write:${i.id}`, tx);
+    for (const i of items) if (i.status !== "written" && i.status !== "held") await enqueue(workspaceId, "write_post", { id: i.id }, `write:${i.id}`, tx);
   });
   return starts;
 }
@@ -178,25 +179,35 @@ async function orTell(job: Job, work: () => Promise<unknown>, tell: (reason: str
   }
 }
 
-/** Unused ideas from the strategy first, then new ones from the same pages. */
+/** What their readers ask, as far as we know: the questions found for the search agents, and what people typed into Google before they saw the site. */
+async function askedOf(workspaceId: string): Promise<string[]> {
+  const g = schema.googleLinks;
+  const [s, [google]] = await Promise.all([setupOf(workspaceId), (await getDb()).select({ numbers: g.numbers }).from(g).where(eq(g.workspaceId, workspaceId))]);
+  const own = s.name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""), search = google?.numbers?.search;
+  const typed = [...(search?.near ?? []), ...(search?.queries ?? [])].map((r) => r.name).filter((q) => q.includes(" ") && !(own.length > 2 && q.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").includes(own)));
+  return [...new Set([...s.questions, ...s.asks, ...typed])].slice(0, 40);
+}
+
+/** Unused ideas from the strategy first, then new ones: most answer what readers ask, a few are about the company. */
 async function chooseIdeas(workspaceId: string, strategy: typeof st.$inferSelect, want: number): Promise<{ ideas: Plan["ideas"]; note: string }> {
   const db = await getDb();
   const [planned, written] = await Promise.all([
-    db.select({ title: wp.title }).from(wp).where(eq(wp.workspaceId, workspaceId)).orderBy(desc(wp.createdAt)).limit(200),
+    db.select({ title: wp.title, kind: sql<string | null>`${wp.brief}->>'kind'` }).from(wp).where(eq(wp.workspaceId, workspaceId)).orderBy(desc(wp.createdAt)).limit(200),
     db.select({ title: schema.posts.title }).from(schema.posts).where(and(eq(schema.posts.workspaceId, workspaceId), ne(schema.posts.title, ""))).orderBy(desc(schema.posts.createdAt)).limit(100),
   ]);
   const past = [...new Set([...planned, ...written, ...strategy.plan.ideas.filter((i) => i.postId)].map((p) => p.title))];
   const ideas = strategy.plan.ideas.filter((i) => !i.postId && !past.some((t) => sameIdea(t, i.title))).slice(0, want);
   if (ideas.length >= want) return { ideas, note: "" };
   let problem = "";
-  const results = await topicResults(workspaceId);
+  const [results, asked] = await Promise.all([topicResults(workspaceId), askedOf(workspaceId)]);
+  const product = productRoom([...[...ideas].reverse().map((i) => i.kind), ...planned.map((p) => p.kind ?? undefined)], want - ideas.length);
   const more = await (strategy.link ? research(strategy.link).then((r) => r.pages) : Promise.resolve([{ url: "", text: strategy.source }])) // some older strategies were made from words alone
-    .then(async (pages) => moreIdeas(await getBrand(workspaceId), strategy.plan, pages, [...ideas.map((i) => i.title), ...past], want - ideas.length, results.enoughData ? results.topics : []))
+    .then(async (pages) => moreIdeas(await getBrand(workspaceId), strategy.plan, pages, [...ideas.map((i) => i.title), ...past], want - ideas.length, { asked, product, results: results.enoughData ? results.topics : [] }))
     // With some ideas in hand, a page that can't be read shouldn't stop the week.
     .catch((e) => { if (!(e instanceof AppError) || !ideas.length) throw e; problem = e.message; return []; });
   const all = [...ideas, ...more];
-  if (!all.length) throw new AppError("invalid", "There was nothing new to write about on your website. Add ideas on the Strategy page.");
-  const note = all.length < want ? `Planned ${all.length} of ${want} posts. ${problem || "There was nothing else new to write about on your pages."}` : "";
+  if (!all.length) throw new AppError("invalid", "There was no new idea worth a post this time. Add ideas of your own on the Strategy page.");
+  const note = all.length < want ? `Planned ${all.length} of ${want} posts. ${problem || "The other ideas weren't good enough, and a strong post does more than a weak one."}` : "";
   return { ideas: all, note };
 }
 
@@ -216,7 +227,7 @@ export async function runPlanWeek(job: Job) {
       const tx = t as unknown as DB;
       const [row] = await tx.update(w).set({ status: "planned", note }).where(and(mine, eq(w.status, "planning"))).returning();
       if (!row) return;
-      const items = await tx.insert(wp).values(ideas.map((i, n) => ({ workspaceId, starts, at: times[n], topic: i.topic, title: i.title, angle: i.angle, lines: i.lines }))).returning();
+      const items = await tx.insert(wp).values(ideas.map((i, n) => ({ workspaceId, starts, at: times[n], topic: i.topic, title: i.title, angle: i.angle, lines: i.lines, brief: briefOf(i) }))).returning();
       for (const i of items) await enqueue(workspaceId, "write_post", { id: i.id }, `write:${i.id}`, tx);
     });
   }, async (reason) => {
@@ -230,7 +241,7 @@ export async function runWritePost(job: Job) {
   const db = await getDb();
   const find = async () => (await db.select().from(wp).where(eq(wp.id, String(job.payload.id))))[0];
   const item = await find();
-  if (!item || item.status === "written") return; // taken out of the week meanwhile
+  if (!item || item.status === "written" || item.status === "held") return; // taken out of the week meanwhile
   const { workspaceId } = item;
   await orTell(job, async () => {
     const postId = item.postId ?? (await writeOriginal(item));
@@ -250,21 +261,24 @@ export async function runWritePost(job: Job) {
 
 async function writeOriginal(item: WeekPost): Promise<string | null> {
   const giveBack = await takeDraft(item.workspaceId);
-  const draft = await getBrand(item.workspaceId).then((b) => generateChecked(b, ideaPrompt(item))).catch(async (e) => { await giveBack(); throw e; });
+  const draft = await getBrand(item.workspaceId).then((b) => generateChecked(b, ideaPrompt({ ...item, ...item.brief }), item.link ? undefined : item.brief)).catch(async (e) => { await giveBack(); throw e; });
   return (await getDb()).transaction(async (tx) => {
     const [now] = await tx.select().from(wp).where(eq(wp.id, item.id)).for("update");
     if (!now || now.postId) return now?.postId ?? null;
     const [post] = await tx.insert(schema.posts).values({ workspaceId: item.workspaceId, title: item.title, body: draft.body, pillar: item.topic.slice(0, 60) }).returning();
-    await tx.update(wp).set({ postId: post.id, notes: draft.notes }).where(eq(wp.id, item.id));
+    // News is news, so a post about a release isn't held back. Any other waits for the person when the editor finds it not worth posting.
+    const held = draft.weak.length > 0 && !item.link;
+    await tx.update(wp).set({ postId: post.id, notes: draft.notes, ...(held ? { status: "held" as const, error: draft.weak.join(" ") } : {}) }).where(eq(wp.id, item.id));
     // The strategy shows which of its ideas are written.
     const [row] = await tx.select().from(st).where(eq(st.workspaceId, item.workspaceId)).for("update");
     if (row?.plan.ideas.some((i) => !i.postId && sameIdea(i.title, item.title))) {
       await tx.update(st).set({ plan: { ...row.plan, ideas: row.plan.ideas.map((i) => (!i.postId && sameIdea(i.title, item.title) ? { ...i, postId: post.id } : i)) } }).where(eq(st.workspaceId, item.workspaceId));
     }
-    return post.id;
+    return held ? null : post.id;
   });
 }
 
+const briefOf = ({ kind, question, points }: Idea): Brief => ({ ...(kind ? { kind } : {}), ...(question ? { question } : {}), ...(points?.length ? { points } : {}) });
 const some = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 /** One notification when nothing in a week is being written any more. */
 async function tellOnce(workspaceId: string, starts: string) {
@@ -273,9 +287,11 @@ async function tellOnce(workspaceId: string, starts: string) {
   if (!week) return;
   const items = await rowsOfWeek(workspaceId, starts);
   if (!items.length && week.status === "planned") return; // everything was taken out
-  const written = items.filter((i) => i.status === "written").length;
+  const written = items.filter((i) => i.status === "written").length, held = items.filter((i) => i.status === "held").length, done = written + held;
+  const aside = held ? ` The editor set ${some(held, "post")} aside, with the reason.` : "";
+  if (!written && held) return notify(workspaceId, { type: "week_ready", title: "The editor set your posts aside", body: "None of them said enough to be worth posting. Edit them, use them anyway or skip them." });
   if (!written) return notify(workspaceId, { type: "week_failed", title: "Your week couldn't be planned", body: week.note || items.find((i) => i.error)?.error || "" });
-  await notify(workspaceId, { type: "week_ready", title: "Your week is ready to approve", body: written === items.length ? `${some(written, "post")} written. Nothing goes out until you approve.` : `${written} of ${some(items.length, "post")} written. Open the week to try the rest again.` });
+  await notify(workspaceId, { type: "week_ready", title: "Your week is ready to approve", body: done === items.length ? `${some(written, "post")} written.${aside} Nothing goes out until you approve.` : `${written} of ${some(items.length, "post")} written.${aside} Open the week to try the rest again.` });
 }
 
 async function itemToChange(workspaceId: string, id: string) {
@@ -299,6 +315,19 @@ export async function dropWeekPost(workspaceId: string, id: string) {
   const item = await itemToChange(workspaceId, id);
   await (await getDb()).delete(wp).where(eq(wp.id, item.id));
   await tellOnce(workspaceId, item.starts);
+  return item.starts;
+}
+
+/** Use a post the editor set aside: it is written for each channel after all. */
+export async function useWeekPost(workspaceId: string, id: string) {
+  const item = await itemToChange(workspaceId, id);
+  if (item.status !== "held") throw new AppError("conflict", "The editor didn't set this post aside.");
+  await planFor(workspaceId);
+  await (await getDb()).transaction(async (t) => {
+    const tx = t as unknown as DB;
+    await tx.update(wp).set({ status: "writing", error: "" }).where(eq(wp.id, item.id));
+    await enqueue(workspaceId, "write_post", { id: item.id }, `write:${item.id}`, tx);
+  });
   return item.starts;
 }
 
@@ -386,7 +415,7 @@ export async function writeAhead(workspaceId: string, now = new Date()): Promise
   await planFor(workspaceId);
   const db = await getDb(), tz = x.workspace.timezone, end = new Date(+now + AHEAD * 24 * HOUR);
   const channels = (await writesFor(workspaceId)).map((id) => platform(id).name);
-  const [open] = await db.select({ n: sql<number>`count(*)::int` }).from(wp).where(and(eq(wp.workspaceId, workspaceId), ne(wp.status, "failed"), sql`${wp.at} >= ${new Date(+now - 14 * 24 * HOUR).toISOString()}::timestamptz`, sql`(${wp.postId} IS NULL OR EXISTS (SELECT 1 FROM versions d WHERE d.post_id = ${wp.postId} AND d.status = 'draft'))`));
+  const [open] = await db.select({ n: sql<number>`count(*)::int` }).from(wp).where(and(eq(wp.workspaceId, workspaceId), ne(wp.status, "failed"), sql`${wp.at} >= ${new Date(+now - 14 * 24 * HOUR).toISOString()}::timestamptz`, sql`(${wp.postId} IS NULL OR ${wp.status} = 'held' OR EXISTS (SELECT 1 FROM versions d WHERE d.post_id = ${wp.postId} AND d.status = 'draft'))`));
   const taken = await busyDays(workspaceId, tz, now, end);
   for (const i of await db.select({ at: wp.at }).from(wp).where(and(eq(wp.workspaceId, workspaceId), sql`${wp.at} >= ${now.toISOString()}::timestamptz`))) taken.add(dayKey(i.at, tz));
   // A week someone is planning by hand fills itself.
@@ -396,7 +425,7 @@ export async function writeAhead(workspaceId: string, now = new Date()): Promise
   const { ideas } = await chooseIdeas(workspaceId, x.strategy, times.length);
   await db.transaction(async (t) => {
     const tx = t as unknown as DB;
-    const items = ideas.map((i, n) => ({ workspaceId, starts: monday(dayKey(times[n], tz)), at: times[n], topic: i.topic, title: i.title, angle: i.angle, lines: i.lines }));
+    const items = ideas.map((i, n) => ({ workspaceId, starts: monday(dayKey(times[n], tz)), at: times[n], topic: i.topic, title: i.title, angle: i.angle, lines: i.lines, brief: briefOf(i) }));
     for (const starts of new Set(items.map((i) => i.starts))) await tx.insert(w).values({ workspaceId, starts, status: "planned" }).onConflictDoUpdate({ target: [w.workspaceId, w.starts], set: { status: "planned", note: "", toldAt: null } });
     for (const i of await tx.insert(wp).values(items).returning()) await enqueue(workspaceId, "write_post", { id: i.id }, `write:${i.id}`, tx);
   });

@@ -24,7 +24,8 @@ const plans = {
   channels: z.array(z.object({ name: z.string().trim().min(1).max(60), why: said(400), effort: z.enum(["low", "medium", "high"]).default("medium") })).max(10).describe("Where to spend the time, best first"),
   month: z.array(z.object({ focus: z.string().trim().min(1).max(120), steps: z.array(z.string().trim().min(1).max(300)).max(8).default([]) })).max(6).describe("The first weeks, in order"),
 };
-const idea = z.object({ topic: z.string().max(60).default(""), title: z.string().trim().min(1).max(300), angle: z.string().max(400).default(""), lines: z.array(z.string().max(2000)).max(4).default([]), postId: z.string().optional().describe("The post written from this idea") });
+const idea = z.object({ topic: z.string().max(60).default(""), title: z.string().trim().min(1).max(300), angle: z.string().max(400).default(""), lines: z.array(z.string().max(2000)).max(4).default([]), postId: z.string().optional().describe("The post written from this idea"),
+  kind: z.enum(["help", "story", "product"]).optional().describe("help teaches the reader something, story tells what happened, product shows what they sell"), question: z.string().max(300).optional().describe("The reader's question a help post answers"), points: z.array(z.string().max(300)).max(5).optional().describe("What a help post teaches") });
 
 export const strategyOps = [
   op({

@@ -110,9 +110,11 @@ function Item({ post: p, timezone }: { post: Planned; timezone: string }) {
       </div>
       {v ? <div><p style={{ maxWidth: "72ch" }} className={`prose${long && !all ? " fold" : ""}`}>{text}</p>{long && <button type="button" className="link" onClick={() => setAll(!all)}>{all ? "Show less" : "Read all of it"}</button>}</div>
         : <p className="muted">{p.title}{p.status === "writing" ? " · Writing…" : ""}</p>}
+      {p.status === "held" && <p><span className="tag plain warn">Set aside by the editor</span> <span className="muted">{p.error}</span></p>}
       {v && <Said v={v} />}
       {v && checks.length > 0 && <ul className="issues">{checks.map((i, n) => <li key={n} className={i.level === "block" ? "err" : "warn"}>{i.message}</li>)}</ul>}
       {!settled && p.status !== "writing" && <div className="actions">
+        {p.status === "held" && <button type="button" className="btn small" disabled={!!busy} onClick={() => run("use", async () => { await api("POST", "/feed/use", { id: `post:${p.id}` }); router.refresh(); })}>{busy === "use" ? "Starting…" : "Use it anyway"}</button>}
         {p.postId && <Link className="btn small" href={`/compose/${p.postId}${v ? `?version=${v.id}` : ""}`}>Edit</Link>}
         <button type="button" className="btn small" onClick={() => { setTo(at); setMoving(true); }}>Change the time</button>
         <button type="button" className="btn ghost small" disabled={!!busy} onClick={() => run("remove", async () => { await api("DELETE", `/week/posts/${p.id}`); toast(p.postId ? "Taken out of the week. The text is in your drafts." : "Taken out of the week."); router.refresh(); })}>{busy === "remove" ? "Removing…" : "Remove"}</button>

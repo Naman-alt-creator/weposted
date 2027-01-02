@@ -6,7 +6,7 @@ import { hasPlatform, platform } from "@/platforms";
 import { AppError } from "./errors";
 import { changeThread } from "./reddit";
 import { fixesOf, markFix } from "./search";
-import { approveWeekPost, dropWeekPost } from "./week";
+import { approveWeekPost, dropWeekPost, useWeekPost as writeAnyway } from "./week";
 
 const [wp, v, a, t, f, c, m] = [schema.weekPosts, schema.versions, schema.articles, schema.threads, schema.codeFixes, schema.searchChecks, schema.feedMarks];
 /** At most this many findings of one kind, so what matters first isn't buried. The rest is on the agent's own page. */
@@ -17,7 +17,8 @@ export type FeedItem = {
   id: string; kind: "post" | "article" | "thread" | "fix" | "pull";
   /** Whose work it is: a channel's id, or seo, geo, writer or code. */
   agent: string; agentName: string; channels: { id: string; name: string }[];
-  state: "writing" | "ready" | "failed";
+  /** held: the editor found a post not worth posting, and `text` says why. */
+  state: "writing" | "ready" | "failed" | "held";
   title: string; text: string;
   /** Ready to paste, and where it goes. */
   copy: string; where: string;
@@ -25,7 +26,7 @@ export type FeedItem = {
   link: string;
   /** Where it can be read in full and changed. */
   href: string; made: Date; /** When it goes out once approved. Empty when that time has passed: it then takes the next free one. */ goes: Date | null;
-  can: ("approve" | "done" | "skip")[];
+  can: ("approve" | "use" | "done" | "skip")[];
 };
 
 const clip = (s: string, n = 420) => { const x = s.trim(); return x.length > n ? `${x.slice(0, n).trimEnd()}…` : x; };
@@ -48,8 +49,8 @@ async function posts(workspaceId: string): Promise<FeedItem[]> {
     const channels = mine.map((x) => ({ id: x.platform, name: platform(x.platform).name })), first = mine[0]?.content, late = r.status === "written" && +r.at < Date.now();
     return [{
       id: `post:${r.id}`, kind: "post", agent: channels[0]?.id ?? "", agentName: channels.length === 1 ? `${channels[0].name} agent` : channels.length ? `${channels.map((x) => x.name).join(", ").replace(/, ([^,]*)$/, " and $1")} agents` : "Channel agents", channels,
-      state: r.status === "written" ? "ready" : r.status, title: r.title, text: r.status === "failed" ? r.error : first ? clip(first.parts.length ? first.parts.join("\n\n") : first.text) : "", copy: "", where: late ? "Next free time" : "", link: r.link,
-      href: r.postId ? `/compose/${r.postId}${mine[0] ? `?version=${mine[0].id}` : ""}` : "/week", made: r.createdAt, goes: late ? null : r.at, can: r.status === "writing" ? [] : r.status === "failed" ? ["skip"] : ["approve", "skip"],
+      state: r.status === "written" ? "ready" : r.status, title: r.title, text: r.status === "failed" || r.status === "held" ? r.error : first ? clip(first.parts.length ? first.parts.join("\n\n") : first.text) : "", copy: "", where: late ? "Next free time" : "", link: r.link,
+      href: r.postId ? `/compose/${r.postId}${mine[0] ? `?version=${mine[0].id}` : ""}` : "/week", made: r.createdAt, goes: late ? null : r.at, can: r.status === "writing" ? [] : r.status === "failed" ? ["skip"] : r.status === "held" ? ["use", "skip"] : ["approve", "skip"],
     }];
   });
 }
@@ -93,6 +94,12 @@ export async function approveItem(workspaceId: string, id: string) {
   const [kind, key] = parts(id);
   if (kind !== "post") throw new AppError("invalid", "Only posts go out from here. Put the rest on your site or in the thread yourself, then mark it as done.");
   return approveWeekPost(workspaceId, key);
+}
+/** Use a post the editor set aside. It is written for every channel, and still waits for a yes. */
+export async function useItem(workspaceId: string, id: string) {
+  const [kind, key] = parts(id);
+  if (kind !== "post") throw gone();
+  await writeAnyway(workspaceId, key);
 }
 /** Take something out of the feed: it is done, or not wanted. */
 export async function answerItem(workspaceId: string, id: string, state: "done" | "skipped") {

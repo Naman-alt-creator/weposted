@@ -14,6 +14,8 @@ type Reply = { strategy: Strategy };
 type Editable = Pick<Strategy, "about" | "audience" | "tone" | "message" | "topics" | "perWeek" | "ideas" | "model" | "features" | "voice" | "marketing" | "rivals" | "category" | "cta" | "position" | "customers" | "messages" | "doubts" | "channels" | "month">;
 
 /** A website in, one page to read, change and approve. */
+const KIND = { help: "Helps the reader", story: "Story", product: "Your product" };
+
 export function StrategyPage({ strategy, website }: { strategy: Strategy | null; website: string }) {
   if (!strategy) return <><Head title="Strategy" /><div className="page mid"><div className="narrow section"><p className="muted">Give WePosted your website. It works out what you sell, who it&apos;s for and what to do first, and your agents start from that. You can change all of it.</p><SourceForm initial={website} /></div></div></>;
   return <Plan key={String(strategy.createdAt)} strategy={strategy} />;
@@ -132,15 +134,16 @@ function Plan({ strategy }: { strategy: Strategy }) {
           ))}
         </section>
         <section className="section">
-          <div className="between"><div><h2>Post ideas</h2><p className="meta">New posts are written from these, first one first. After that, WePosted finds more on your website.</p></div>
+          <div className="between"><div><h2>Post ideas</h2><p className="meta">New posts are written from these, first one first. Most help the reader, and about one in five is about your product.</p></div>
             <label className="actions meta">Posts a week<select value={v.perWeek} onChange={(e) => set({ perWeek: Number(e.target.value) })}>{[1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n}>{n}</option>)}</select></label></div>
-          {!v.ideas.length && <div className="empty"><b>No ideas left</b><p>That&apos;s fine: WePosted looks for new ones on your website when it writes the next posts.</p></div>}
+          {!v.ideas.length && <div className="empty"><b>No ideas left</b><p>That&apos;s fine: WePosted finds new ones in what your readers ask and on your website when it writes the next posts.</p></div>}
           <div className="cards">{v.ideas.map((idea, n) => (
             <article className="card" key={n}>
-              <div className="between"><span className="actions"><span className="tag plain">{idea.topic || "No topic"}</span></span>
+              <div className="between top"><span className="actions">{idea.kind && <span className="tag plain">{KIND[idea.kind]}</span>}<span className="tag plain">{idea.topic || "No topic"}</span></span>
                 <button type="button" className="btn ghost icon small" aria-label={`Remove idea ${n + 1}`} disabled={!!busy} onClick={() => set({ ideas: v.ideas.filter((_, i) => i !== n) })}><Icon name="close" size={16} /></button></div>
               <textarea aria-label={`Idea ${n + 1}`} rows={1} maxLength={300} value={idea.title} onChange={(e) => set({ ideas: v.ideas.map((x, i) => (i === n ? { ...x, title: e.target.value } : x)) })} />
               {idea.angle && <p className="muted">{idea.angle}</p>}
+              {!!idea.points?.length && <ul className="points muted">{idea.points.map((l) => <li key={l}>{l}</li>)}</ul>}
               {idea.lines.some((l) => l !== idea.title) && <blockquote className="meta">{idea.lines.map((l) => <p key={l}>{l}</p>)}</blockquote>}
               <div>{idea.postId ? <a className="btn small" href={`/compose/${idea.postId}`}>Open the draft</a> : <button type="button" className="btn small" disabled={!!busy} onClick={() => write(n)}>{busy === `write${n}` ? "Writing…" : "Write this post"}</button>}</div>
             </article>
